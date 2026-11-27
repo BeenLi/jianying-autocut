@@ -55,6 +55,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **5&nbsp;分镜**<br><sub>`plan.py`</sub> | 只留关键片段并列出删除清单，按长短节奏挑镜头，避坏帧、吸附静音；先 dry-run | `shots.csv` |
 | **5.5&nbsp;卡点**<br><sub>`beatsync.py`</sub> | 可选：切点吸附拍点，章节交界落在小节线，可把高潮对到音乐高能段 | `shots.csv`、`bgm_plan.json` |
 | **6&nbsp;生成草稿**<br><sub>`build.py`</sub> | 主视频轨 + 章节标题 + 字幕 + 旁白 + BGM，写完读回自检 | 剪映草稿 |
+| **6.5&nbsp;封面**<br><sub>Claude · `cover.py`</sub> | 可选：Claude 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
 | **7&nbsp;精修导出**<br><sub>你</sub> | 剪映里调色、转场、字幕、导出成片 | 成片 |
 
 
@@ -103,6 +104,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | 人声字幕 | ✅ | Claude 挑出有意义的人声配底部字幕（带底色），说话时 BGM 自动压低；全片逐句字幕仍用剪映「智能字幕」 |
 | 自录旁白 | ✅ | 按句配画面、间隙插原声、J-cut；重录和口误自动跳过；旁白自带字幕 |
 | 人声 / BGM 响度平衡 | ✅ | ffmpeg 实测响度：人声统一到 -16 LUFS，BGM 全片一个压低值；人声被 BGM 盖住的句子会列出来 |
+| 小红书封面 | ✅ | 主图 + 标题 + 副标题 + 最多 3 张小图（可带一个字的角标）；从成片用的素材里按原分辨率截帧，也可以用照片 |
 | AI 配音（TTS） | ❌ | 未做 |
 | 转场、画面特效、滤镜、片头片尾动画 | ✅（旁白片） | Claude 只在故事节点建议，你在页面上逐个确认；build 写进草稿并读回核对。镜头片仍交给剪映 |
 | 调色、变速 | ❌ | 交给剪映 |
@@ -189,6 +191,8 @@ uv run --script $S/plan.py --work $W --dry-run     # 要固定时长就加 --tar
 uv run --script $S/plan.py --work $W
 # ⌘Q 完全退出剪映
 uv run --script $S/build.py --work $W --name 我的旅行粗剪 --titles --bgm ~/Music/xxx.mp3
+# 可选：小红书封面（图写成 素材@秒数 或图片路径）
+uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
 
 旁白片在第 3 步之后换成：
@@ -227,7 +231,7 @@ uv run --script $S/build.py --work $W --name 我的旁白片 --titles --narratio
 ```text
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · common
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · cover · common
   references/                           写故事指引（story_plan.md）、拍摄脚本页面（shoot_plan.md）、旁白片（narration.md）、实测踩坑（pitfalls.md）
   assets/                               拍摄脚本页面模板（shoot_plan_page.html）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）

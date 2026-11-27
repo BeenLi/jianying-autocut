@@ -55,6 +55,7 @@ All three share steps 1–3 (inventory, frame scoring, understanding the footage
 | **5&nbsp;Shot plan**<br><sub>`plan.py`</sub> | Keeps only key segments and lists what it drops, picks shots with a long/short rhythm, avoids bad frames, snaps to silence; dry-run first | `shots.csv` |
 | **5.5&nbsp;Beat sync**<br><sub>`beatsync.py`</sub> | Optional: snaps cuts to beats and chapter changes to bars, can align the climax with a high-energy section of the song | `shots.csv`, `bgm_plan.json` |
 | **6&nbsp;Build draft**<br><sub>`build.py`</sub> | Main video track + chapter titles + subtitles + voice-over + BGM, read back and self-checked after writing | JianYing draft |
+| **6.5&nbsp;Cover**<br><sub>Claude · `cover.py`</sub> | Optional: Claude picks a hero frame and thumbnails and distils a title from the story; once you confirm, they are composed into a Xiaohongshu cover (4:3 for landscape films, 3:4 for portrait) | `封面/*.png` |
 | **7&nbsp;Polish and export**<br><sub>you</sub> | Color, transitions, subtitles and export in JianYing | Final video |
 
 
@@ -109,6 +110,7 @@ Full rules in [`references/narration.md`](skills/jianying-autocut/references/nar
 | Speech subtitles | ✅ | Claude picks the meaningful lines and adds bottom subtitles on a dark box; the BGM ducks while people talk. For full captions use JianYing's "智能字幕" |
 | Recorded narration | ✅ | Footage picked per sentence, live sound in the gaps, J-cuts; retakes and slips skipped automatically; subtitles from the voice-over |
 | Speech / music loudness balance | ✅ | Measured with ffmpeg: speech normalised to -16 LUFS, one ducked music level for the whole film; sentences the music would bury are listed |
+| Xiaohongshu cover | ✅ | Hero image + title + subtitle + up to 3 thumbnails (each with an optional one-character stamp); frames are grabbed at full resolution from the footage the film uses, or you can supply photos |
 | AI voice-over (TTS) | ❌ | Not done |
 | Transitions, color, speed ramps, filters | ❌ | Left to JianYing |
 | Automatic export | ❌ | JianYing 7+ hides its export controls, so export is manual |
@@ -194,6 +196,8 @@ uv run --script $S/plan.py --work $W --dry-run     # add --target 5:00 for a fix
 uv run --script $S/plan.py --work $W
 # Fully quit JianYing with ⌘Q
 uv run --script $S/build.py --work $W --name my-trip-rough-cut --titles --bgm ~/Music/xxx.mp3
+# Optional: Xiaohongshu cover (images are written as clip@seconds or a file path)
+uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
 
 For a voice-over film, replace everything after step 3 with:
@@ -232,7 +236,7 @@ Run the tests: `./run_tests.sh`
 ```text
 skills/jianying-autocut/                The skill itself (what npx skills / the plugin installs)
   SKILL.md                              Instructions for the agent (skill entry point)
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · common
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · cover · common
   references/                           Story-writing guide (story_plan.md), shooting-script page (shoot_plan.md), voice-over films (narration.md), field-tested pitfalls (pitfalls.md)
   assets/                               Shooting-script page template (shoot_plan_page.html)
   vendor/video-script-refs/             Vendored directing-method docs from video-script (MIT, see Acknowledgements)
