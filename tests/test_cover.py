@@ -1,5 +1,7 @@
 """cover.py：小红书封面的解析、比例、版式和合成（不依赖 ffmpeg，图都用生成的色块）。"""
 import os
+import shutil
+import subprocess
 
 import pytest
 from PIL import Image
@@ -91,11 +93,18 @@ def test_default_out_strips_path_separators():
 
 # ---------- 版式和合成 ----------
 
+needs_ffmpeg = pytest.mark.skipif(shutil.which("ffmpeg") is None, reason="没有 ffmpeg")
+# 没有冬青黑体的机器（CI 是 Linux）退回这些：汉字画成方框，但尺寸、颜色、报错照样能测
+FALLBACK_FONTS = ["/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+                  "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"]
+
+
 @pytest.fixture
 def font():
-    if not os.path.exists(cover.DEFAULT_FONT):
-        pytest.skip("没有系统中文字体（不是 macOS）")
-    return cover.DEFAULT_FONT
+    for p in [cover.DEFAULT_FONT, *FALLBACK_FONTS]:
+        if os.path.exists(p):
+            return p
+    pytest.skip("这台机器上没有能用的字体")
 
 
 @pytest.mark.parametrize("ratio", ["4:3", "3:4"])
@@ -161,7 +170,7 @@ def test_compose_draws_text_and_badge(font):
 
 
 def test_compose_long_title_stays_inside_hero(font):
-    """标题再长也不画到主图框外：主图右侧的缝隙和小图区保持原样。"""
+    """长标题缩小字号后不画到主图框外：主图右侧的缝隙和小图区保持原样。"""
     img = cover.compose("4:3", Image.new("RGB", (1600, 900), (0, 120, 200)),
                         [(Image.new("RGB", (400, 400), (200, 0, 0)), "")],
                         "一个特别特别特别长的标题十六个字", "副标题也特别特别特别长十四字", "", font)
@@ -183,7 +192,7 @@ def _work(tmp_path):
 
 def test_main_writes_png_and_refuses_overwrite(tmp_path, font, capsys):
     w, img = _work(tmp_path)
-    args = ["--work", str(w), "--hero", str(img), "--title", "标题", "--ratio", "4:3", "--thumb", f"{img}:福"]
+    args = ["--work", str(w), "--hero", str(img), "--title", "标题", "--ratio", "4:3", "--thumb", f"{img}:福", "--font", font]
     cover.main(args)
     out = tmp_path / "素材" / "封面" / "标题-小红书4x3.png"
     assert Image.open(out).size == (1440, 1080)
@@ -196,11 +205,11 @@ def test_main_writes_png_and_refuses_overwrite(tmp_path, font, capsys):
 def test_main_out_overrides_default(tmp_path, font):
     w, img = _work(tmp_path)
     out = tmp_path / "x" / "c.png"
-    cover.main(["--work", str(w), "--hero", str(img), "--title", "标题", "--ratio", "3:4", "--out", str(out)])
+    cover.main(["--work", str(w), "--hero", str(img), "--title", "标题", "--ratio", "3:4", "--out", str(out), "--font", font])
     assert Image.open(out).size == (1242, 1656)
 
 
-def test_main_rejects_four_thumbs(tmp_path, font):
+def test_main_rejects_four_thumbs(tmp_path):
     w, img = _work(tmp_path)
     with pytest.raises(SystemExit, match="3 张"):
         cover.main(["--work", str(w), "--hero", str(img), "--title", "标题", "--ratio", "4:3"] + ["--thumb", str(img)] * 4)
@@ -218,7 +227,7 @@ def test_main_unreadable_image_is_a_plain_error(tmp_path, font):
     bad = tmp_path / "坏.jpg"
     bad.write_bytes(b"not an image")
     with pytest.raises(SystemExit, match="坏.jpg"):
-        cover.main(["--work", str(w), "--hero", str(bad), "--title", "标题", "--ratio", "4:3"])
+        cover.main(["--work", str(w), "--hero", str(bad), "--title", "标题", "--ratio", "4:3", "--font", font])
 
 
 def test_load_image_applies_exif_rotation(tmp_path):
@@ -229,3 +238,97 @@ def test_load_image_applies_exif_rotation(tmp_path):
     exif[0x0112] = 6
     im.save(p, exif=exif)
     assert cover.load_image({"path": str(p), "t": None, "clip_id": None}, {}).size == (300, 400)
+
+
+# ---------- 放不下、裁太多：说出来，不悄悄出一张坏图 ----------
+
+@pytest.mark.parametrize("kw", [
+    {"title": "字" * 60},
+    {"title": "标题", "sub": "字" * 60},
+    {"title": "标题", "sub": "副标题", "tag": "W" * 40},
+    {"title": "标题", "tag": "W" * 60},
+])
+def test_compose_refuses_text_that_cannot_fit(kw, font):
+    """缩到最小字号还放不下就报错，不画到主图外面去。"""
+    hero, thumb = Image.new("RGB", (1600, 900), (0, 120, 200)), Image.new("RGB", (400, 400), (200, 0, 0))
+    with pytest.raises(SystemExit, match="太长"):
+        cover.compose("4:3", hero, [(thumb, "")], kw["title"], kw.get("sub", ""), kw.get("tag", ""), font)
+
+
+def test_crop_loss():
+    assert cover.crop_loss((980, 1048), (980, 1048)) == 0
+    assert round(cover.crop_loss((3840, 2160), (980, 1048)), 2) == 0.47     # 横屏主图进 4:3 的主图框：标准用法
+    assert round(cover.crop_loss((1080, 1920), (980, 1048)), 2) == 0.40
+    assert round(cover.crop_loss((3840, 2160), (412, 1048)), 2) == 0.78     # 横图塞进竖条
+
+
+def test_main_warns_when_most_of_an_image_is_cropped(tmp_path, font, capsys):
+    w, img = _work(tmp_path)                 # 1600×900 的横图
+    base = ["--work", str(w), "--hero", str(img), "--title", "标题", "--ratio", "4:3", "--font", font]
+    cover.main(base + ["--out", str(tmp_path / "a.png"), "--thumb", str(img), "--thumb", str(img), "--thumb", str(img)])
+    assert "⚠" not in capsys.readouterr().out                               # 三张小图各 412×338，裁得不多
+    cover.main(base + ["--out", str(tmp_path / "b.png"), "--thumb", str(img)])
+    out = capsys.readouterr().out
+    assert "⚠" in out and "a.jpg" in out and "78%" in out                   # 一张小图是 412×1048 的竖条
+
+
+# ---------- 截帧 ----------
+
+@pytest.mark.parametrize("stdout,want", [
+    ("arib-std-b67\n", True), ("smpte2084\n", True), ("bt709\n", False), ("", False),
+    ("arib-std-b67,\n", True),                 # 带旋转等附加数据时 ffprobe 多输出一个逗号
+    ("arib-std-b67\n\nunknown\n", True),      # 或者多输出几行
+    ("bt709,\n", False), ("unknown\n\nunknown\n", False),
+])
+def test_is_hdr_reads_ffprobe_output_with_side_data(stdout, want):
+    assert cover.is_hdr(stdout) is want
+
+
+def _clip(tmp_path, name="v.mp4"):
+    """2 秒 320×240：左半红、右半蓝，上下不对称（顶上一条白），用来认方向。"""
+    p = tmp_path / name
+    vf = "drawbox=0:0:160:240:red:fill,drawbox=160:0:160:240:blue:fill,drawbox=0:0:320:40:white:fill"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x240:d=2:r=30", "-vf", vf,
+                    "-pix_fmt", "yuv420p", str(p)], check=True)
+    return str(p)
+
+
+def _near(px, want):
+    return all(abs(a - b) < 40 for a, b in zip(px, want))
+
+
+@needs_ffmpeg
+def test_grab_frame_full_size_and_rotation(tmp_path):
+    p = _clip(tmp_path)
+    img = cover.grab_frame(p, 1.0)
+    assert img.size == (320, 240) and img.mode == "RGB"
+    assert _near(img.getpixel((80, 20)), (255, 255, 255)) and _near(img.getpixel((80, 200)), (255, 0, 0))
+    flipped = cover.grab_frame(p, 1.0, rotate=180)
+    assert _near(flipped.getpixel((240, 220)), (255, 255, 255)) and _near(flipped.getpixel((240, 40)), (255, 0, 0))
+
+
+@needs_ffmpeg
+def test_grab_frame_failure_is_a_plain_error(tmp_path):
+    bad = tmp_path / "坏.mp4"
+    bad.write_bytes(b"x")
+    with pytest.raises(SystemExit, match="坏.mp4"):
+        cover.grab_frame(str(bad), 0.5)
+    with pytest.raises(SystemExit, match="不存在"):
+        cover.grab_frame(str(tmp_path / "没有.mp4"), 0.5)
+
+
+@needs_ffmpeg
+def test_main_grabs_clip_frames_and_follows_film_ratio(tmp_path, font):
+    """素材@秒数 走完整条路：inventory 找文件、orientation 转 180°、shots.csv 定比例。"""
+    w = tmp_path / "素材" / "_autocut"
+    w.mkdir(parents=True)
+    p = _clip(tmp_path)
+    rows = [{"clip_id": c, "path": p, "duration_s": "2.0", "width": "320", "height": "240"} for c in ("c001",)]
+    write_csv(str(w / "inventory.csv"), rows, list(rows[0]))
+    write_csv(str(w / "shots.csv"), [{"source": p, "dur_us": "1000000"}], ["source", "dur_us"])
+    (w / "orientation.json").write_text('{"clips": {"c001": {"rotate": 180, "bad": []}}}', encoding="utf-8")
+    out = tmp_path / "c.png"
+    cover.main(["--work", str(w), "--hero", "c001@1", "--title", "标题", "--font", font, "--out", str(out)])
+    img = Image.open(out)
+    assert img.size == (1440, 1080)                                    # 横屏片 → 4:3
+    assert _near(img.getpixel((1000, 100)), (255, 0, 0))               # 转了 180°：红的那半到了右边

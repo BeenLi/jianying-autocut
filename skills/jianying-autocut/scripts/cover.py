@@ -39,7 +39,13 @@ TYPE = {"4:3": (164, 124, 58), "3:4": (186, 140, 64)}
 PAD_L, PAD_R, PAD_B = 52, 30, 54
 MIN_FONT = 40
 MAX_THUMBS = 3
+CROP_WARN = 0.5                                       # 一张图被裁掉超过一半面积就提醒（横屏主图进 4:3 主图框约裁 47%，属正常）
 HDR_TRANSFERS = {"arib-std-b67", "smpte2084"}         # HLG（iPhone）/ PQ：直接截出来发灰，要先压到 SDR
+def is_hdr(ffprobe_stdout):
+    """ffprobe 查 color_transfer 的输出 → 是不是 HDR。流上带旋转等附加数据时，输出会多出逗号或多几行，只认第一个值。"""
+    return re.split(r"[,\s]", ffprobe_stdout.strip(), maxsplit=1)[0] in HDR_TRANSFERS
+
+
 TONEMAP = ("zscale=t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,tonemap=hable:desat=0,"
            "zscale=t=bt709:m=bt709:r=tv,format=rgb24")
 SHADE_FROM, SHADE_ALPHA = 0.45, 0.72                  # 主图从 45% 高度往下渐渐压暗，到底 72% 黑
@@ -143,6 +149,21 @@ def fit_font(font_path, text, size, max_w, index=0):
         size = max(MIN_FONT, size - 4)
 
 
+def _fit_or_exit(what, font_path, text, size, max_w, index):
+    """fit_font，但缩到最小字号还放不下就退出：宁可不出图，也不把字画到主图外面。"""
+    font = fit_font(font_path, text, size, max(max_w, 0), index)
+    if font.getlength(text) > max_w:
+        raise SystemExit(f"{what}「{text}」太长，缩到最小字号也放不下：改短一些（标题、副标题各 6 个字以内最好看）")
+    return font
+
+
+def crop_loss(img_size, box_size):
+    """图按框的比例居中裁切后，被裁掉的面积占比（0–1）。"""
+    (iw, ih), (bw, bh) = img_size, box_size
+    scale = max(bw / iw, bh / ih)
+    return max(0.0, 1 - (bw * bh) / (iw * ih * scale * scale))
+
+
 def _paste(canvas, img, box, radius, shade=False):
     """把 img 裁成 box 的比例（居中）贴上去，圆角；shade 时下半部分渐渐压暗，给标题垫底。"""
     x, y, w, h = box
@@ -191,7 +212,10 @@ def compose(ratio, hero, thumbs, title, sub, tag, font_path, font_index=None):
     if sub or tag:
         tag_font = ImageFont.truetype(font_path, tag_size, index=font_index)
         tag_w = round(tag_font.getlength(tag)) + 2 * round(tag_size * 0.45) if tag else 0
-        sub_font = fit_font(font_path, sub, sub_size, max_w - (tag_w + 28 if tag else 0), font_index)
+        if tag_w > max_w:
+            raise SystemExit(f"标签「{tag}」太长，主图里放不下：改短一些（如 Vlog）")
+        sub_font = _fit_or_exit("副标题" + ("（和标签排在一行）" if tag else ""), font_path, sub, sub_size,
+                                max_w - (tag_w + 28 if tag else 0), font_index) if sub else None
         row_h = max(sub_font.size if sub else 0, round(tag_size * 1.4) if tag else 0)
         mid = bottom - row_h // 2
         tx = x
@@ -207,7 +231,7 @@ def compose(ratio, hero, thumbs, title, sub, tag, font_path, font_index=None):
             draw.text((tx + tag_w // 2, mid), tag, font=tag_font, fill=INK, anchor="mm")
         bottom -= row_h + 24
     if title:
-        font = fit_font(font_path, title, title_size, max_w, font_index)
+        font = _fit_or_exit("标题", font_path, title, title_size, max_w, font_index)
         draw.text((x, bottom + 6), title, font=font, fill=(0, 0, 0), anchor="ld")       # 压一层黑影，亮背景上也看得清
         draw.text((x, bottom), title, font=font, fill=(255, 255, 255), anchor="ld")
     return canvas
@@ -229,7 +253,7 @@ def grab_frame(path, t, rotate=0):
     probe = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                             "stream=color_transfer", "-of", "csv=p=0", path], capture_output=True, text=True)
     data = None
-    if probe.stdout.strip() in HDR_TRANSFERS:
+    if is_hdr(probe.stdout):
         data = _ffmpeg_frame(path, t, TONEMAP)
         if data is None:
             print(f"⚠ {os.path.basename(path)} 是 HDR 素材，但这个 ffmpeg 没有 zscale 滤镜，截出来的颜色会偏灰")
@@ -279,8 +303,15 @@ def main(argv=None):
 
     orientation = load_json(os.path.join(args.work, "orientation.json"), default={}, kind=dict)
     rotate = {c: d.get("rotate", 0) for c, d in orientation.get("clips", {}).items()}
+    images = [load_image(x, rotate) for x in (hero, *thumbs)]
+    hero_box, thumb_boxes = layout(ratio, len(thumbs))
+    for spec, im, box in zip((args.hero, *args.thumb), images, (hero_box, *thumb_boxes)):
+        loss = crop_loss(im.size, box[2:])
+        if loss > CROP_WARN:      # 居中裁的，主体偏在一边时会被裁掉：说出来，让人看一眼成品
+            print(f"⚠ {spec}：图是 {im.width}×{im.height}，框是 {box[2]}×{box[3]}，居中裁掉了 {loss:.0%}；"
+                  "主体被裁到的话换一帧，或增减小图的张数")
     try:
-        img = compose(ratio, load_image(hero, rotate), [(load_image(t, rotate), t["badge"]) for t in thumbs],
+        img = compose(ratio, images[0], [(im, t["badge"]) for im, t in zip(images[1:], thumbs)],
                       args.title, args.sub, args.tag, args.font)
     except OSError as e:       # 字体文件打不开
         raise SystemExit(f"字体 {args.font} 用不了（{e}）：用 --font 换一个")
