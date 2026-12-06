@@ -12,10 +12,11 @@
 
 借 video-script 的导演方法，按 vlog 收窄。原文见 `vendor/video-script-refs/creative-editing-playbook.md`，只借其中的方法；文中的 `recap_story_plan.json`、`clip_plan.json` 等文件格式本技能不用。
 
-1. 先定一句 `director_intent`：看完这条片子，观众得到什么。
+1. 先定本期主题 `theme`：一个词或短语（"拉练""因祸得福"），每期 vlog 只有一个；用户没给就先问。
+   再定一句 `director_intent`：看完这条片子，观众得到什么。
 2. 找最强的画面或瞬间做 `hook`，哪怕它在时间上发生在中间。
 3. 其余按时间或路线走，中间至少有一个 `turn`（天气变了、迷路、累了），结尾落在 `payoff`。
-4. 与主题无关的素材（日常、测试镜头）不放进任何章节，它们就不会被用到。
+4. 与主题无关的素材（日常、测试镜头）不放进任何章节，它们就不会被用到。每章都问一句：这一章和主题有什么关系；答不上来就删或并。
 
 ## story_plan.json
 
@@ -23,6 +24,7 @@
 
 ```json
 {
+  "theme": "雨雾庐山",
   "director_intent": "两天走完庐山东线：从雨雾里出发，到三叠泉和云海",
   "chapters": [
     {"id": "ch1", "title": "三叠泉", "function": "hook", "rhythm": "fast",
@@ -37,6 +39,7 @@
 
 | 字段 | 含义 |
 |---|---|
+| `theme` | 本期主题，一个词或短语。`story.py --check` 没写会提醒；`match.py` 从页面的 `meta.theme` 带过来 |
 | `function` | `hook / setup / turn / escalation / payoff`。`hook` 章排到成片最前（冷开场），其余按章节顺序 |
 | `clip_ids` | 本章可用的素材（clip_id 见 `inventory.csv`，联系表上也标了）。一段素材通常只放进一章；放进多章时每章都要给它 pin（match.py 生成的故事会这样） |
 | `pool` | `own`（默认）只从本章素材取；`all` 可从全部素材取，适合开场钩子 |

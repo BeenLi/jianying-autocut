@@ -16,6 +16,8 @@
 | N5 | `narrate.py --work W --dry-run` 给用户看 → 去掉 `--dry-run` | `shots.csv`、`narration_track.json` |
 | N6 | 确认剪映已 ⌘Q 退出 → `build.py --work W --name <草稿名> --narration W/narration_track.json [--bgm 歌.mp3] [--subs W/subtitles.json]` | 剪映草稿 + 自检 + 响度报告 |
 
+BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要上网查每首歌表达的情感和创作背景，和所配章节的心境对照后再建议。
+
 旁白片默认不加 `--titles`：旁白和字幕已经交代了章节，章节标题文字反而多余（用户实测后要求去掉）。
 
 `--script`：有旁白稿时（模式 A 页面的 `lines`），按成片顺序导出要念的句子（不含 `kind: "live"`）：

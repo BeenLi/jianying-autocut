@@ -9,7 +9,9 @@
 
 借 `vendor/video-script-refs/creative-editing-playbook.md` 的导演方法，按出发前的视角收窄：
 
-1. 先定一句导演意图（`meta.intent`）：看完这条片子，观众得到什么。
+1. 先定本期主题（`meta.theme`）：一个词或短语（"拉练""因祸得福""山顶的约定"），每期 vlog 只有一个。
+   主题是取舍的标准：和它无关的镜头不写进脚本；标题、封面副标题也从它来。用户没给就先问。
+   再定一句导演意图（`meta.intent`）：看完这条片子，观众得到什么。主题是"讲什么"，意图是"留下什么"。
 2. 分 4–7 章：一个 `hook`（最想让人看到的画面，拍摄时就要专门去拍），至少一个 `turn`，结尾落在 `payoff`。
 3. 每章 3–8 个镜头。镜头写**看得见的画面**，让人在现场一眼知道拍什么：
    - `desc`：画面描述（"灯塔在雾里若隐若现"，不写"展现孤独感"）。
@@ -25,7 +27,7 @@
 1. 把模板复制到 scratchpad，把 `<title>拍摄脚本</title>` 换成这次的名字（如"枸杞岛两日"），发布：
    `capabilities: {db: {}, user: {}, assets: {}}`，`icon: "checklist"`。
 2. 用 `ArtifactData batch` 写入骨架（一次最多 50 条，多了分批）：
-   - `plan/meta`：`{title, intent, place, days, stage: "shooting"}`
+   - `plan/meta`：`{title, theme, intent, place, days, stage: "shooting"}`
    - `chapters/<ch1…>`：`{order, title, function, rhythm}`
    - `shots/<S01…>`：`{chapter, order, kind, desc, size, duration, talk, tips, done: false, note: "", edited_by_user: []}`
 3. 把链接给用户：手机上登录 claude.ai 打开，拍完一个勾一个。
@@ -36,7 +38,7 @@
 
 | 路径 | 字段 | 你写 | 用户在页面上写 |
 |---|---|---|---|
-| `plan/meta` | `title`, `intent`, `place`, `days`, `stage`（`shooting` / `editing`）；旁白片另有 `kind: "narration"`、`intro`、`outro`（效果对象） | ✓ | `title`, `intent`；片头片尾确认 / 改 / 去掉 |
+| `plan/meta` | `title`, `theme`（本期主题）, `intent`, `place`, `days`, `stage`（`shooting` / `editing`）；旁白片另有 `kind: "narration"`、`intro`、`outro`（效果对象） | ✓ | `title`, `theme`, `intent`；片头片尾确认 / 改 / 去掉 |
 | `chapters/<id>` | `order`, `title`, `function`, `rhythm` | 初稿 | 改名、改顺序、增删 |
 | `shots/<id>` | `chapter`, `order`, `kind`, `desc`, `size`, `duration`, `talk`, `tips`, `done`, `note`, `edited_by_user` | 初稿 | 勾选、备注、改描述、增删 |
 | `clips/<clip_id>` | `thumbs: [{id, t}]`（asset id + 素材内秒数）, `desc`, `duration` | ✓ | 只读 |

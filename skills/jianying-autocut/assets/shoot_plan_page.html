@@ -45,6 +45,8 @@ textarea { resize: vertical; min-height: 2.6em; }
 .head { display: grid; gap: 8px; padding-block: 8px 4px; }
 .head-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; justify-content: space-between; }
 .head h1 { font-size: 1.5rem; font-weight: 700; }
+.theme { font-size: 1.15rem; font-weight: 600; }
+.theme span { font-size: .78rem; font-weight: 500; color: var(--muted); margin-right: .6em; letter-spacing: .04em; }
 .intent { font-size: 1.02rem; color: var(--muted); }
 .facts { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .9rem; color: var(--muted); }
 .switch { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; background: var(--surface); }
@@ -291,6 +293,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
           <button data-act="view" data-v="edit" aria-pressed="${view === "edit"}">剪辑</button>
         </div>
       </div>
+      ${m.theme ? `<p class="theme"><span>本期主题</span>${esc(m.theme)}</p>` : ""}
       ${m.intent ? `<p class="intent">${esc(m.intent)}</p>` : ""}
       <div class="facts">${m.place ? `<span>${esc(m.place)}</span>` : ""}${m.days ? `<span>${esc(m.days)} 天</span>` : ""}
         ${shots.length ? `<span>已拍 <b class="mono">${done}/${shots.length}</b></span>` : ""}
