@@ -134,7 +134,7 @@ def main():
     inv, usable = usable_seconds(args.work)
     out_path = os.path.join(args.work, "story_plan.json")
     if args.default:
-        plan = {"director_intent": "", "chapters": default_chapters(inv, args.chapters)}
+        plan = {"theme": "", "director_intent": "", "chapters": default_chapters(inv, args.chapters)}
     else:
         plan = load_json(out_path, kind=dict)
 
@@ -149,6 +149,10 @@ def main():
         with open(out_path, "w", encoding="utf-8") as f:
             json.dump(plan, f, ensure_ascii=False, indent=1)
 
+    if plan.get("theme"):
+        print(f"本期主题：{plan['theme']}")
+    else:
+        print("⚠ 没写本期主题（theme）：每期 vlog 定一个主题，取舍素材和起标题都靠它")
     if plan.get("director_intent"):
         print(f"导演意图：{plan['director_intent']}")
     print(f"{'章节':<16} {'功能':<10} {'素材':>4} {'可用':>7}  pins")

@@ -6,7 +6,7 @@ from common import write_csv
 from match import build_story_plan, main, to_seconds, validate
 
 _SHOOT_PLAN = {
-    "meta": {"title": "枸杞岛两日", "intent": "一座岛从雾里慢慢露出来", "place": "枸杞岛", "days": 2, "stage": "editing"},
+    "meta": {"title": "枸杞岛两日", "theme": "因祸得福", "intent": "一座岛从雾里慢慢露出来", "place": "枸杞岛", "days": 2, "stage": "editing"},
     "chapters": [{"id": "ch1", "order": 1, "title": "雾里的灯塔", "function": "hook", "rhythm": "fast"},
                  {"id": "ch2", "order": 2, "title": "出发", "function": "setup", "rhythm": "slow"}],
     "shots": [{"id": "S01", "chapter": "ch1", "order": 1, "kind": "visual", "desc": "灯塔在雾里"},
@@ -98,6 +98,7 @@ def test_build_maps_confirmed_matches_to_pins():
     assert ch1["pins"] == [{"clip_id": "c001", "at": 10.0}] and ch1["function"] == "hook" and ch1["pool"] == "own"
     assert ch2["clip_ids"] == ["c002"] and [p["at"] for p in ch2["pins"]] == [15.0, 80.0]
     assert story["director_intent"] == sp["meta"]["intent"] and rep["missing"] == {}
+    assert story["theme"] == "因祸得福"
 
 
 def test_talk_pin_carries_sentence_cover():                    # 问题 3：整句起止传给 plan.py

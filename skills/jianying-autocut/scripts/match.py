@@ -170,7 +170,8 @@ def build_story_plan(shoot_plan, matches):
             c["rhythm"] = ch["rhythm"]
         c.update(clip_ids=list(dict.fromkeys(p["clip_id"] for p in pins)), pool="own", pins=pins)
         out.append(c)
-    story = {"director_intent": shoot_plan.get("meta", {}).get("intent", ""), "chapters": out}
+    meta = shoot_plan.get("meta", {})
+    story = {"theme": meta.get("theme", ""), "director_intent": meta.get("intent", ""), "chapters": out}
     return story, report
 
 

@@ -10,6 +10,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
+      # 封面测试要一个字体文件（汉字画成方框也行）；runner 上没有 macOS 的冬青黑体
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq fonts-dejavu-core
       - run: ./run_tests.sh
       # npx skills add 只复制 skills/jianying-autocut/：装一份到临时目录，确认脚本和 vendor 都在、能跑
       - name: Install the skill with npx skills add
