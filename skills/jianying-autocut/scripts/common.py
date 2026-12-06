@@ -84,3 +84,53 @@ def detect_versions(drafts_dir=DRAFTS_DIR):
         app_version = plistlib.load(f)["CFBundleShortVersionString"]
     return {"new_version": latest["draft_new_version"], "app_version": app_version,
             "from_draft": latest.get("draft_name", "")}
+
+
+SUB_MAX = 16                 # 每条字幕最多这么多字（手机竖着看，一行放得下）
+SUB_STOP = "。！？!?"         # 句末：两句不并进同一条
+SUB_BREAK = "，、；：,;:." + SUB_STOP
+
+
+def split_sub(text, start, dur, max_chars=SUB_MAX):
+    """长句拆成每条不超过 max_chars 字的字幕，返回 [(起点, 时长, 文字)]，时长按字数分。
+    先按句末拆；还长就在逗号处断开、往一条里凑到不超过 max_chars；一段话中间没有标点还超长，
+    就均分成几截（不留一两个字的尾巴）。拼回去等于原文。start、dur 用整数（微秒）。"""
+    sentences, cur = [], ""
+    for ch in text:
+        cur += ch
+        if ch in SUB_STOP:
+            sentences.append(cur)
+            cur = ""
+    if cur:
+        sentences.append(cur)
+    parts = []
+    for s in sentences:
+        pieces, cur = [], ""
+        for ch in s:
+            cur += ch
+            if ch in SUB_BREAK:
+                pieces.append(cur)
+                cur = ""
+        if cur:
+            pieces.append(cur)
+        line = ""
+        for p in pieces:
+            if line and len(line) + len(p) > max_chars:
+                parts.append(line)
+                line = p
+            else:
+                line += p
+        if line:
+            parts.append(line)
+    even = []
+    for p in parts:
+        n = -(-len(p) // max_chars)
+        size = -(-len(p) // n)
+        even += [p[k:k + size] for k in range(0, len(p), size)]
+    total = sum(len(p) for p in even) or 1
+    out, t = [], start
+    for k, p in enumerate(even):
+        d = start + dur - t if k == len(even) - 1 else dur * len(p) // total
+        out.append((t, d, p))
+        t += d
+    return out

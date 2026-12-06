@@ -40,7 +40,7 @@ import fx
 import fx_draft
 import loudness
 import normalize
-from common import DRAFTS_DIR, US, detect_versions, jianying_running, load_json, read_csv
+from common import DRAFTS_DIR, US, detect_versions, jianying_running, load_json, read_csv, split_sub
 
 TITLE_US = 3 * US
 MIN_BGM_TAIL = 1 * US
@@ -60,16 +60,17 @@ NOISE_MIN_DB = 15.0        # 原声段：人声比底噪高不到这么多 dB �
 
 def place_subs(subs, shots):
     """subs：{clip_id: [{start, end, text}]}（素材内秒）；shots：带 clip_id 的镜头行。
-    返回 ([(成片起点, 时长, 文字)], 警告)。每句只显示落在镜头里的部分。"""
+    返回 ([(成片起点, 时长, 文字)], 警告)。超过 SUB_MAX 字的句子拆成前后几条；每条只显示落在镜头里的部分。"""
     placed, shown = [], {}
     for s in shots:
         cid, a0, d = s["clip_id"], int(s["in_us"]), int(s["dur_us"])
         for i, line in enumerate(subs.get(cid, [])):
             a, b = round(line["start"] * US), round(line["end"] * US)
-            lo, hi = max(a, a0), min(b, a0 + d)
-            if hi - lo >= MIN_SUB:
-                placed.append((int(s["start_us"]) + lo - a0, hi - lo, line["text"]))
-                shown[(cid, i)] = shown.get((cid, i), 0) + hi - lo
+            for pa, pd, text in split_sub(line["text"], a, b - a):    # 长句先拆成几条，各自按时间落进镜头
+                lo, hi = max(pa, a0), min(pa + pd, a0 + d)
+                if hi - lo >= MIN_SUB:
+                    placed.append((int(s["start_us"]) + lo - a0, hi - lo, text))
+                    shown[(cid, i)] = shown.get((cid, i), 0) + hi - lo
     warns = []
     for cid, lines in subs.items():
         for i, line in enumerate(lines):
