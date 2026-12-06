@@ -41,6 +41,20 @@ def test_place_subs_skips_lines_outside_cut():
     assert placed == [] and "没用上" in warns[0]
 
 
+def test_place_subs_splits_long_line_into_consecutive_subs():
+    text = "没有必要等到博士之后才能出去玩，现在也可以出去玩。"      # 24 字：拆成前后两条，时间接上
+    placed, warns = place_subs({"c1": [{"start": 2, "end": 8, "text": text}]}, [_shot("c1", 0, 10, 0)])
+    assert len(placed) == 2 and all(len(t) <= 16 for _, _, t in placed) and warns == []
+    assert placed[0][0] == 2 * US and placed[0][0] + placed[0][1] == placed[1][0]
+    assert placed[1][0] + placed[1][1] == 8 * US and "".join(t for _, _, t in placed) == text
+
+
+def test_place_subs_split_part_outside_shot_is_dropped():
+    text = "我现在在小红书疯狂起号，可能这次也会录一个Vlog。"
+    placed, warns = place_subs({"c1": [{"start": 0, "end": 10, "text": text}]}, [_shot("c1", 0, 5, 0)])
+    assert [t for _, _, t in placed] == ["我现在在小红书疯狂起号，"] and "剪断" in warns[0]
+
+
 def test_duck_keyframes_ramp_around_speech_and_merge_close_lines():
     r = US // 4
     kf = duck_keyframes([(10 * US, 2 * US), (12 * US + US // 10, US)], 5 * US, 60 * US, 0.2, 0.05, ramp=r)

@@ -25,7 +25,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, fields
 
 import fx
-from common import US, load_json
+from common import US, load_json, split_sub
 from plan import MIN_SHOT, fmt, load_clips, pick_one, place_pin, write_shots
 
 RESTART_WORDS = ("重来", "不对", "再来一遍")
@@ -40,8 +40,6 @@ OVERLAP_TOL = 0.3        # 相邻两句在源文件里重叠不超过这么多�
 BGM_MODES = ("up", "drop")
 TALK_PENALTY = 0.5       # 素材里对镜说话的区间，挑画面时得分乘这个系数（免得画面张嘴、声音是旁白）
 NUDGE_MAX = int(0.1 * US)  # 一槽末尾剩下不到这么长、下一槽是旁白句时，分界线提前挤给下一句
-SUB_MAX = 16             # 每条字幕最多这么多字
-SUB_BREAK = "，。！？；、,.!?;"
 
 
 @dataclass
@@ -552,34 +550,6 @@ def _extend(shot, extra, head=False):
     if ok:
         shot["in_us"], shot["dur_us"] = na, nd
     return ok
-
-
-def split_sub(text, start_us, dur_us, max_chars=SUB_MAX):
-    """长句按标点拆成每条不超过 max_chars 字的字幕，时长按字数分。"""
-    parts, cur = [], ""
-    for ch in text:
-        cur += ch
-        if ch in SUB_BREAK:
-            parts.append(cur)
-            cur = ""
-    if cur:
-        parts.append(cur)
-    merged = []
-    for p in parts:
-        while len(p) > max_chars:
-            merged.append(p[:max_chars])
-            p = p[max_chars:]
-        if merged and len(merged[-1]) + len(p) <= max_chars:
-            merged[-1] += p
-        elif p:
-            merged.append(p)
-    total = sum(len(p) for p in merged) or 1
-    out, t = [], start_us
-    for k, p in enumerate(merged):
-        d = start_us + dur_us - t if k == len(merged) - 1 else dur_us * len(p) // total
-        out.append((t, d, p))
-        t += d
-    return out
 
 
 def layout(plan, clips, speech, silences, file_durs, opts):
