@@ -420,3 +420,106 @@ def test_shots_never_shorter_than_min_shot_in_visual_segments():
     rows, _, _ = _lay(_plan(_auto("P1", "c1", "c2", dur=33), _named("P2", 7, "c1", "c2", "c1")),
                       _clips(("c1", 90), ("c2", 90)))
     assert all(r["dur_us"] >= MIN_SHOT for r in rows)
+
+
+# ---------- build.py ----------
+
+def test_span_segments_loops_from_entry_point_and_fixes_short_tail():
+    import build
+    assert build.span_segments(us(100), {"start_us": us(12), "end_us": us(40), "src_us": us(5)}) == \
+        [(us(12), us(5), us(28))]
+    # 歌只剩 10s：放完回到进歌的位置循环；最后 0.5s 的尾巴向前借成 1s
+    segs = build.span_segments(us(15), {"start_us": 0, "end_us": us(20.5), "src_us": us(5)})
+    assert segs == [(0, us(5), us(10)), (us(10), us(5), us(9.5)), (us(19.5), us(5), us(1))]
+    assert sum(d for _, _, d in segs) == us(20.5)
+
+
+def test_default_spans_start_after_opening():
+    import build
+
+    class M:
+        def __init__(self, d):
+            self.duration = d
+    bgms = [{"path": "/m/a.mp3", "gain": 0.2, "fade": 1.5}, {"path": "/m/b.mp3", "gain": 0.1, "fade": 2}]
+    spans = build.default_spans(bgms, [M(us(100)), M(us(300))], us(12), us(52))
+    assert [(s["start_us"], s["end_us"]) for s in spans] == [(us(12), us(22)), (us(22), us(52))]
+    assert spans[1]["gain"] == 0.1 and spans[0]["src_us"] == 0
+
+
+def _build_work(tmp_path, kinds, track_extra):
+    drafts = tmp_path / "drafts"
+    drafts.mkdir()
+    (drafts / "root_meta_info.json").write_text(json.dumps(
+        {"all_draft_store": [{"draft_name": "x", "draft_new_version": "164.0.0", "tm_draft_modified": 1}]}))
+    work = tmp_path / "work"
+    work.mkdir()
+    inv, rows, t = [], [], 0
+    for k, kind in enumerate(kinds, 1):
+        media = tmp_path / f"m{k}.mp4"
+        media.write_bytes(b"0")
+        inv.append({"clip_id": f"c{k:03d}", "path": str(media), "name": media.name, "folder": "w", "duration_s": 30,
+                    "width": 1920, "height": 1080, "fps": 30, "has_audio": "True", "rotation": 0,
+                    "shot_time": "2026", "size_mb": 1, "speech_score": 0})
+        rows.append({"idx": k, "chapter": 1, "chapter_title": "出发", "chapter_function": "", "kind": kind,
+                     "name": media.name, "source": str(media), "in_s": 1, "dur_s": 5, "start_s": t / US,
+                     "in_us": us(1), "dur_us": us(5), "start_us": t, "score": 0.5, "mute": ""})
+        t += us(5)
+    write_csv(str(work / "inventory.csv"), inv, INV)
+    write_csv(str(work / "shots.csv"), rows, list(rows[0]))
+    track = {"audio": [], "subs": [], "speech": [], "live": [], "bgm": [], "total_us": t, **track_extra}
+    (work / "narration_track.json").write_text(json.dumps(track))
+    return drafts, work
+
+
+def _build(monkeypatch, drafts, work, *extra):
+    import sys
+
+    import build
+    monkeypatch.setattr(build, "jianying_running", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["build.py", "--work", str(work), "--name", "片", "--drafts-dir", str(drafts),
+                                      "--narration", str(work / "narration_track.json"), *extra])
+    build.main()
+    return json.load(open(drafts / "片" / "draft_info.json"))
+
+
+def test_build_without_any_narration_files(tmp_path, monkeypatch, capsys):
+    """不配人声的片子：没有 narration_speech.json 也能生成；开场 1.0，纯画面段没有 BGM 时原声 1.0。"""
+    drafts, work = _build_work(tmp_path, ["opening", "vis", "vis"],
+                               {"voice": "none", "opening": {"clip_id": "c001", "dur_us": us(5)}})
+    d = _build(monkeypatch, drafts, work)
+    video = [t for t in d["tracks"] if t["type"] == "video"][0]["segments"]
+    assert [s["volume"] for s in video] == [1.0, 1.0, 1.0]
+    assert [t for t in d["tracks"] if t.get("name") == "旁白"][0]["segments"] == []
+    assert "✓" in capsys.readouterr().out
+
+
+def test_build_refuses_tts_track(tmp_path, monkeypatch):
+    drafts, work = _build_work(tmp_path, ["vis"], {"voice": "tts"})
+    with pytest.raises(SystemExit, match="还不支持"):
+        _build(monkeypatch, drafts, work)
+
+
+def test_build_rejects_bgm_flag_when_plan_already_has_bgm(tmp_path, monkeypatch):
+    song = tmp_path / "a.mp3"
+    song.write_bytes(b"0")
+    drafts, work = _build_work(tmp_path, ["vis"], {"bgm_spans": [
+        {"path": str(song), "start_us": 0, "end_us": us(5), "src_us": 0, "gain": 0.2, "fade": 1.5}]})
+    with pytest.raises(SystemExit, match="二选一"):
+        _build(monkeypatch, drafts, work, "--bgm", str(song))
+
+
+def test_verify_flags_bgm_over_the_opening(tmp_path, monkeypatch):
+    import build
+    drafts, work = _build_work(tmp_path, ["opening", "vis"], {"opening": {"clip_id": "c001", "dur_us": us(5)}})
+    _build(monkeypatch, drafts, work)
+    path = drafts / "片" / "draft_info.json"
+    d = json.load(open(path))
+    d["tracks"].append({"type": "audio", "name": "BGM", "segments": [
+        {"target_timerange": {"start": us(2), "duration": us(8)}, "extra_material_refs": []}]})
+    json.dump(d, open(path, "w"))
+    from common import read_csv
+    shots = read_csv(str(work / "shots.csv"))
+    errs, _ = build.verify(str(drafts / "片"), shots, {"new_version": "164.0.0"}, 1, 0, bgm_from=us(5))
+    assert any("压在快切开场上" in e for e in errs)
+    errs, _ = build.verify(str(drafts / "片"), shots, {"new_version": "164.0.0"}, 1, 0, bgm_from=us(2))
+    assert not any("快切开场" in e for e in errs)

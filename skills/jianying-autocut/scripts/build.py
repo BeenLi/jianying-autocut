@@ -4,8 +4,8 @@
 # ///
 """第 6 步 生成剪映草稿：shots.csv → 剪映专业版 11.6 能直接打开的草稿
 
-用法: uv run --script build.py --work W --name 庐山粗剪 [--titles] [--bgm 歌.mp3[:音量[:淡入淡出秒]]] [--subs W/subtitles.json] [--replace]
-      旁白片：… --narration W/narration_track.json [--bgm 歌.mp3] [--titles]
+用法: uv run --script build.py --work W --name 庐山粗剪 [--bgm 歌.mp3[:音量[:淡入淡出秒]]] [--subs W/subtitles.json] [--replace]
+      旁白片：… --narration W/narration_track.json [--bgm 歌.mp3]
 
   · 版本号：new_version / app_version 每次从本机剪映读（root_meta_info.json + Info.plist），不硬编码
   · 素材零复制：只引用绝对路径；时长 / 宽高取自 inventory.csv 直接注入，不再逐个解析文件
@@ -42,7 +42,6 @@ import loudness
 import normalize
 from common import DRAFTS_DIR, US, detect_versions, jianying_running, load_json, read_csv, split_sub, tts_message
 
-TITLE_US = 3 * US
 MIN_BGM_TAIL = 1 * US
 MIN_SUB = US // 2          # 字幕落进镜头不到 0.5s 就不显示，闪一下看不清
 SUB_CUT_WARN = 0.8         # 一句话只剩不到 80% 在镜头里：提醒这句被剪断了
@@ -501,7 +500,6 @@ def main():
                     "旁白片里是旁白下垫底镜头的音量（默认按实测响度自动算，最多 0.15）")
     ap.add_argument("--bgm", action="append", default=[], help="歌曲路径[:音量[:淡入淡出秒]]，可多次")
     ap.add_argument("--bgm-plan", help="beatsync.py 生成的 bgm_plan.json（卡点）；给了就不用 --bgm")
-    ap.add_argument("--titles", action="store_true", help="每章开头加 3 秒章节标题（文字轨）")
     ap.add_argument("--subs", help="字幕文件（有意义的人声），见 references/pitfalls.md「字幕」")
     ap.add_argument("--replace", action="store_true", help="同名草稿已存在时整目录删除后重建")
     ap.add_argument("--narration", help="旁白片：narrate.py 生成的 narration_track.json")
@@ -656,19 +654,6 @@ def main():
             narr_count += 1
         subs = sorted(subs + [(x["start_us"], x["dur_us"], x["text"]) for x in narr["subs"]])
 
-    if args.titles:
-        text_track = script.append_track(TrackSpec(TrackType.text, "章节标题"))
-        seen = set()
-        for s in shots:
-            if s["chapter"] in seen:
-                continue
-            seen.add(s["chapter"])
-            seg = jy.TextSegment(s["chapter_title"], Timerange(int(s["start_us"]), min(TITLE_US, total - int(s["start_us"]))),
-                                 style=jy.TextStyle(size=8.0, bold=True),
-                                 clip_settings=jy.ClipSettings(transform_y=-0.75))
-            seg.extra_material_refs = []  # 悬空的变速引用会让剪映报「草稿内容已损坏」
-            script.add_segment(seg, text_track)
-
     if subs:
         sub_track = script.append_track(TrackSpec(TrackType.text, "字幕"))
         for t0, d, text in subs:
@@ -786,7 +771,7 @@ def main():
                 f" + {'' if narr is not None else '卡点 '}BGM {bgm_count} 段" if bgm_count else "")
     print(f"\n草稿：{draft_dir}")
     print(f"  {len(shots)} 个镜头 / {len(mats)} 段素材 / {len({s['chapter'] for s in shots})} 章"
-          f"{' + 章节标题' if args.titles else ''}{bgm_note}，"
+          f"{bgm_note}，"
           f"总长 {int(sec // 60)}:{sec % 60:06.3f}，画布 {w}x{h}@{fps}，"
           + ("原声：旁白下垫底、原声段归一化" if narr is not None else f"原声音量 {volume:g}"))
     if errs:

@@ -9,20 +9,23 @@ def test_default_chapters_split_on_gaps():
     assert [c["clip_ids"] for c in ch] == [["c001", "c002"], ["c003"]]
 
 
-def test_exclude_by_id_and_range():
-    from story import apply_exclude
-    plan = {"chapters": [{"id": "a", "title": "a", "clip_ids": ["c001", "c002", "c003"], "pins": [{"clip_id": "c002", "at": 1}]},
-                         {"id": "b", "title": "b", "clip_ids": ["c059", "c060"], "pins": []}]}
-    out = apply_exclude(plan, "c002,c059-c060")
-    assert [c["clip_ids"] for c in out["chapters"]] == [["c001", "c003"]] and out["chapters"][0]["pins"] == []
-
-
-def test_validate_intercut_ids_must_be_in_chapter():
+def test_validate_rejects_removed_intercut():
     from story import validate
     plan = {"chapters": [{"id": "x", "clip_ids": ["c001", "c002"],
-                          "intercut": {"a": ["c001"], "b": ["c009"], "end_on": "a"}}]}
-    errs = validate(plan, {"c001", "c002", "c009"})
-    assert any("intercut" in e for e in errs)
+                          "intercut": {"a": ["c001"], "b": ["c002"], "end_on": "a"}}]}
+    errs = validate(plan, {"c001", "c002"})
+    assert any("intercut" in e and "已经去掉" in e for e in errs)
+
+
+def test_exclude_flag_is_gone(tmp_path, monkeypatch):
+    import sys
+
+    import pytest
+
+    import story
+    monkeypatch.setattr(sys, "argv", ["story.py", "--work", str(tmp_path), "--check", "--exclude", "c001"])
+    with pytest.raises(SystemExit):
+        story.main()
 
 
 def test_validate_rejects_unknown_rhythm():

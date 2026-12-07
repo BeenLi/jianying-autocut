@@ -11,7 +11,6 @@
 import argparse
 import json
 import os
-import re
 import sys
 from datetime import datetime
 
@@ -58,33 +57,6 @@ def usable_seconds(work):
     return inv, out
 
 
-def _expand_ids(spec):
-    """'c002,c059-c062' → {'c002','c059','c060','c061','c062'}"""
-    out = set()
-    for part in filter(None, (p.strip() for p in (spec or "").split(","))):
-        m = re.fullmatch(r"c(\d+)-c?(\d+)", part)
-        if m:
-            width = len(m.group(1))
-            out |= {f"c{i:0{width}d}" for i in range(int(m.group(1)), int(m.group(2)) + 1)}
-        else:
-            out.add(part)
-    return out
-
-
-def apply_exclude(plan, spec):
-    """把与主题无关的素材（日常、测试镜头、别的行程）从所有章节和 pins 里剔除；剔空的章节丢弃。"""
-    drop = _expand_ids(spec)
-    if not drop:
-        return plan
-    chapters = []
-    for ch in plan["chapters"]:
-        ch = dict(ch, clip_ids=[c for c in ch["clip_ids"] if c not in drop],
-                  pins=[p for p in ch.get("pins", []) if p.get("clip_id") not in drop])
-        if ch["clip_ids"] or ch.get("pool") == "all":
-            chapters.append(ch)
-    return dict(plan, chapters=chapters)
-
-
 def validate(plan, inv_ids):
     errs = []
     homes = {}      # 素材 → 放进了哪些 pool=own 的章节
@@ -102,16 +74,9 @@ def validate(plan, inv_ids):
         for p in ch.get("pins", []):
             if p.get("clip_id") not in inv_ids:
                 errs.append(f"章节 {ch.get('id')} 的 pin 引用了不存在的素材 {p.get('clip_id')}")
-        ic = ch.get("intercut")
-        if ic:
-            for line in ("a", "b"):
-                extra = [c for c in ic.get(line, []) if c not in ch.get("clip_ids", [])]
-                if extra:
-                    errs.append(f"章节 {ch.get('id')} 的 intercut.{line} 含不在本章 clip_ids 里的素材 {extra}")
-            if not ic.get("a") or not ic.get("b"):
-                errs.append(f"章节 {ch.get('id')} 的 intercut 需要 a、b 两条线都有素材")
-            if ic.get("end_on", "a") not in ("a", "b"):
-                errs.append(f"章节 {ch.get('id')} 的 intercut.end_on 只能是 a 或 b")
+        if ch.get("intercut"):
+            errs.append(f"章节 {ch.get('id')} 写了 intercut：平行蒙太奇（两条线交替剪）已经去掉了，把这个字段删掉；"
+                        "想交替剪，就在 narration_plan.json 里按想要的顺序把画面一项一项写出来")
         if ch.get("rhythm") and ch["rhythm"] not in RHYTHMS:
             errs.append(f"章节 {ch.get('id')} 的 rhythm 只能是 {'/'.join(RHYTHMS)}")
         if ch.get("share") is not None and not 0 < float(ch["share"]) < 1:
@@ -128,7 +93,6 @@ def main():
     mode.add_argument("--default", action="store_true")
     mode.add_argument("--check", action="store_true")
     ap.add_argument("--chapters", type=int, default=5)
-    ap.add_argument("--exclude", default="", help="剔除无关素材，如 c059-c062,c024")
     args = ap.parse_args()
 
     inv, usable = usable_seconds(args.work)
@@ -138,10 +102,6 @@ def main():
     else:
         plan = load_json(out_path, kind=dict)
 
-    if args.exclude:
-        plan = apply_exclude(plan, args.exclude)
-        if args.check:   # --check 本来只读；带了 --exclude 就把剔除结果写回
-            args.check = False
     errs = validate(plan, {r["clip_id"] for r in inv})
     if errs:
         sys.exit("story_plan 有问题：\n  " + "\n  ".join(errs))
