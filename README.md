@@ -5,21 +5,21 @@
 <p align="center">
   <b>把一个装满旅行 / vlog 素材的文件夹，变成剪映专业版能直接打开、按故事排好的粗剪草稿。</b><br>
   先让 AI 看懂素材，再按故事挑镜头、生成带字幕、旁白和 BGM 的剪映草稿。你只需要在剪映里精修和导出。<br>
-  故事可以交给 Claude 写，也可以出发前先写拍摄脚本、拍完按脚本剪；声音可以只用原声、自己录旁白，或者不配人声只放 BGM。
+  故事可以交给 Agent 写，也可以出发前先写拍摄脚本、拍完按脚本剪；声音可以只用原声、自己录旁白，或者不配人声只放 BGM。
 </p>
 
 <p align="center">
   <img alt="macOS" src="https://img.shields.io/badge/macOS-only-111111?style=flat-square&logo=apple&logoColor=white">
   <img alt="剪映专业版 11.6" src="https://img.shields.io/badge/%E5%89%AA%E6%98%A0%E4%B8%93%E4%B8%9A%E7%89%88-11.6-081431?style=flat-square">
   <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
-  <img alt="Claude Code skill" src="https://img.shields.io/badge/Claude%20Code-skill-bf4520?style=flat-square">
+  <img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-bf4520?style=flat-square">
   <a href="https://github.com/BeenLi/jianying-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/BeenLi/jianying-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
 https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
-<p align="center"><sub>60 秒演示：62 段原始素材 → 盘点打分 → Claude 看画面、Whisper 听语音 → 写故事 → 分镜 → 剪映草稿。演示素材来自一次真实的庐山徒步，人脸已打码。
+<p align="center"><sub>60 秒演示：62 段原始素材 → 盘点打分 → Agent 看画面、Whisper 听语音 → 写故事 → 分镜 → 剪映草稿。演示素材来自一次真实的庐山徒步，人脸已打码。
 ⬇ <a href="https://github.com/BeenLi/jianying-autocut/raw/main/docs/promo/promo.mp4">下载 mp4</a></sub></p>
 
 <details>
@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 ## 工作流
 
 <p align="center">
-  <img alt="jianying-autocut 工作流：素材 → 盘点打分 → Claude 看联系表写画面描述、本地 Whisper 转写语音 → Claude 写故事 → 编排与卡点 → 确认 → 生成带字幕的剪映草稿" src="docs/workflow.png" width="100%">
+  <img alt="jianying-autocut 工作流：素材 → 盘点打分 → Agent 看联系表写画面描述、本地 Whisper 转写语音 → Agent 写故事 → 编排与卡点 → 确认 → 生成带字幕的剪映草稿" src="docs/workflow.png" width="100%">
 </p>
 
 | 步骤 | 做什么 | 产出（`_autocut/` 下） |
@@ -40,14 +40,14 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **0&nbsp;提需求**<br><sub>你</sub> | 先自己筛一遍素材；素材目录、本期主题（一个词，如「拉练」）、一句话背景、声音选哪种、要不要快切开场、要不要 BGM | — |
 | **1&nbsp;盘点**<br><sub>`probe.py`</sub> | 时长、分辨率、拍摄时间、静音段；编号随文件稳定 | `inventory.csv` |
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
-| **3&nbsp;看懂素材**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
-| **4&nbsp;写故事**<br><sub>Claude</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排。有拍摄脚本时改为把素材对到镜头上 | `narration_plan.json` |
-| **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 选了快切开场时：Claude 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM | `opening/*_快切开场_*.mp4` |
+| **3&nbsp;看懂素材**<br><sub>Agent · `transcribe.py` · `notes.py` · `orient.py`</sub> | Agent 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
+| **4&nbsp;写故事**<br><sub>Agent</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排。有拍摄脚本时改为把素材对到镜头上 | `narration_plan.json` |
+| **4.5&nbsp;快切开场**<br><sub>Agent · `opening.py`</sub> | 选了快切开场时：Agent 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;试排**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze` · `sync.py`</sub> | 自动挑镜头、避坏帧、卡点，算出每一项多长；生成一份给你看和改的 Markdown | `剪辑确认.md` |
 | **6&nbsp;确认**<br><sub>你 · `sync.py`</sub> | 在 `剪辑确认.md` 里逐项勾确认，改时长、换画面、确认转场和特效；改动读回后重新试排 | — |
 | **7&nbsp;生成草稿**<br><sub>`narrate.py` · `build.py`</sub> | 主视频轨 + 字幕 + 旁白 + BGM + 转场特效，写完读回自检 | `shots.csv`、剪映草稿 |
-| **7.5&nbsp;封面**<br><sub>Claude · `cover.py`</sub> | 可选：Claude 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
-| **7.6&nbsp;话题标签**<br><sub>Claude</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
+| **7.5&nbsp;封面**<br><sub>Agent · `cover.py`</sub> | 可选：Agent 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
+| **7.6&nbsp;话题标签**<br><sub>Agent</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
 | **8&nbsp;精修导出**<br><sub>你</sub> | 剪映里调色、改字幕、导出成片 | 成片 |
 
 你一共只需要确认两次：第 0 步回答问题，第 6 步在 Markdown 里确认。
@@ -62,7 +62,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 - 本期主题和一句话背景（帮助理解素材，也减少转写的同音字错误）；声音选哪种、要不要快切开场
 - BGM（可选）：本地 `.mp3` / `.flac` / `.m4a`（网易云 `.ncm` 是加密格式，不能用）
 - 旁白录音（选了自己录旁白时）：`.m4a` `.mp3` `.wav` `.aac` `.flac`，一个文件或一个目录（按文件名排序）
-- 拍摄脚本（可选）：出发前让 Claude 写，生成 `拍摄脚本.md`；拍完把勾选和备注读回
+- 拍摄脚本（可选）：出发前让 Agent 写，生成 `拍摄脚本.md`；拍完把勾选和备注读回
 - GPX 轨迹（可选）：手表或运动 App 导出的 `.gpx`，放在素材目录里，用来做路线轨迹叠层
 
 **输出**：剪映专业版草稿，位于剪映「全局设置 → 草稿位置」（默认 `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<草稿名>/`）
@@ -82,9 +82,9 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 | 选项 | 可选 | 说明 |
 |:--|:--|:--|
-| **故事** | 交给 Claude 写 | Claude 看完素材写故事 |
+| **故事** | 交给 Agent 写 | Agent 看完素材写故事 |
 | | 拍摄脚本 | 出发前先写拍摄脚本（`拍摄脚本.md`），拍完按它剪 |
-| | 你口述 | 你讲一个故事，Claude 整理后按它剪 |
+| | 你口述 | 你讲一个故事，Agent 整理后按它剪 |
 | **声音** | 只用原声（默认） | 人声全部来自素材：出镜口播、现场对话 |
 | | 自己录旁白 | 拍完再写旁白稿、录旁白，画面跟着每句话走 |
 | | 不配人声 | 只有画面、环境声和 BGM |
@@ -102,11 +102,11 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 |---|---|---|
 | 故事脚本初稿 | ✅ | 告诉它本期主题、故事背景和你想讲成什么样，它写出一份完整的脚本初稿（章节、镜头、口播要点和旁白提示），生成一份 Markdown，你接着改 |
 | 故事结构建议 | ✅（你来定稿） | 开头的钩子、中间的对照和转折、结尾的升华，由 Agent 从素材里推理并提议，常有你没想到的角度；最后怎么讲，还是要你和它沟通后定 |
-| 理解并精简素材 | ✅ | Claude 看抽帧写场景描述，本地 Whisper 转写语音；糊片、过曝、歪倒的画面自动避开。给一堆素材让它自动挑：每段只留最好的几个镜头，画质差的整段不要 |
+| 理解并精简素材 | ✅ | Agent 看抽帧写场景描述，本地 Whisper 转写语音；糊片、过曝、歪倒的画面自动避开。给一堆素材让它自动挑：每段只留最好的几个镜头，画质差的整段不要 |
 | BGM 自动匹配 | ✅ | 按画面和故事情节，从本地 BGM 曲库里挑合适的歌：看节奏、歌词和歌曲背后的故事；没人声的段落切点卡在拍上，说话时自动压低 |
-| 人声字幕 | ✅ | Claude 挑出有意义的原声配底部字幕；自己录的旁白自带字幕 |
+| 人声字幕 | ✅ | Agent 挑出有意义的原声配底部字幕；自己录的旁白自带字幕 |
 | ↳ 空镜放 BGM 时的歌词字幕 | 🚧 待支持 | 没有人声、只放音乐的画面，配上歌词字幕 |
-| 转场、特效、滤镜 | ✅ | Claude 只在故事节点建议，你在 Markdown 里逐个勾选确认 |
+| 转场、特效、滤镜 | ✅ | Agent 只在故事节点建议，你在 Markdown 里逐个勾选确认 |
 | 画中画：路线轨迹 | ✅ | 有手表或 App 导出的 GPX 轨迹时：右上角的小地图随镜头实时更新里程、爬升和用时，底部是带路标的海拔进度条。只支持横屏 |
 | 画中画：两段视频同框 | ✅ | 把两个时间、两个地方的画面放进同一个画面：左右或上下分屏（可指定每段取画面的哪一部分），或一段缩成小窗叠在一角 |
 | 片头制作 | ✅ 快切开场 | 开场风格是一个可选项，当前支持一种：越切越快的快切开场，自带原创 BGM 和标题，可用一句原声起头；也可以选不要开场。正片 BGM 自动从开场之后开始 |
@@ -122,25 +122,27 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | Python ≥ 3.10 + [uv](https://docs.astral.sh/uv/) | 每个脚本头部写了依赖（PEP 723），`uv run --script` 首次运行自动安装：numpy、pillow、pymediainfo、pyJianYingDraft（锁定提交 `69cee12`） |
 | ffmpeg / ffprobe | 推荐 `brew install ffmpeg`（需要 `h264_videotoolbox`、`silencedetect`；响度测量用 `ebur128`） |
 | 磁盘空间约 500MB | 本地 Whisper small 模型，首次转写时自动下载 |
-| Claude Code（或其他能读 Agent Skills 的编程 Agent） | 负责编排各步、写故事脚本 |
+| 能读 Agent Skills、能看图片的编程 Agent：Claude Code、Codex、Antigravity 等 | 负责编排各步、看联系表、写故事脚本 |
 
 ## 安装与使用
 
 三种方式任选其一：
 
 ```bash
-# 1. skills CLI：把技能复制到 ~/.claude/skills/jianying-autocut；以后用 `npx skills update -g` 更新
-npx skills add BeenLi/jianying-autocut -g -a claude-code
+# 1. skills CLI：装到你用的 Agent 里；以后用 `npx skills update -g` 更新
+npx skills add BeenLi/jianying-autocut -g -a claude-code    # Claude Code：~/.claude/skills/
+npx skills add BeenLi/jianying-autocut -g -a codex          # Codex：~/.codex/skills/
+npx skills add BeenLi/jianying-autocut -g -a antigravity    # Antigravity：~/.gemini/antigravity/skills/
 ```
 
 ```text
-# 2. Claude Code 插件：在 Claude Code 里运行；技能名会带插件前缀（jianying-autocut:jianying-autocut）
+# 2. 只限 Claude Code：用插件装；技能名会带插件前缀（jianying-autocut:jianying-autocut）
 /plugin marketplace add BeenLi/jianying-autocut
 /plugin install jianying-autocut@jianying-autocut
 ```
 
 ```bash
-# 3. git clone + 软链，适合开发：改了仓库立即生效
+# 3. git clone + 软链，适合开发：改了仓库立即生效（目标目录换成你用的 Agent 的技能目录，见第 1 种）
 git clone https://github.com/BeenLi/jianying-autocut.git && cd jianying-autocut
 mkdir -p ~/.claude/skills
 ln -sfn "$PWD/skills/jianying-autocut" ~/.claude/skills/jianying-autocut
@@ -148,7 +150,7 @@ ln -sfn "$PWD/skills/jianying-autocut" ~/.claude/skills/jianying-autocut
 
 skills CLI 只复制 `skills/jianying-autocut/` 这一个文件夹（技能说明、脚本、收录的 vendor 模块），不带 `docs/` 里的宣传片和设计文档；插件会克隆整个仓库，再从这个文件夹读取技能。
 
-然后在 Claude Code 里说：
+然后在你用的 Agent（Claude Code、Codex、Antigravity 等）里说：
 
 ```text
 把 ~/Videos/my-trip 这个文件夹剪成旅行 vlog，只用原声，要快切开场，背景是两天徒步，配 ~/Music/xxx.mp3。
@@ -157,17 +159,17 @@ skills CLI 只复制 `skills/jianying-autocut/` 这一个文件夹（技能说�
 旁白录好了在 ~/Voice/gouqi/，素材在 ~/Videos/gouqi，按旁白剪一版，配 ~/Music/xxx.mp3。
 ```
 
-也可以手动逐步运行（`S=~/.claude/skills/jianying-autocut/scripts`，`W=<素材目录>/_autocut`）：
+也可以手动逐步运行（`S=<技能目录>/jianying-autocut/scripts`，如 `~/.claude/skills/…` 或 `~/.codex/skills/…`，`W=<素材目录>/_autocut`）：
 
 ```bash
 uv run --script $S/probe.py ~/Videos/my-trip
 uv run --script $S/frames.py --work $W
 uv run --script $S/transcribe.py --work $W --context "两天徒步"
-# Claude 看 $W/contact/ 联系表，写 $W/scene_notes.json，判断方向
+# Agent 看 $W/contact/ 联系表，写 $W/scene_notes.json，判断方向
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
-# Claude 写 $W/narration_plan.json（格式见 skills/jianying-autocut/references/narration.md）；`sync.py` 生成 剪辑确认.md 给你确认
-# 可选：快切开场（Claude 写 $W/opening_plan.json，见 references/opening.md）
+# Agent 写 $W/narration_plan.json（格式见 skills/jianying-autocut/references/narration.md）；`sync.py` 生成 剪辑确认.md 给你确认
+# 可选：快切开场（Agent 写 $W/opening_plan.json，见 references/opening.md）
 uv run --script $S/opening.py --work $W --check                # 查越界、打印时间线
 uv run --script $S/opening.py --work $W                        # 1080p 预览
 uv run --script $S/opening.py --work $W --res 2160 --register   # 4K 成片并登记；编排里写 "opening": {"style": "fastcut"}
@@ -189,7 +191,7 @@ uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --
 ```bash
 uv run --script $S/transcribe.py --work $W --narration ~/Voice/my-trip/ --context "两天徒步"
 uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --script $W/narration_script.json
-# Claude 给初稿里的每句配画面；节奏太赶就在试排时加 --pause-ratio 0.8
+# Agent 给初稿里的每句配画面；节奏太赶就在试排时加 --pause-ratio 0.8
 ```
 
 跑测试：`./run_tests.sh`
@@ -200,8 +202,8 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 - **写草稿时剪映必须完全退出**（⌘Q），否则剪映退出时会覆盖草稿。
 - 只支持 macOS + 剪映专业版；CapCut 未测试。
 - iPhone 拍的 HDR 素材（10-bit HLG）会让剪映打开草稿时卡住：生成草稿前要先用 `sdr.py` 转成普通（SDR）副本，转码较慢（4K 约是素材时长的 4 倍），颜色会和 HDR 原片略有不同。
-- Claude 看的是联系表（默认每 8 秒一帧），两帧之间的动作看不到；可以用 `frames.py --every 4` 抽得更密。
-- Claude 听不到声音：语音靠 Whisper 转写，环境声和音乐的情绪都听不出来；响度是 ffmpeg 测的数值，不是"听感"。
+- Agent 看的是联系表（默认每 8 秒一帧），两帧之间的动作看不到；可以用 `frames.py --every 4` 抽得更密。
+- Agent 听不到声音：语音靠 Whisper 转写，环境声和音乐的情绪都听不出来；响度是 ffmpeg 测的数值，不是"听感"。
 - 有人说话的地方要写成原声段才不会被切断；自动挑的纯画面段不看有没有人说话。
 - 画面方向按 8 秒一帧抽样判断，抽样之间的画面可能漏判。
 - 多台设备混拍时，若设备时钟没对齐，按拍摄时间的排序会乱；请先自行校正拍摄时间。

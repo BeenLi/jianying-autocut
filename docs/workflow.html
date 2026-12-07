@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图：输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Claude 看联系表写画面描述，本地 Whisper 转写语音，Claude 把故事写成一项一项的编排（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Claude 只看联系表缩略图。</desc>
+      <desc id="workflow-desc">泳道图：输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Agent 看联系表写画面描述，本地 Whisper 转写语音，Agent 把故事写成一项一项的编排（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Agent 只看联系表缩略图。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -84,7 +84,7 @@
 
       <!-- Lane labels (Han: 12px sans 500, no tracking) -->
       <text x="56" y="116" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">你</text>
-      <text x="56" y="260" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Claude</text>
+      <text x="56" y="260" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Agent</text>
       <text x="56" y="404" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">本地脚本</text>
       <text x="56" y="548" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">本地 Whisper</text>
 
@@ -155,19 +155,19 @@
       <text x="540" y="540" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">语音转写</text>
       <text x="540" y="556" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">transcribe.py · speech</text>
 
-      <!-- Claude：看懂画面 -->
+      <!-- Agent：看懂画面 -->
       <rect x="472" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="472" y="228" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
       <text x="540" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">看懂画面</text>
       <text x="540" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">scene_notes · orient</text>
 
-      <!-- Claude：写故事（焦点） -->
+      <!-- Agent：写故事（焦点） -->
       <rect x="632" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="632" y="228" width="136" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
       <text x="700" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">写故事</text>
       <text x="700" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narration_plan.json</text>
 
-      <!-- Claude：快切开场（可选） -->
+      <!-- Agent：快切开场（可选） -->
       <rect x="792" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="792" y="228" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 3"/>
       <text x="860" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">快切开场</text>
@@ -215,7 +215,7 @@
       <rect x="476" y="676" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="3 2"/>
       <text x="498" y="686" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">可选</text>
 
-      <text x="556" y="686" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">原片和音频不离开本机；Claude 只看联系表缩略图</text>
+      <text x="556" y="686" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">原片和音频不离开本机；Agent 只看联系表缩略图</text>
     </svg>
     </div>
   </div>
