@@ -98,8 +98,8 @@ Main features:
 
 | Feature | Status | Notes |
 |---|---|---|
-| First-draft story script | ✅ | Tell Claude the theme of the vlog, the background and roughly what story you want to show; it writes a complete first draft (chapters, shots, talking points and narration) and publishes it as a page for you to iterate on |
-| Hook, ending, contrast | ✅ (you steer) | The opening hook, the lift at the end and the contrasts in between: the agent can work out some of these and surprise you, but for now you still need to discuss and adjust them |
+| First-draft story script | ✅ | Tell it the episode's theme, the background and how you want the story told; it writes a complete first draft (chapters, shots, talking points and narration) and publishes it as a page for you to keep editing |
+| Story structure suggestions | ✅ (you decide) | The opening hook, the contrasts and turns in the middle, the lift at the end: the agent works these out from the footage and proposes them, often from an angle you hadn't thought of; how the story is finally told is still settled by talking it through with you |
 | BGM matching | ✅ | Picks songs from your local music library to fit the footage and the story: tempo, lyrics and the story behind the song; optional beat-sync, ducks while people talk |
 | Opening sequence | ✅ fast-cut | One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title; can start on a line of live sound |
 | ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
