@@ -20,6 +20,7 @@
     （最多 +12dB、真峰值 ≤ -1dBTP）；BGM 默认停在压低档、全片一个值，
     只在长空隙 / bgm: up 处升起，bgm: drop 处淡出；逐句校验人声比 BGM 高 ≥ 12 LU（只报告）
   · 纯画面段（vis）的环境声 0.6（没有 BGM 时 1.0）；快切开场（opening）1.0，BGM 从开场结束处才开始铺
+  · 轨迹叠层（--route，route.py 的输出）：主轨上面加两条无声视频轨「路标进度条」「轨迹小窗」，字幕抬到进度条上方
   · 写完重新读回来自检：零缝隙零重叠、时长精确、无悬空引用、素材零复制、版本号对齐、BGM 不越界
 只生成草稿，不导出成片——导出请在剪映里手动点。
 """
@@ -41,7 +42,8 @@ import fx
 import fx_draft
 import loudness
 import normalize
-from common import DRAFTS_DIR, US, detect_versions, jianying_running, load_json, read_csv, split_sub, tts_message
+from common import (DRAFTS_DIR, ROUTE_SUB_Y, ROUTE_TRACKS, US, detect_versions, jianying_running, load_json, read_csv,
+                    split_sub, tts_message)
 
 MIN_BGM_TAIL = 1 * US
 MIN_SUB = US // 2          # 字幕落进镜头不到 0.5s 就不显示，闪一下看不清
@@ -504,6 +506,7 @@ def main():
     ap.add_argument("--subs", help="字幕文件（有意义的人声），见 references/pitfalls.md「字幕」")
     ap.add_argument("--replace", action="store_true", help="同名草稿已存在时整目录删除后重建")
     ap.add_argument("--narration", help="旁白片：narrate.py 生成的 narration_track.json")
+    ap.add_argument("--route", help="路线轨迹叠层：route.py 生成的 route_overlay.json（右上角小窗 + 底部进度条）")
     args = ap.parse_args()
     if args.narration and args.bgm_plan:
         sys.exit("旁白片不卡点：镜头时长由旁白决定，用 --bgm 铺 BGM，不要用 --bgm-plan")
@@ -512,6 +515,10 @@ def main():
     # 用户写的 JSON 先读：写坏了在动旧草稿之前就退出
     bgm_plan = load_json(args.bgm_plan, kind=list) if args.bgm_plan else None
     orientation = load_json(os.path.join(args.work, "orientation.json"), default={}, kind=dict)
+    route = load_json(args.route, kind=dict) if args.route else None
+    for _, key, _, _ in ROUTE_TRACKS if route else ():
+        if not os.path.exists(route.get(key, {}).get("path", "")):
+            sys.exit(f"轨迹叠层的视频不存在：{route.get(key, {}).get('path')}，重跑 route.py")
 
     if jianying_running():
         sys.exit("剪映正在运行。请 ⌘Q 完全退出剪映后再跑（它退出时会把打开过的草稿重新加密覆盖）。")
@@ -544,6 +551,8 @@ def main():
         sys.exit(f"shots.csv 引用了 inventory.csv 里没有的素材：{missing[:3]}")
     for s in shots:
         s["clip_id"] = inv[s["source"]]["clip_id"]
+    if route and route.get("shots_sig") != fx.shots_sig(shots):
+        sys.exit("轨迹叠层是按另一版镜头排的（shots.csv 之后又变过）：重跑 route.py 再生成草稿")
     subs, sub_warns = [], []
     narr = fxd = None
     if args.narration:
@@ -599,6 +608,8 @@ def main():
     w, h = max((int(r["width"]), int(r["height"])) for p, r in inv.items()
                if p in used and round(int(r["width"]) / int(r["height"]), 2) == main_aspect)
     fps = fps_w.most_common(1)[0][0]
+    if route and w < h:
+        sys.exit("轨迹叠层的版式是按横屏画的，竖屏成片还不支持：去掉 --route")
     volume = args.volume if args.volume is not None else (0.6 if bgms or args.bgm_plan else 1.0)
     ambient = AMBIENT if bgms or (narr or {}).get("bgm_spans") else 1.0
     t_open = ((narr or {}).get("opening") or {}).get("dur_us", 0)
@@ -639,6 +650,22 @@ def main():
         fx_draft.add_effects(script, fxd, fx_cat)
     total = sum(int(s["dur_us"]) for s in shots)
 
+    if route:      # 两条叠层轨紧跟在主轨上面：进度条贴底，小窗在右上角；都没有声音
+        r_start = round(route["start"] * US)
+        r_dur = min(round(route["dur"] * US) - US // 20, total - r_start)     # 留 0.05s，不取到叠层视频的最后一帧之后
+        for name, key, w_frac, (cx, cy) in ROUTE_TRACKS:
+            p = route[key]
+            mat = injected_material({"path": p["path"], "name": os.path.basename(p["path"]), "duration_s": route["dur"],
+                                     "width": p["w"], "height": p["h"]})
+            script.add_material(mat)
+            fit = min(w / p["w"], h / p["h"])            # 剪映里缩放 1.0 = 素材等比放进画布
+            scale = w_frac * w / (p["w"] * fit)
+            track = script.append_track(TrackSpec(TrackType.video, name))
+            script.add_segment(jy.VideoSegment(
+                mat, Timerange(r_start, r_dur), source_timerange=Timerange(0, r_dur), volume=0.0,
+                clip_settings=jy.ClipSettings(scale_x=scale, scale_y=scale, transform_x=cx * 2 - 1, transform_y=1 - cy * 2)),
+                track)
+
     narr_count = 0
     if narr is not None:
         vo_track = script.append_track(TrackSpec(TrackType.audio, NARR_TRACK))
@@ -660,7 +687,7 @@ def main():
         for t0, d, text in subs:
             seg = jy.TextSegment(text, Timerange(t0, d), style=jy.TextStyle(size=6.0, color=(1.0, 1.0, 1.0)),
                                  background=jy.TextBackground(color="#000000", alpha=0.55, round_radius=0.3),
-                                 clip_settings=jy.ClipSettings(transform_y=-0.85))
+                                 clip_settings=jy.ClipSettings(transform_y=ROUTE_SUB_Y if route else -0.85))
             seg.extra_material_refs = []
             script.add_segment(seg, sub_track)
     speech = [(t0, d) for t0, d, _ in subs] if narr is None else [tuple(x) for x in narr["speech"]]
@@ -765,6 +792,9 @@ def main():
             sub_warns.append("没测成响度（需要 ffmpeg），人声和 BGM 的音量差没有校验")
 
     errs, d = verify(draft_dir, shots, versions, bgm_count, narr_count, t_open if bgm_count else 0)
+    if route:
+        got = {t.get("name"): len(t["segments"]) for t in d["tracks"] if t["type"] == "video"}
+        errs += [f"缺少叠层轨「{name}」" for name, *_ in ROUTE_TRACKS if got.get(name) != 1]
     if fxd:
         errs += fx_draft.verify_fx(d, fxd, fx_cat)
     sec = d["duration"] / US
@@ -784,6 +814,8 @@ def main():
           + (" ✓ 效果逐个对上" if fxd else ""))
     if fxd:
         print("  效果：" + fx_draft.summary(fxd))
+    if route:
+        print(f"  轨迹叠层：从 {route['start']:.1f}s 起，右上角小窗 + 底部进度条；字幕已抬到进度条上方")
     if narr is not None:
         print(f"  旁白 {narr_count} 段 / 原声段 {len(narr['live'])} 个 / 字幕 {len(subs)} 条")
         for n in mix_notes:

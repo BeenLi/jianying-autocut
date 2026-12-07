@@ -87,7 +87,8 @@ You confirm twice in total: the brief at step 0, and the page at step 6.
 | Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles; your own narration comes with subtitles |
 | ↳ Lyric subtitles over BGM-only shots | 🚧 Planned | Shots with no voice, only music, get the song's lyrics as subtitles |
 | Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you confirm each one on the page |
-| ↳ Picture-in-picture (route tracker) | 🚧 To be merged in | Already done for one film: a small map in the top-right corner updates distance and climb shot by shot, with an elevation progress bar along the bottom. For now it is a set of scripts written for that film, not yet part of the skill |
+| Picture-in-picture: route tracker | ✅ | With a GPX track from your watch or app: a small map in the top-right corner updates distance, climb and elapsed time shot by shot, and an elevation progress bar with waypoints runs along the bottom. Landscape films only |
+| ↳ Picture-in-picture: two clips in one frame | 🚧 Planned | Footage from two times or places shown together (a small window over the main picture, or a left/right or top/bottom split), for contrast and call-backs |
 | Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
 | ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
 | Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos; hashtags: 10 picked from the episode's theme |
@@ -101,6 +102,7 @@ You confirm twice in total: the brief at step 0, and the page at step 6.
 - BGM (optional): local `.mp3` / `.flac` / `.m4a` (NetEase Cloud Music `.ncm` files are encrypted and cannot be used)
 - Voice-over recordings (when you record your own narration): `.m4a` `.mp3` `.wav` `.aac` `.flac`, one file or a folder (sorted by file name)
 - Shooting script (optional): ask Claude for one before you go, keep the link and hand it back when you edit
+- GPX track (optional): a `.gpx` exported from your watch or sports app, placed in the footage folder, for the route tracker overlay
 
 **Output**: a JianYing Pro draft in JianYing's "Global settings → Draft location" (default `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<draft name>/`)
 
@@ -178,6 +180,9 @@ uv run --script $S/narrate.py --work $W --dry-run     # trial layout: length of 
 uv run --script $S/narrate.py --work $W
 # Fully quit JianYing with ⌘Q
 uv run --script $S/build.py --work $W --name my-trip-rough-cut --narration $W/narration_track.json --subs $W/subtitles.json
+# Optional: route tracker overlay (GPX in the footage folder, waypoints in $W/route.json, see references/route.md); run after narrate.py and before build.py, and add --route $W/route_overlay.json to build
+uv run --script $S/route.py --work $W --check                  # which kilometre each shot falls on
+uv run --script $S/route.py --work $W                          # render the map card and the progress bar
 # Optional: Xiaohongshu cover (images are written as clip@seconds or a file path)
 uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
@@ -217,8 +222,8 @@ Run the tests: `./run_tests.sh`
 ```text
 skills/jianying-autocut/                The skill itself (what npx skills / the plugin installs)
   SKILL.md                              Instructions for the agent (skill entry point)
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · cover · common
-  references/                           How to think about the story (story_plan.md), shooting-script page (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), field-tested pitfalls (pitfalls.md)
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · route · cover · common
+  references/                           How to think about the story (story_plan.md), shooting-script page (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), route tracker overlay (route.md), field-tested pitfalls (pitfalls.md)
   assets/                               Shooting-script page template (shoot_plan_page.html)
   vendor/video-script-refs/             Vendored directing-method docs from video-script (MIT, see Acknowledgements)
 .claude-plugin/marketplace.json         Claude Code plugin manifest
