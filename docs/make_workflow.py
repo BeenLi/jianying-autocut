@@ -22,7 +22,7 @@ EN_HTML = os.path.join(DOCS, "workflow.en.html")
 
 # Arrow labels (class="lbl"): English is mono capitals, like a tag on the line.
 LABELS = {
-    "旁白稿": "NARRATION", "音轨": "AUDIO", "素材": "FOOTAGE", "改了重排": "REVISE",
+    "旁白稿": "SCRIPT", "音轨": "AUDIO", "素材": "FOOTAGE", "改了重排": "REVISE",
     "转写": "SPEECH", "联系表": "CONTACT SHEETS", "编排项": "ITEMS", "试排结果": "DRY-RUN",
     "满意": "APPROVE", "剪映草稿": "DRAFT",
 }
@@ -120,9 +120,11 @@ def translate_svg(svg):
         if en is None:
             missing.append(zh)
             return m.group(0)
-        cx = float(re.search(r'<text[^>]* x="([\d.]+)"', text_open).group(1))
+        tx = float(re.search(r'<text[^>]* x="([\d.]+)"', text_open).group(1))
+        anchor = re.search(r'text-anchor="(\w+)"', text_open).group(1)
         w = round(text_width(en, 8, mono=True, spacing=0.12) + 10)
-        rect = re.sub(r' x="[\d.]+"', f' x="{round(cx - w / 2)}"', rect, count=1)
+        left = {"middle": tx - w / 2, "start": tx - 5, "end": tx + 5 - w}[anchor]
+        rect = re.sub(r' x="[\d.]+"', f' x="{round(left)}"', rect, count=1)
         rect = re.sub(r' width="[\d.]+"', f' width="{w}"', rect, count=1)
         text_open = (text_open.replace(f'font-family="{SANS}"', f'font-family="{MONO}" letter-spacing="0.12em"')
                      .replace('font-size="9"', 'font-size="8"'))
