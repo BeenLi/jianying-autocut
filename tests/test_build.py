@@ -175,3 +175,10 @@ def test_bgm_level_respects_drops_and_ups():                     # 问题 14：d
     assert f(6 * US, 8 * US) is None                             # 整句在 drop 里：没有 BGM
     assert abs(f(1 * US, 2 * US) - (-20 + 20 * math.log10(0.25))) < 1e-6   # 平时：压低档
     assert abs(f(12.5 * US, 13 * US) - (-20.0)) < 1e-6           # up：不压低
+
+
+def test_place_subs_follows_the_shot_that_actually_holds_the_words():
+    """一句话的素材被拆成几个镜头（或同一素材出现两次）：字幕落在取到那一刻的镜头上，不是挂在第一个镜头上。"""
+    shots = [_shot("c1", 0, 3, 0), _shot("c2", 0, 4, 3), _shot("c1", 20, 5, 7)]       # c1 用了两次：0–3s 和 20–25s
+    placed, warns = place_subs({"c1": [{"start": 21, "end": 23, "text": "到了"}]}, shots)
+    assert placed == [(8 * US, 2 * US, "到了")] and warns == []                       # 第三个镜头从成片 7s 起，素材 20s → 21s 落在 8s

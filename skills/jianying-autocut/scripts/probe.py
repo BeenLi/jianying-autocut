@@ -21,10 +21,10 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from common import VIDEO_EXTS, default_work, have, read_csv, write_csv
+from common import VIDEO_EXTS, default_work, have, hdr_kind, read_csv, write_csv
 
 FIELDS = ["clip_id", "path", "name", "folder", "duration_s", "width", "height", "fps",
-          "has_audio", "rotation", "shot_time", "size_mb"]
+          "has_audio", "rotation", "shot_time", "size_mb", "hdr"]      # hdr：hlg / pq / 空（普通素材）
 LOUD_DB = -35.0
 
 
@@ -52,6 +52,7 @@ def probe_ffprobe(path):
         "has_audio": any(s["codec_type"] == "audio" for s in j["streams"]),
         "rotation": rot,
         "shot_time": (j["format"].get("tags") or {}).get("creation_time", ""),
+        "hdr": hdr_kind(v.get("color_transfer")),
     }
 
 
@@ -71,6 +72,7 @@ def probe_mediainfo(path):
         "has_audio": bool(info.audio_tracks),
         "rotation": rot,
         "shot_time": str(getattr(g, "encoded_date", "") or "").replace("UTC ", ""),
+        "hdr": hdr_kind(getattr(v, "transfer_characteristics", "")),
     }
 
 
@@ -178,6 +180,10 @@ def main():
     for r in rows:
         print(f"{r['clip_id']:<5} {r['name'][:32]:<32} {r['duration_s']:>7.1f}s  "
               f"{r['width']}x{r['height']:<5} {r['fps']:>6} {len(silences[r['clip_id']]):>6}  {r['shot_time'][:19]}")
+    hdr = [r for r in rows if r.get("hdr")]
+    if hdr:
+        print(f"\n⚠ HDR 素材 {len(hdr)} 段（{'、'.join(r['clip_id'] for r in hdr[:12])}{'…' if len(hdr) > 12 else ''}）："
+              f"剪映打开含它们的草稿会一直卡住。生成草稿前先跑 sdr.py --work {work} 转成 SDR 副本")
     print(f"\n共 {len(rows)} 段，总时长 {total/3600:.0f} 小时 {total%3600/60:02.0f} 分，"
           f"{sum(r['size_mb'] for r in rows)/1024:.1f} GB → {work}")
 

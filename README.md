@@ -202,6 +202,7 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 - **剪映打开后草稿会被加密，本项目读不回来。** 你在剪映里做的修改，脚本看不到也接不上；重新生成会整目录覆盖同名草稿，想保留手工修改要先在剪映里另存副本。要基于剪好的版本继续处理，只能等你从剪映导出成片，再把成片当素材交给流程。
 - **写草稿时剪映必须完全退出**（⌘Q），否则剪映退出时会覆盖草稿。
 - 只支持 macOS + 剪映专业版；CapCut 未测试。
+- iPhone 拍的 HDR 素材（10-bit HLG）会让剪映打开草稿时卡住：生成草稿前要先用 `sdr.py` 转成普通（SDR）副本，转码较慢（4K 约是素材时长的 4 倍），颜色会和 HDR 原片略有不同。
 - Claude 看的是联系表（默认每 8 秒一帧），两帧之间的动作看不到；可以用 `frames.py --every 4` 抽得更密。
 - Claude 听不到声音：语音靠 Whisper 转写，环境声和音乐的情绪都听不出来；响度是 ffmpeg 测的数值，不是"听感"。
 - 有人说话的地方要写成原声段才不会被切断；自动挑的纯画面段不看有没有人说话。
@@ -222,7 +223,7 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 ```text
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · route · cover · common
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · opening · route · cover · common
   references/                           写故事的思路（story_plan.md）、拍摄脚本页面（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
   assets/                               拍摄脚本页面模板（shoot_plan_page.html）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）
