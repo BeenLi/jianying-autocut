@@ -706,6 +706,8 @@ def _pick_auto(it, clips, rhythm, seed, min_score):
             if c.clip_id not in pinned:
                 got, k = _keep_best(c, shots_for_clip(c), min_score, rhythm, rng, k, reasons)
                 shots += got
+                if not got and c.used and "坏帧" in reasons.get(c.clip_id, ""):
+                    reasons[c.clip_id] = "别的项已经用了这段素材，剩下的地方放不下一个镜头"
         if not shots:
             why = "；".join(f"{c} {r}" for c, r in reasons.items()) or "素材都太短"
             raise ValueError(f"{iid}：pool 里没有一段素材留得下来（{why}）：换素材，或给想要的瞬间加 pin")
@@ -784,8 +786,8 @@ def _snap_shots(shots, t0, beats, bars):
         last = i == len(shots) - 1
         g = _snap_point(target, prev, bars if last else beats, beat * (BAR // 2 + 0.5) if last else beat)
         delta = g - prev - sh["dur_us"] if g is not None else 0
-        if g is None or (delta and not (_extend(sh, delta) or _extend(sh, delta, head=True))):
-            missed += 1
+        if delta and not (_extend(sh, delta) or _extend(sh, delta, head=True)):
+            missed += 1               # 拍点用完（歌放完了）不算在这里：_Bgm.finish 会单独提醒歌不够长
         prev += sh["dur_us"]
     return missed
 

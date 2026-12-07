@@ -265,6 +265,18 @@ def test_first_item_may_have_transition_after_opening():
     assert fx.validate_fx(plan, cat)[0] == []
 
 
+def test_intro_animation_is_skipped_when_opening_leads():
+    import fx
+    cat = {"intro": {"渐显": {"member": "x", "resource_id": "1", "vip": False, "dur": 0.5}},
+           "outro": {"渐隐": {"member": "x", "resource_id": "2", "vip": False, "dur": 0.5}}}
+    clips = _clips(("c1", 60), ("c9", 12, {"graphic": True}))
+    plan = _plan(_named("P1", 6, "c1"), opening={"style": "fastcut"}, intro={"type": "渐显"}, outro={"type": "渐隐"})
+    rows, _, report = _lay(plan, clips, opening=clips["c9"])
+    fxd, warns, _ = fx.compute_fx(plan, rows, report["srcs"], report["slots"], cat)
+    assert "intro" not in fxd and fxd["outro"]["shot"] == 2
+    assert any("快切开场" in w for w in warns)
+
+
 # ---------- BGM ----------
 
 def _song(n=400, beat=0.5, first=0.3):

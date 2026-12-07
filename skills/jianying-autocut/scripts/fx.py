@@ -211,6 +211,9 @@ def compute_fx(plan, rows, srcs, slots, catalog):
             a = plan.get(kind)
             if not a:
                 continue
+            if kind == "intro" and srcs[0]["item"] == "__opening__":
+                warns.append(f"片头 {a['type']} 忽略：最前面是快切开场，它自己带开头")
+                continue
             e = catalog[kind][a["type"]]
             d, lim = round(e["dur"] * US), int(rows[r]["dur_us"]) // (2 if both else 1)
             if d > lim:
