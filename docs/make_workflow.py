@@ -24,7 +24,7 @@ EN_HTML = os.path.join(DOCS, "workflow.en.html")
 LABELS = {
     "旁白稿": "SCRIPT", "音轨": "AUDIO", "素材": "FOOTAGE", "改了重排": "REVISE",
     "转写": "SPEECH", "联系表": "CONTACT SHEETS", "编排项": "ITEMS", "试排结果": "DRY-RUN",
-    "满意": "APPROVE", "段落": "ENERGY", "拍点": "BEATS", "剪映草稿": "DRAFT",
+    "满意": "APPROVE", "预览": "PREVIEW", "意见": "NOTES", "段落": "ENERGY", "拍点": "BEATS", "剪映草稿": "DRAFT",
 }
 # Small captions (class="cap").
 CAPS = {"时间": "TIME", "图例": "LEGEND"}
@@ -40,7 +40,7 @@ TEXT = {
     "剪辑思路 · 故事核心": "Edit ideas · story core", "补不补解说 · 开场 · BGM": "Narration · intro · BGM",
     "拍摄脚本（可选）": "Shooting script (optional)",
     "拍摄 · 重点": "Shoot · the key step", "拍得越多，故事越多": "Film more, tell more",
-    "录旁白": "Record narration", "打磨": "Polish",
+    "录旁白": "Record narration", "看开场": "Check the opening", "1080p 预览": "1080p preview", "满意再出 4K": "4K once you like it", "打磨": "Polish",
     "输出": "Output", "剪映草稿": "JianYing draft", "小红书封面 · 话题标签": "RedNote cover · tags",
     # Agent / scripts / Whisper lanes
     "写拍摄脚本": "Shooting script", "盘点 · 抽帧打分": "Inventory · scoring",
@@ -72,7 +72,7 @@ DESC = (
     "Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections "
     "and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's "
     "pace and mood; optionally the agent writes a narration script (旁白稿.md) for you "
-    "to record and a fast-cut opening, local scripts do a trial cut with beat sync, and you and the agent polish "
+    "to record and a fast-cut opening (a 1080p preview for you to check, revised from your notes, rendered in 4K once you like it), local scripts do a trial cut with beat sync, and you and the agent polish "
     "it in 剪辑确认.md or in chat, fixing arrangement mistakes and story drift and re-running the trial until you "
     "are happy. Finally it builds a JianYing draft with subtitles, plus a Xiaohongshu cover and hashtags."
 )
