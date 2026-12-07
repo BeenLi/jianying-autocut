@@ -76,62 +76,21 @@ The cut is laid out item by item, and there are only three kinds of item:
 
 You confirm twice in total: the brief at step 0, and the page at step 6.
 
-### Shooting script: write it before you go, cut to it afterwards
-
-1. **Before shooting**: tell Claude where you are going, for how long and what the story is. It writes a shooting script:
-   chapters, a shot list (shot size, length, tips), talking-to-camera points, and a narration draft per chapter if you will
-   record your own narration. The script is published as a Claude Artifact page only you can open.
-2. **On location**: open the page on your phone, tick each shot as you get it and jot notes; add, edit or remove shots on the spot.
-3. **After shooting**: steps 1–3 run as usual, and step 4 does not invent a story: Claude matches footage to each planned shot
-   and writes the matches in as the suggested pictures for each item. Switch the same page to "剪辑" (edit) to confirm item by
-   item, swap pictures and change lengths; missed shots are flagged.
-
-No script, just a story you told Claude, or a story Claude wrote? You confirm it on the same kind of page.
-
-### Your own narration
-
-1. **Record**: one long take (slips and retakes are fine) or one file per chapter. If the script has a narration draft, the page's
-   "录音稿" (recording script) view works as a teleprompter.
-2. **Transcribe and draft**: `transcribe.py --narration` transcribes sentence by sentence (with word timings) and
-   `narrate.py --draft` builds a first draft: only the last take of a repeated sentence is kept, and with a narration draft the
-   transcript is aligned to it sentence by sentence, so slips and chatter are skipped by default.
-3. **Pick footage**: Claude chooses footage for each sentence, drops in live sound where it matters and visual segments where
-   nobody speaks; the voice-over pauses there.
-4. **Lay out the timeline**: `narrate.py` sets every shot's length from the voice-over and cuts the picture 0.3 s before each
-   sentence starts (J-cut); pauses are shortened in proportion, cut in the middle so the room tone survives; the same clip never
-   appears twice in a row.
-5. **Mix**: speech from each recording source is normalised to -16 LUFS, the footage's own sound sits underneath, and the music
-   holds one steady ducked level for the whole film, rising only in long gaps without speech. Every sentence is checked to be
-   at least 12 LU above the music.
-
-Full rules in [`references/narration.md`](skills/jianying-autocut/references/narration.md) (Chinese).
-
 ## Features
-
-Main features:
 
 | Feature | Status | Notes |
 |---|---|---|
 | First-draft story script | ✅ | Tell it the episode's theme, the background and how you want the story told; it writes a complete first draft (chapters, shots, talking points and narration) and publishes it as a page for you to keep editing |
 | Story structure suggestions | ✅ (you decide) | The opening hook, the contrasts and turns in the middle, the lift at the end: the agent works these out from the footage and proposes them, often from an angle you hadn't thought of; how the story is finally told is still settled by talking it through with you |
+| Understand and condense footage | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically. Hand over a pile of clips and let it pick: only the best few shots of each clip are kept and poor-quality clips are dropped |
 | BGM matching | ✅ | Picks songs from your local music library to fit the footage and the story: tempo, lyrics and the story behind the song; cuts in segments without speech land on beats, and the music ducks while people talk |
+| Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles; your own narration comes with subtitles |
+| ↳ Lyric subtitles over BGM-only shots | 🚧 Planned | Shots with no voice, only music, get the song's lyrics as subtitles |
+| Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you confirm each one on the page |
+| ↳ Picture-in-picture | 🚧 Planned | The skill itself cannot build a picture-in-picture track yet |
 | Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
 | ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
-| Xiaohongshu cover | ✅ | Hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos |
-
-Also:
-
-| Feature | Status | Notes |
-|---|---|---|
-| Sort your footage before you start | You do it | Before handing over to the agent, go through the footage folder yourself and move out what you know you won't use; start once everything left might be used |
-| Footage understanding | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically |
-| Condensed footage | ✅ | Hand over a pile of clips and let it pick: only the best few shots of each clip are kept and poor-quality clips are dropped, so the kept shots set the length; or say how long the segment should be |
-| Four voice options | ✅ | Live sound only, your own narration (footage picked per sentence; retakes and slips skipped automatically), or no voice with BGM only; speech and music are balanced by measured loudness |
-| Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles |
-| Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you confirm each one on the page |
-| Xiaohongshu hashtags | ✅ | 10 picked from the episode's theme |
-| AI voice-over (TTS) | 🚧 option reserved | Not implemented yet; choosing it reports clearly that it is unsupported |
-| Color, speed ramps, export | ❌ | Left to JianYing |
+| Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos; hashtags: 10 picked from the episode's theme |
 
 ## Input and output
 
