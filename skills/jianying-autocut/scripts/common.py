@@ -26,6 +26,13 @@ OPENING_STYLES = {"fastcut": "快切开场（opening.py）", "none": "不要开�
 OPENING_ITEM = "__opening__"                         # 开场在 shots / srcs 里占的「项」id
 
 
+# 路线轨迹叠层（route.py 渲染、build.py --route 摆放）在 1920×1080 设计稿上的位置：
+# (轨道名, route_overlay.json 里的键, 宽度占画布宽的比例, 中心点占画布的比例（左上为 0,0）)。先进度条后小窗：小窗在上层
+ROUTE_TRACKS = (("路标进度条", "bar", 1.0, (0.5, (1080 - 85) / 1080)),
+                ("轨迹小窗", "card", 430 / 1920, ((1920 - 36 - 215) / 1920, (36 + 206) / 1080)))
+ROUTE_SUB_Y = -0.62          # 有进度条时字幕抬到它上方
+
+
 def voice_of(plan):
     """编排用的是哪种声音。不写 voice 时：有旁白句就是 record，否则 live（旧文件不用改）。"""
     v = plan.get("voice")
