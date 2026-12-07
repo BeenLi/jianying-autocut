@@ -32,7 +32,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 ## Workflow
 
 <p align="center">
-  <img alt="jianying-autocut workflow: footage → inventory and scoring → the agent describes frames from contact sheets, local Whisper transcribes speech → the agent writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.png" width="100%">
+  <img alt="jianying-autocut workflow: footage → inventory and scoring → the agent describes frames from contact sheets, local Whisper transcribes speech → the agent writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.en.png" width="100%">
 </p>
 
 | Step | What happens | Output (under `_autocut/`) |
