@@ -448,7 +448,7 @@ def md_to_edit(md, plan):
             continue
         m = TASK.match(line)
         if section == "fx":
-            mm = re.match(r"^- \[( |x|X)\] (片头|片尾)[：:]\s*(.*)$", line)
+            mm = re.match(r"^[-*+] \[( |x|X)\]\s+(片头|片尾)[：:]\s*(.*)$", line)
             if not mm:
                 bad("这里只能写「- [x] 片头：渐显」或「- [x] 片尾：渐隐」")
                 continue

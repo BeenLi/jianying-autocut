@@ -21,6 +21,7 @@ US = 1_000_000
 CATALOG_PATH = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "fx_catalog.json"))
 KEYS = {"transition": {"type", "dur", "reason"}, "effect": {"type", "reason"}, "filter": {"type", "intensity", "reason"},
         "intro": {"type", "reason"}, "outro": {"type", "reason"}}
+# 编排里效果对象还可以带 confirmed（用户在 剪辑确认.md 里勾没勾）：narrate.effective_plan 先把没确认的、值是 null 的去掉，再走到这里
 LABEL = {"transition": "转场", "effect": "特效", "filter": "滤镜", "intro": "片头", "outro": "片尾"}
 FX_MAX_TRANSITIONS = 8
 FX_MAX_EFFECTS = 3

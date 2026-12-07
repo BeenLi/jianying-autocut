@@ -19,7 +19,7 @@
     WAV 副本（-16 LUFS、真峰值 ≤ -1.5dBTP，音量 1.0）；旁白下的原声垫底，原声段（live）按人声归一化
     （最多 +12dB、真峰值 ≤ -1dBTP）；BGM 默认停在压低档、全片一个值，
     只在长空隙 / bgm: up 处升起，bgm: drop 处淡出；逐句校验人声比 BGM 高 ≥ 12 LU（只报告）
-  · 纯画面段（vis）的环境声 0.6（没有 BGM 时 1.0）；快切开场（opening）1.0，BGM 从开场结束处才开始铺
+  · 纯画面段（vis）和环境声的原声段（amb）音量 0.6（没有 BGM 时 1.0），不按人声去提响度；快切开场（opening）1.0，BGM 从开场结束处才开始铺
   · 轨迹叠层（--route，route.py 的输出）：主轨上面加两条无声视频轨「路标进度条」「轨迹小窗」，字幕抬到进度条上方
   · 写完重新读回来自检：零缝隙零重叠、时长精确、无悬空引用、素材零复制、版本号对齐、BGM 不越界
 只生成草稿，不导出成片——导出请在剪映里手动点。
@@ -644,7 +644,7 @@ def main():
         if narr is not None:   # 旁白片：原声音量只由镜头类型决定
             cid = inv[src]["clip_id"]
             vol = live_gain.get(cid, 1.0) if s["kind"] == "live" else 1.0 if s["kind"] == "opening" else \
-                0.0 if _muted(s) else ambient if s["kind"] == "vis" else (
+                0.0 if _muted(s) else ambient if s["kind"] in ("vis", "amb") else (
                 args.volume if args.volume is not None else bed.get(cid, 0.0))
         else:
             talks = any(a < t0 + dur and t0 < a + d for a, d, _ in subs)
