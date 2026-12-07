@@ -222,11 +222,10 @@ def shoot_to_md(plan):
     for label, key in (("本期主题", "theme"), ("意图", "intent")):
         if meta.get(key) not in (None, ""):
             out.append(f"- {label}：{meta[key]}")
-    if meta.get("voice"):
-        out.append(f"- 声音：{VOICES.get(meta['voice'], meta['voice'])}")
-    if (meta.get("opening") or {}).get("style"):
-        out.append(f"- 开场：{OPENING_STYLES.get(meta['opening']['style'], meta['opening']['style']).split('（')[0]}")
+    # 声音（原声 / 后期解说）和开场拍完再定，这里不列
     out += ["", "> 拍一个勾一个；「备注」后面随便写；画面描述、旁白提示、贴士可以直接改；编号（**S01**）不要改。"
+                "旁白提示是这个画面下大概可以说什么、联想到什么，现场想说就说，拍完补解说也从它出发。"
+                "计划赶不上变化：脚本外临时发生的事、突然冒出来的想法，照拍、当场说出来，回来不用补进脚本。"
                 "加镜头照样子写一条、不用写编号；删镜头就删掉那一条。改完告诉 Agent 同步。", ""]
     shots = plan.get("shots", [])
     for k, ch in enumerate(plan.get("chapters", []), 1):
@@ -330,7 +329,7 @@ def md_to_shoot(md, plan):
                 meta[key] = val
             continue
         if m2 and cur_ch is None and m2.group(1).strip() in ("声音", "开场"):
-            continue                                        # 只读：在对话里改
+            continue                                        # 旧文件里的：声音和开场拍完再定，在对话里说
         if m2 and cur_ch is None and m2.group(1).strip() in ("地点", "天数"):
             continue                                        # 旧文件里的：已经包含在主题、背景和故事里，不再读
         bad.append((n, raw, "不是章节标题、镜头，也不是镜头下面的 旁白提示 / 口播要点 / 贴士 / 备注"))

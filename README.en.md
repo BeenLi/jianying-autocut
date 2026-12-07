@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 | Step | What happens | Output (under `_autocut/`) |
 |:--|:--|:--|
-| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go and tick each shot | Footage; `拍摄脚本.md` (optional) |
+| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go: each shot notes roughly what could be said or what it brings to mind, and you tick each shot. Plans change: film whatever happens off-script and say what comes to mind on the spot; it is picked up from the footage when the cut is made | Footage; `拍摄脚本.md` (optional) |
 | **0&nbsp;Brief**<br><sub>you</sub> | Sort your footage yourself first; then the footage folder, the episode's theme (one word), a one-line background, which voice, fast-cut opening or not, BGM or not | — |
 | **1&nbsp;Inventory**<br><sub>`probe.py`</sub> | Length, resolution, capture time, silences; clip ids stay stable per file | `inventory.csv` |
 | **2&nbsp;Sample and score**<br><sub>`frames.py`</sub> | A key frame every 8 seconds, blur and exposure checks, contact sheets | `frames.csv` `contact/` |
@@ -97,7 +97,7 @@ All intermediate files live in `<footage folder>/_autocut/`, and every step can 
 
 ## Options
 
-Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: story, voice and opening are settled before you start, and each segment picks its kind when the cut is laid out.
+Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: the story can be settled before you shoot (a shooting script), voice and opening are chosen after shooting, and each segment picks its kind when the cut is laid out.
 
 | Option | Choices | Notes |
 |:--|:--|:--|

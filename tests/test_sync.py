@@ -26,7 +26,8 @@ def _shoot():
 
 def test_shoot_md_layout_has_hints_but_no_script():
     md = shoot_to_md(_shoot())
-    assert "# 标毅线 · 拉练" in md and "- 本期主题：拉练" in md and "- 声音：自己录旁白" in md and "- 开场：快切开场" in md
+    assert "# 标毅线 · 拉练" in md and "- 本期主题：拉练" in md
+    assert "声音" not in md and "- 开场：" not in md                 # 声音、开场拍完再定，拍摄脚本里不列
     assert "## 1 开场（钩子，快） {#ch1}" in md and "## 2 上山（铺垫） {#ch2}" in md
     assert "- [ ] **S01** 远景 · 6s｜山脊上一排人往前走" in md
     assert "  - 旁白提示：这条线为什么叫毕业线" in md and "  - 贴士：逆光" in md and "  - 备注：" in md
@@ -35,11 +36,11 @@ def test_shoot_md_layout_has_hints_but_no_script():
 
 
 def test_shoot_md_has_no_place_or_days():
-    """地点、天数已经包含在主题、背景和故事里，拍摄脚本顶上不再列；旧文件里留着的这两行读回时忽略，不报错。"""
+    """地点、天数已经包含在主题、背景和故事里；声音、开场拍完再定。拍摄脚本顶上都不列，旧文件里留着的这几行读回时忽略，不报错。"""
     plan = _shoot()
     md = shoot_to_md(plan)
     assert "地点" not in md and "天数" not in md
-    old = md.replace("- 意图：走完毕业线\n", "- 意图：走完毕业线\n- 地点：杭州\n- 天数：2\n")
+    old = md.replace("- 意图：走完毕业线\n", "- 意图：走完毕业线\n- 地点：杭州\n- 天数：2\n- 声音：只用原声\n- 开场：不要开场\n")
     new, changes = md_to_shoot(old, plan)
     assert changes == [] and new["meta"]["days"] == 1
 
