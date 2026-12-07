@@ -63,6 +63,7 @@ You confirm twice in total: the brief at step 0, and the Markdown file at step 6
 - BGM (optional): local `.mp3` / `.flac` / `.m4a` (NetEase Cloud Music `.ncm` files are encrypted and cannot be used)
 - Voice-over recordings (when you record your own narration): `.m4a` `.mp3` `.wav` `.aac` `.flac`, one file or a folder (sorted by file name)
 - Shooting script (optional): ask the agent for one before you go; it generates `拍摄脚本.md`, and your ticks and notes are read back afterwards
+- With your own narration: after shooting the agent writes the script and generates a read-only `旁白稿.md` for you to read from while recording
 - GPX track (optional): a `.gpx` exported from your watch or sports app, placed in the footage folder, for the route tracker overlay
 
 **Output**: a JianYing Pro draft in JianYing's "Global settings → Draft location" (default `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<draft name>/`)

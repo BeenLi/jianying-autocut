@@ -608,3 +608,32 @@ def test_thumbnails_are_copied_next_to_markdown_outside_footage_folder(tmp_path)
     assert sync.main(["--work", str(W), "--md-dir", str(other)]) == 0
     assert "![c003 0:12](thumbs/c003_0011.50.jpg)" in (other / "剪辑确认.md").read_text(encoding="utf-8")
     assert sync.assets_dir(str(W), str(tmp_path)) is None                       # 素材目录里：直接引用，不复制
+
+
+
+# ====================== 旁白稿（只读，录音用） ======================
+
+def test_script_md_lists_lines_and_cues():
+    md = sync.script_to_md(_edit(), "标毅线")
+    assert md.startswith("# 标毅线 — 旁白稿")
+    assert "共 2 句" in md and "已录 1 句，待录 1 句" in md
+    assert "**L01** 凌晨四点，我们从山脚出发。" in md and "✓ 约 3 秒" in md
+    assert "**L02** 还没录的一句" in md and "待录 · 约 2 秒" in md
+    assert "*（这里停一下，放原声：到顶时大家的欢呼）*" in md
+    assert "## 2 夜路" not in md                      # 这一章没有旁白句：不列
+    plan = _edit()
+    plan["items"] = [it for it in plan["items"] if it["type"] != "line"]
+    assert sync.script_to_md(plan) is None
+
+
+def test_main_writes_script_md_only_for_recorded_narration(tmp_path, capsys):
+    W = _work(tmp_path)
+    assert sync.main(["--work", str(W)]) == 0
+    p = tmp_path / "旁白稿.md"
+    assert p.exists() and "# 标毅线 · 拉练 — 旁白稿" in p.read_text(encoding="utf-8")
+    plan = _edit()
+    plan["voice"] = "live"
+    plan["items"] = [it for it in plan["items"] if it["type"] != "line"]
+    (W / "narration_plan.json").write_text(json.dumps(plan, ensure_ascii=False))
+    p.unlink()
+    assert sync.main(["--work", str(W)]) == 0 and not p.exists()

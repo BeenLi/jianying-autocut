@@ -63,6 +63,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 - BGM（可选）：本地 `.mp3` / `.flac` / `.m4a`（网易云 `.ncm` 是加密格式，不能用）
 - 旁白录音（选了自己录旁白时）：`.m4a` `.mp3` `.wav` `.aac` `.flac`，一个文件或一个目录（按文件名排序）
 - 拍摄脚本（可选）：出发前让 Agent 写，生成 `拍摄脚本.md`；拍完把勾选和备注读回
+- 自己录旁白时：Agent 拍完写好旁白稿，生成只读的 `旁白稿.md` 给你照着录
 - GPX 轨迹（可选）：手表或运动 App 导出的 `.gpx`，放在素材目录里，用来做路线轨迹叠层
 
 **输出**：剪映专业版草稿，位于剪映「全局设置 → 草稿位置」（默认 `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<草稿名>/`）

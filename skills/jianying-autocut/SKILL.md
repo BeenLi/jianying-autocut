@@ -132,6 +132,7 @@ description: >
 5. 有拍摄脚本时，故事已经在 `shoot_plan.json` 里：你不重写故事，把勾过的镜头对到素材上，作为各项的画面建议（口播镜头 → 原声段，
    画面镜头 → 纯画面段的 `visuals` 或 `pins`），每一项用 `shots` 记下它对应的镜头编号；漏拍的镜头在回复里说明。匹配方法见 `references/shoot_plan.md`。
    选了 `record` 时这一步才写旁白稿：从镜头上的旁白提示出发，对着实际拍到的画面写成旁白句（只有 `text`，还没有录音）。
+   `sync.py` 会另出一份只读的「旁白稿.md」给用户照着录；录完 `transcribe.py --narration` + `narrate.py --draft` 把录音对上去。
 6. 写进 `W/narration_plan.json`：顶层 `voice`、`opening`，每一项带 `"confirmed": false` 和一句 `reason`。
    **没有 Artifact 页面，也没有第二份数据**：给用户看和改的是 `sync.py` 生成的「剪辑确认.md」。
 7. 想把两段画面放进同一个画面做对照（分屏，或小窗叠在一角）：给那一项加 `pip`，见 `references/narration.md`「同框」。只在故事需要的地方用。

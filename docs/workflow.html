@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图：输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Agent 看联系表写画面描述，本地 Whisper 转写语音，Agent 把故事写成一项一项的编排（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Agent 只看联系表缩略图。</desc>
+      <desc id="workflow-desc">泳道图：输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Agent 看联系表写画面描述，本地 Whisper 转写语音，Agent 把故事写成一项一项的编排（选了快切开场时另做一段开场；自己录旁白时你照着旁白稿.md 录音，录音转写后对回编排），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Agent 只看联系表缩略图。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -108,6 +108,13 @@
       <!-- e2. 写故事 → 快切开场（可选） → 试排 -->
       <line x1="768" y1="256" x2="790" y2="256" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
       <line x1="860" y1="284" x2="860" y2="370" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <!-- e3. 写故事 → 旁白稿.md → 录旁白；录音转写后对回编排（可选） -->
+      <line x1="684" y1="228" x2="684" y2="142" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <line x1="716" y1="140" x2="716" y2="226" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <rect x="586" y="178" width="92" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="632" y="187" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NARRATION</text>
+      <rect x="722" y="178" width="60" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="752" y="187" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">AUDIO</text>
       <!-- h. 生成草稿 → 输出 -->
       <line x1="1180" y1="372" x2="1180" y2="174" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
 
@@ -142,6 +149,12 @@
       <text x="220" y="114" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">主题 · 背景 · 选项</text>
       <text x="220" y="132" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">BGM（可选）</text>
       <text x="220" y="150" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">旁白录音 · GPX（可选）</text>
+
+      <!-- 你：录旁白（可选，自己录旁白时） -->
+      <rect x="632" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="632" y="84" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="700" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">录旁白</text>
+      <text x="700" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">旁白稿.md · optional</text>
 
       <!-- 本地脚本：盘点 · 抽帧打分 -->
       <rect x="312" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
