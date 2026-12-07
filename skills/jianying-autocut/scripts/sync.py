@@ -1,0 +1,796 @@
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""本地文件是唯一的准：JSON ↔ 给人看和改的 Markdown
+
+  _autocut/shoot_plan.json     ↔ <素材目录>/拍摄脚本.md    拍摄前和拍摄时：章节、镜头清单、旁白提示；拍一个勾一个
+  _autocut/narration_plan.json ↔ <素材目录>/剪辑确认.md    拍完以后：成片的每一项，逐项勾确认、改时长、换画面、确认效果
+
+用法:
+  uv run --script sync.py --work W            # 先把 Markdown 里的改动读回 JSON，再按 JSON 重新生成 Markdown
+  uv run --script sync.py --work W --check    # 只看 Markdown 里改了什么，不写任何文件
+  可选：--md-dir 目录（Markdown 放哪，默认素材目录最外层；会记住）  --thumbs（剪辑确认里带本地缩略图）
+
+规矩（Agent）：改 JSON 之前先跑一次（把用户的改动收进来），改完再跑一次（让 Markdown 跟上）。
+读回靠每一条前面的编号（**S03**、**L12**），编号不要改。看不懂的行会列出来：那一次什么都不写，改好再跑，
+不会悄悄丢掉用户写的东西。每次生成时记下 Markdown 的指纹（W/sync_state.json），指纹没变就是用户没改过。
+"""
+import argparse
+import hashlib
+import json
+import os
+import re
+import sys
+
+from common import OPENING_STYLES, VOICES, load_json, voice_of
+
+SHOOT_MD, EDIT_MD = "拍摄脚本.md", "剪辑确认.md"
+FUNC = {"hook": "钩子", "setup": "铺垫", "turn": "转折", "escalation": "推进", "payoff": "高潮"}
+RHY = {"slow": "慢", "normal": "中", "fast": "快", "montage": "快切"}
+RHY_BACK = {v: k for k, v in RHY.items()}
+SIZES = ["远景", "全景", "中景", "近景", "特写", "空镜"]
+SHOT_SUBS = {"旁白提示": "narr_hint", "口播要点": "talk", "贴士": "tips", "备注": "note"}
+FX_LABEL = {"transition": "转场", "effect": "特效", "filter": "滤镜"}
+FX_BACK = {v: k for k, v in FX_LABEL.items()}
+TOP_FX = {"intro": "片头", "outro": "片尾"}
+BGM_LABEL = {"drop": "淡出", "up": "不压低"}
+BGM_BACK = {v: k for k, v in BGM_LABEL.items()}
+AUTO_DUR = "由镜头决定"
+
+# 手机上的 Markdown 应用勾选后可能写成 * [X]、多几个空格：都认
+TASK = re.compile(r"^[-*+] \[( |x|X)\]\s+(?:\*\*([A-Za-z]+[\w-]*)\*\*\s*)?(.*)$")
+SUB = re.compile(r"^\s+[-*+] (?:\[( |x|X)\]\s+)?([^：:]+?)[：:]\s*(.*)$")
+HEAD = re.compile(r"^## (?:\d+\s+)?(.*?)\s*(?:\{#([\w-]+)\})?\s*$")
+VIS = re.compile(r"^(c\w+)(?:@([\d.:]+))?((?:（[^）]*）)*)(?:\s+.*)?$")
+
+
+def _split(s, seps="｜|"):
+    return [p.strip() for p in re.split(f"[{re.escape(seps)}]", s)]
+
+
+def _num(x):
+    return f"{float(x):g}"
+
+
+def to_seconds(v):
+    """'15' / '1:05' / '1:05:00' → 秒；写得不对返回 None。"""
+    parts = str(v).strip().rstrip("s秒").split(":")
+    if not 1 <= len(parts) <= 3 or any(not p.strip() for p in parts):
+        return None
+    try:
+        t = 0.0
+        for p in parts:
+            t = t * 60 + float(p)
+    except ValueError:
+        return None
+    return round(t, 3)
+
+
+def _strip_paren(s):
+    """'开场（钩子，快）' → ('开场', '钩子，快')。"""
+    m = re.match(r"^(.*?)\s*（([^（）]*)）\s*$", s)
+    return (m.group(1), m.group(2)) if m else (s, "")
+
+
+def _next_id(prefix, taken, width=2):
+    n = max([int(m.group(1)) for i in taken if (m := re.fullmatch(prefix + r"(\d+)", i))] + [0]) + 1
+    return f"{prefix}{n:0{width}d}"
+
+
+class Unparsed(Exception):
+    """Markdown 里有看不懂的行：[(行号, 原文, 原因)]。"""
+
+    def __init__(self, problems):
+        super().__init__(f"{len(problems)} 行看不懂")
+        self.problems = problems
+
+
+# ====================== 拍摄脚本 ======================
+
+def shoot_to_md(plan):
+    meta = plan.get("meta", {})
+    out = [f"# {meta.get('title') or '拍摄脚本'}", ""]
+    for label, key in (("本期主题", "theme"), ("意图", "intent"), ("地点", "place"), ("天数", "days")):
+        if meta.get(key) not in (None, ""):
+            out.append(f"- {label}：{meta[key]}")
+    if meta.get("voice"):
+        out.append(f"- 声音：{VOICES.get(meta['voice'], meta['voice'])}")
+    if (meta.get("opening") or {}).get("style"):
+        out.append(f"- 开场：{OPENING_STYLES.get(meta['opening']['style'], meta['opening']['style']).split('（')[0]}")
+    out += ["", "> 拍一个勾一个；「备注」后面随便写；画面描述、旁白提示、贴士可以直接改；编号（**S01**）不要改。"
+                "加镜头照样子写一条、不用写编号；删镜头就删掉那一条。改完告诉 Agent 同步。", ""]
+    shots = plan.get("shots", [])
+    for k, ch in enumerate(plan.get("chapters", []), 1):
+        tags = "，".join(x for x in (FUNC.get(ch.get("function"), ""), RHY.get(ch.get("rhythm"), "")) if x)
+        out.append(f"## {k} {ch.get('title', ch['id'])}{f'（{tags}）' if tags else ''} {{#{ch['id']}}}")
+        out.append("")
+        for s in (s for s in shots if s.get("chapter") == ch["id"]):
+            attrs = ["口播" if s.get("kind") == "talk" else s.get("size") or ""]
+            if s.get("duration") not in (None, ""):
+                attrs.append(f"{_num(s['duration'])}s")
+            head = " · ".join(a for a in attrs if a)
+            out.append(f"- [{'x' if s.get('done') else ' '}] **{s['id']}** {head + '｜' if head else ''}{s.get('desc', '')}")
+            for label, key in SHOT_SUBS.items():
+                if key == "note" or s.get(key):
+                    out.append(f"  - {label}：{s.get(key) or ''}".rstrip())
+        out.append("")
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def md_to_shoot(md, plan):
+    """把 拍摄脚本.md 的改动合进 plan。返回 (新 plan, 改动清单)。看不懂的行抛 Unparsed。"""
+    old_shots = {s["id"]: s for s in plan.get("shots", [])}
+    old_ch = {c["id"]: c for c in plan.get("chapters", [])}
+    meta = dict(plan.get("meta", {}))
+    chapters, shots, changes, bad = [], [], [], []
+    cur_ch = cur = None
+    top = {"本期主题": "theme", "意图": "intent", "地点": "place", "天数": "days"}
+    for n, raw in enumerate(md.splitlines(), 1):
+        line = raw.rstrip()
+        if not line.strip() or line.startswith(">"):
+            continue
+        if line.startswith("# "):
+            title = line[2:].strip()
+            if title != (meta.get("title") or "拍摄脚本"):
+                changes.append(f"标题改成「{title}」")
+                meta["title"] = title
+            continue
+        if line.startswith("## "):
+            m = HEAD.match(line)
+            title, _ = _strip_paren(m.group(1))
+            cid = m.group(2)
+            if cid and cid in old_ch:
+                ch = dict(old_ch[cid])
+                if ch.get("title", cid) != title:
+                    changes.append(f"章节 {cid} 改名：{ch.get('title', cid)} → {title}")
+                    ch["title"] = title
+            elif cid:
+                bad.append((n, raw, f"没有 {cid} 这一章：新加的章节不要写 {{#…}}"))
+                continue
+            else:
+                cid = _next_id("ch", list(old_ch) + [c["id"] for c in chapters], 1)
+                ch = {"id": cid, "title": title, "function": "setup", "rhythm": ""}
+                changes.append(f"新加章节 {cid}「{title}」")
+            if any(c["id"] == cid for c in chapters):
+                bad.append((n, raw, f"章节 {cid} 出现了两次"))
+                continue
+            chapters.append(ch)
+            cur_ch, cur = ch, None
+            continue
+        m = TASK.match(line)
+        if m and cur_ch is not None:
+            done, sid, rest = m.group(1) != " ", m.group(2), m.group(3)
+            parts = _split(rest)
+            attrs, desc = (parts[0], "｜".join(parts[1:])) if len(parts) > 1 else ("", rest.strip())
+            if sid and sid not in old_shots:
+                bad.append((n, raw, f"没有 {sid} 这个镜头：新加的镜头不要写编号"))
+                cur = None
+                continue
+            if sid and any(s["id"] == sid for s in shots):
+                bad.append((n, raw, f"镜头 {sid} 出现了两次"))
+                cur = None
+                continue
+            s = dict(old_shots[sid]) if sid else {"id": _next_id("S", list(old_shots) + [x["id"] for x in shots]),
+                                                    "kind": "visual", "done": False, "note": ""}
+            new = {"chapter": cur_ch["id"], "done": done, "desc": desc}
+            for tok in (t.strip() for t in attrs.split("·") if t.strip()):
+                if tok == "口播":
+                    new["kind"] = "talk"
+                elif tok in SIZES:
+                    new.update(size=tok, kind="visual")
+                elif to_seconds(tok) is not None:
+                    new["duration"] = to_seconds(tok)
+                else:
+                    bad.append((n, raw, f"「{tok}」不是景别（{'/'.join(SIZES)}）、口播或秒数"))
+            for key in ("narr_hint", "talk", "tips"):        # 这几条子行被删掉 = 清空
+                new.setdefault(key, None)
+            new["note"] = ""
+            s["_new"], s["_was"] = new, None if sid is None else old_shots[sid]
+            shots.append(s)
+            cur = s
+            continue
+        m = SUB.match(line)
+        if m and cur is not None and m.group(2).strip() in SHOT_SUBS:
+            cur["_new"][SHOT_SUBS[m.group(2).strip()]] = m.group(3).strip()
+            continue
+        m2 = re.match(r"^- ([^：:]+)[：:]\s*(.*)$", line)
+        if m2 and cur_ch is None and m2.group(1).strip() in top:
+            key, val = top[m2.group(1).strip()], m2.group(2).strip()
+            val = int(val) if key == "days" and val.isdigit() else val
+            if val != meta.get(key):
+                changes.append(f"{m2.group(1).strip()}改成「{val}」")
+                meta[key] = val
+            continue
+        if m2 and cur_ch is None and m2.group(1).strip() in ("声音", "开场"):
+            continue                                        # 只读：在对话里改
+        bad.append((n, raw, "不是章节标题、镜头，也不是镜头下面的 旁白提示 / 口播要点 / 贴士 / 备注"))
+    if bad:
+        raise Unparsed(bad)
+    out_shots = []
+    for s in shots:
+        new, was = s.pop("_new"), s.pop("_was")
+        for k, v in new.items():
+            if v is None:
+                if s.get(k):
+                    changes.append(f"{s['id']}：去掉了{next(l for l, kk in SHOT_SUBS.items() if kk == k)}")
+                    s[k] = ""
+                continue
+            if was is not None and (was.get(k) or (False if k == "done" else "")) != v:
+                label = {"done": "已拍" if v else "取消已拍", "note": f"备注「{v}」", "chapter": f"挪到 {v}"}.get(
+                    k, f"{k} 改成「{v}」")
+                changes.append(f"{s['id']}：{label}")
+                if k in ("desc", "size", "duration", "kind", "talk", "tips", "narr_hint"):
+                    s["edited_by_user"] = sorted(set(s.get("edited_by_user", [])) | {k})
+            s[k] = v
+        if was is None:
+            changes.append(f"新加镜头 {s['id']}（{s['chapter']}）：{s.get('desc', '')}")
+            s["edited_by_user"] = ["desc"]
+        out_shots.append(s)
+    kept = {s["id"] for s in out_shots}
+    for sid, s in old_shots.items():
+        if sid not in kept:
+            changes.append(f"删掉镜头 {sid}：{s.get('desc', '')}")
+    for cid, c in old_ch.items():
+        if cid not in {c["id"] for c in chapters}:
+            changes.append(f"删掉章节 {cid}「{c.get('title', cid)}」")
+    return dict(plan, meta=meta, chapters=chapters, shots=out_shots), changes
+
+
+# ====================== 剪辑确认 ======================
+
+def _desc(notes, cid, at):
+    for x in notes.get(cid, []):
+        if at is None or x.get("start", 0) <= at <= x.get("end", 0):
+            return re.sub(r"[；;｜|\n]", "，", str(x.get("description", "")))[:18]
+    return ""
+
+
+def _vis_text(v, notes):
+    flags = "".join(f"（{l}）" for l, k in (("消音", "mute"), ("重复用", "reuse")) if v.get(k))
+    at = f"@{_num(v['at'])}" if v.get("at") is not None else ""
+    d = _desc(notes, v["clip_id"], v.get("at"))
+    return f"{v['clip_id']}{at}{flags}{' ' + d if d else ''}"
+
+
+def _fx_line(label, o, indent="  "):
+    detail = f" {_num(o['dur'])}s" if "dur" in o else f" 强度 {_num(o['intensity'])}" if "intensity" in o else ""
+    reason = f"｜{o['reason']}" if o.get("reason") else ""
+    return f"{indent}- [{' ' if o.get('confirmed') is False else 'x'}] {label}：{o['type']}{detail}{reason}"
+
+
+def _thumb(work, md_dir, cid, at):
+    d = os.path.join(work, "thumbs")
+    if not os.path.isdir(d):
+        return None
+    best = None
+    for f in os.listdir(d):
+        m = re.fullmatch(re.escape(cid) + r"_([\d.]+)\.jpg", f)
+        if m and (best is None or abs(float(m.group(1)) - (at or 0)) < best[0]):
+            best = (abs(float(m.group(1)) - (at or 0)), f)
+    return os.path.relpath(os.path.join(d, best[1]), md_dir).replace(" ", "%20") if best else None
+
+
+def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None):
+    """narration_plan → 剪辑确认.md。notes：scene_notes.json（给画面配一句描述）；trial：narrate.py --dry-run 留下的
+    narration_trial.json（每项的试排时长、自动挑中的镜头、没用上的素材）；thumbs(cid, at) → 缩略图相对路径或 None。"""
+    notes, trial = notes or {}, trial or {}
+    t_items = trial.get("items", {})
+    items = plan.get("items", [])
+    voice = voice_of(plan)
+    todo = sum(1 for it in items if not it.get("skip") and it.get("confirmed") is False)
+    unrec = sum(1 for it in items if it.get("type") == "line" and not it.get("skip") and not it.get("file"))
+    out = [f"# {title + ' — ' if title else ''}剪辑确认", "",
+           f"- 声音：{VOICES.get(voice, voice)} · 开场：{OPENING_STYLES.get((plan.get('opening') or {}).get('style', 'none'), '').split('（')[0]}"]
+    if plan.get("bgm"):
+        out.append("- BGM：" + "、".join(
+            os.path.splitext(os.path.basename(b["path"]))[0] + ("（卡点）" if b.get("beatsync") else "")
+            + (f"（从 {b['from']} 起）" if b.get("from") else "") for b in plan["bgm"]))
+    if trial.get("total_s") is not None:
+        out.append(f"- 试排：成片 {int(trial['total_s'] // 60)}:{trial['total_s'] % 60:04.1f}，{trial.get('shots', 0)} 个镜头")
+    out.append(f"- 待确认 {todo} 项" + (f" · 待录 {unrec} 句" if voice == "record" else ""))
+    out += ["", "> 勾 [x] = 确认这一项；下面的小勾是效果，单独确认，删掉那一行 = 不要这个效果。能改：旁白的文字、原声的起止秒、"
+                "时长、素材、必选、画面（素材@秒）。不要某一项：类型后面加「（跳过）」或删掉那一条。「挑中」「试排」「内容」是算出来的，改了不算。"
+                "编号不要改。改完告诉 Agent 同步。", ""]
+    tops = [(k, plan[k]) for k in TOP_FX if isinstance(plan.get(k), dict)]
+    if tops:
+        out += ["## 片头片尾", ""] + [_fx_line(TOP_FX[k], o, indent="") for k, o in tops] + [""]
+    for k, ch in enumerate(plan.get("chapters", []), 1):
+        mine = [it for it in items if it.get("chapter") == ch["id"]]
+        if not mine:
+            continue
+        out += [f"## {k} {ch.get('title', ch['id'])} {{#{ch['id']}}}", ""]
+        for it in mine:
+            box = " " if it.get("confirmed") is False else "x"
+            skip = "（跳过）" if it.get("skip") else ""
+            tr = t_items.get(it["id"], {})
+            subs = []
+            if it["type"] == "line":
+                head = f"旁白{skip}｜{it.get('text', '')}"
+                if it.get("file"):
+                    subs.append(f"录音：{it['file']} {_num(it['start'])}–{_num(it['end'])}")
+                else:
+                    subs.append("录音：待录")
+                if it.get("visuals"):
+                    subs.append("画面：" + "；".join(_vis_text(v, notes) for v in it["visuals"]))
+            elif it["type"] == "live":
+                tag = "原声（环境声）" if it.get("ambient") else "原声"
+                head = f"{tag}{skip}｜{it['clip_id']} {_num(it['start'])}–{_num(it['end'])}" + (
+                    f"｜{it['reason']}" if it.get("reason") else "")
+                d = _desc(notes, it["clip_id"], (it["start"] + it["end"]) / 2)
+                if d:
+                    subs.append(f"内容：{d}")
+            else:
+                auto = bool(it.get("pool"))
+                head = f"画面（{'自动挑' if auto else '点名'}）{skip}｜{it.get('text', '')}"
+                dur = f"{_num(it['dur'])}s" if it.get("dur") is not None else AUTO_DUR
+                subs.append(f"时长：{dur}" + (f"（试排 {_num(round(tr['dur_s'], 1))}s）" if tr.get("dur_s") is not None else ""))
+                if auto:
+                    subs.append("素材：" + " ".join(it["pool"]))
+                    if it.get("pins"):
+                        subs.append("必选：" + "；".join(f"{p['clip_id']}@{_num(p['at'])}" for p in it["pins"]))
+                    if it.get("rhythm"):
+                        subs.append(f"节奏：{RHY[it['rhythm']]}")
+                    if tr.get("picked"):
+                        subs.append("挑中：" + "；".join(f"{p['clip_id']}@{_num(p['at'])} +{_num(p['dur'])}s" for p in tr["picked"]))
+                else:
+                    subs.append("画面：" + "；".join(_vis_text(v, notes) for v in it.get("visuals", [])))
+            if it["type"] != "live" and it.get("reason"):
+                subs.append(f"理由：{it['reason']}")
+            if it.get("bgm"):
+                subs.append(f"BGM：{BGM_LABEL[it['bgm']]}")
+            out.append(f"- [{box}] **{it['id']}** {head}".rstrip())
+            out += [f"  - {s}" for s in subs]
+            if thumbs:
+                vs = it.get("visuals") or ([{"clip_id": it["clip_id"], "at": it["start"]}] if it["type"] == "live" else [])
+                pics = [p for p in (thumbs(v["clip_id"], v.get("at")) for v in vs) if p]
+                if pics:
+                    out.append("  " + " ".join(f"![]({p})" for p in pics))
+            for kind in ("transition", "effect"):
+                if isinstance(it.get(kind), dict):
+                    out.append(_fx_line(FX_LABEL[kind], it[kind]))
+            for i, v in enumerate(it.get("visuals") or [], 1):
+                if isinstance(v.get("filter"), dict):
+                    out.append(_fx_line(f"滤镜 {i}", v["filter"]))
+        out.append("")
+    if trial.get("dropped"):
+        out += ["## 没用上的素材", ""] + [
+            f"- {d['clip_id']}（{d.get('item', '')}）{d.get('reason', '')}" + (f"：{_desc(notes, d['clip_id'], None)}" if _desc(notes, d['clip_id'], None) else "")
+            for d in trial["dropped"]] + [""]
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
+def _parse_fx(kind, val, checked, where, bad):
+    """'叠化 0.6s｜理由' → 效果对象。"""
+    parts = _split(val)
+    toks = parts[0].split()
+    if not toks:
+        bad(f"{where}后面要写效果的名字")
+        return None
+    o = {"type": toks[0]}
+    rest = toks[1:]
+    if kind == "transition" and rest:
+        d = to_seconds(rest[0])
+        if d is None or d <= 0:
+            bad(f"转场的时长「{rest[0]}」要写成 0.6s 这样")
+        else:
+            o["dur"] = d
+    elif kind == "filter" and rest:
+        x = to_seconds(rest[-1])
+        if rest[0] != "强度" or x is None or not 0 <= x <= 100:
+            bad("滤镜的强度写成「强度 80」（0–100）")
+        else:
+            o["intensity"] = x
+    elif rest:
+        o["type"] = parts[0]
+    if len(parts) > 1 and parts[1]:
+        o["reason"] = "｜".join(parts[1:])
+    o["confirmed"] = checked
+    return o
+
+
+def _parse_visuals(val, bad):
+    out = []
+    for tok in (t.strip() for t in re.split(r"[；;]", val) if t.strip()):
+        m = VIS.match(tok)
+        at = to_seconds(m.group(2)) if m and m.group(2) else None
+        if not m or (m.group(2) and at is None):
+            bad(f"画面「{tok}」要写成 c012 或 c012@31")
+            continue
+        v = {"clip_id": m.group(1)}
+        if at is not None:
+            v["at"] = at
+        for flag in re.findall(r"（([^）]*)）", m.group(3) or ""):
+            if flag == "消音":
+                v["mute"] = True
+            elif flag == "重复用":
+                v["reuse"] = True
+            else:
+                bad(f"画面后面的（{flag}）不认识：只有（消音）（重复用）")
+        out.append(v)
+    return out
+
+
+RETRIAL = ("dur", "pool", "pins", "visuals", "rhythm", "start", "end", "clip_id", "file")
+TYPE_OF = {"旁白": "line", "原声": "live", "画面": "visual"}
+ID_PREFIX = {"line": "L", "live": "V", "visual": "P"}
+
+
+def md_to_edit(md, plan):
+    """把 剪辑确认.md 的改动合进 plan。返回 (新 plan, 改动清单)。看不懂的行抛 Unparsed。"""
+    old = {it["id"]: it for it in plan.get("items", [])}
+    ch_ids = [c["id"] for c in plan.get("chapters", [])]
+    new_items, changes, bad_rows, top_fx = [], [], [], {}
+    cur_ch = cur = None
+    section = None                    # "fx"：片头片尾；"skip"：没用上的素材（只读）
+    for n, raw in enumerate(md.splitlines(), 1):
+        line = raw.rstrip()
+
+        def bad(why, n=n, raw=raw):
+            bad_rows.append((n, raw, why))
+        if not line.strip() or line.startswith((">", "# ")) or line.lstrip().startswith("!["):
+            continue
+        if line.startswith("## "):
+            m = HEAD.match(line)
+            title, cid = m.group(1), m.group(2)
+            cur = None
+            if title == "片头片尾":
+                section = "fx"
+            elif title == "没用上的素材":
+                section = "skip"
+            elif cid in ch_ids:
+                section, cur_ch = None, cid
+            else:
+                bad("这一章没有对上（标题后面的 {#ch…} 不要改）；要加章节请跟 Agent 说")
+                section = "skip"
+            continue
+        if section == "skip":
+            continue
+        m = TASK.match(line)
+        if section == "fx":
+            mm = re.match(r"^- \[( |x|X)\] (片头|片尾)[：:]\s*(.*)$", line)
+            if not mm:
+                bad("这里只能写「- [x] 片头：渐显」或「- [x] 片尾：渐隐」")
+                continue
+            kind = next(k for k, l in TOP_FX.items() if l == mm.group(2))
+            top_fx[kind] = _parse_fx(kind, mm.group(3), mm.group(1) != " ", mm.group(2), bad)
+            continue
+        if m and cur_ch is None:
+            if re.match(r"^- [^\[]", line):
+                continue
+            bad("这一条不在任何章节下面")
+            continue
+        if m:
+            checked, iid, rest = m.group(1) != " ", m.group(2), m.group(3)
+            parts = _split(rest)
+            kind_txt, tags = _strip_paren(parts[0])
+            flags = set()
+            while tags:                                   # 「原声（环境声）（跳过）」：一层一层剥
+                flags |= set(re.split(r"[，,]", tags))
+                kind_txt, tags = _strip_paren(kind_txt)
+            typ = TYPE_OF.get(kind_txt)
+            cur = None
+            if typ is None:
+                bad("编号后面要写类型：旁白 / 原声 / 画面")
+                continue
+            if iid and iid not in old:
+                bad(f"没有 {iid} 这一项：新加的项不要写编号")
+                continue
+            if iid and old[iid]["type"] != typ:
+                bad(f"{iid} 原来是{next(k for k, v in TYPE_OF.items() if v == old[iid]['type'])}，类型不能在这里改")
+                continue
+            if iid and any(x["id"] == iid for x in new_items):
+                bad(f"{iid} 出现了两次")
+                continue
+            it = dict(old[iid]) if iid else {"type": typ}
+            if not iid:
+                it["id"] = _next_id(ID_PREFIX[typ], list(old) + [x["id"] for x in new_items])
+                it["_added"] = True
+            unknown = flags - {"跳过", "环境声", "自动挑", "点名"}
+            if unknown:
+                bad(f"（{'，'.join(sorted(unknown))}）不认识：只有（跳过）（环境声）")
+                continue
+            it.update(chapter=cur_ch, confirmed=checked)
+            it["skip"] = "跳过" in flags
+            body = "｜".join(parts[1:])
+            if typ == "line":
+                it["text"] = body
+                it.setdefault("visuals", [])
+            elif typ == "live":
+                it["ambient"] = "环境声" in flags
+                mm = re.match(r"^(c\w+)\s+([\d.:]+)\s*[–\-~—]\s*([\d.:]+)$", parts[1] if len(parts) > 1 else "")
+                a, b = (to_seconds(mm.group(2)), to_seconds(mm.group(3))) if mm else (None, None)
+                if not mm or a is None or b is None or b <= a:
+                    bad("原声写成「原声｜c007 30.6–36.8｜说明」，结束要晚于开始")
+                    continue
+                it.update(clip_id=mm.group(1), start=a, end=b)
+                if len(parts) > 2:
+                    it["reason"] = "｜".join(parts[2:])
+                else:
+                    it.pop("reason", None)
+            else:
+                it["text"] = body
+                if not iid:
+                    it["_mode"] = "pool" if "自动挑" in flags else "visuals"
+            for k in ("transition", "effect", "bgm", "reason"):
+                if not (k == "reason" and typ == "live"):
+                    it[f"_had_{k}"] = it.pop(k, None)
+            it["_filters"] = {}
+            it["_seen"] = set()
+            new_items.append(it)
+            cur = it
+            continue
+        m = SUB.match(line)
+        if m and cur is not None:
+            box, label, val = m.group(1), m.group(2).strip(), m.group(3).strip()
+            typ = cur["type"]
+            cur["_seen"].add(label)
+            fl = re.fullmatch(r"滤镜\s*(\d+)", label)
+            if box is not None and (label in FX_BACK or fl):
+                kind = "filter" if fl else FX_BACK[label]
+                o = _parse_fx(kind, val, box != " ", label, bad)
+                if o is None:
+                    continue
+                if fl:
+                    cur["_filters"][int(fl.group(1)) - 1] = o
+                elif kind == "filter":
+                    bad("滤镜要写是第几个画面的：「滤镜 1：…」")
+                else:
+                    cur[kind] = o
+            elif label == "理由" and typ != "live":
+                cur["reason"] = val
+            elif label == "BGM":
+                if val not in BGM_BACK:
+                    bad(f"BGM 只能写 {' / '.join(BGM_BACK)}")
+                else:
+                    cur["bgm"] = BGM_BACK[val]
+            elif label == "录音" and typ == "line":
+                if val == "待录":
+                    continue
+                mm = re.match(r"^(\S+)\s+([\d.:]+)\s*[–\-~—]\s*([\d.:]+)$", val)
+                a, b = (to_seconds(mm.group(2)), to_seconds(mm.group(3))) if mm else (None, None)
+                if not mm or a is None or b is None or b <= a:
+                    bad("录音写成「录音：n1 0.4–5.2」（录音编号 起–止 秒）")
+                else:
+                    cur.update(file=mm.group(1), start=a, end=b)
+            elif label == "画面" and (typ == "line" or (typ == "visual" and not cur.get("pool"))):
+                cur["_visuals"] = _parse_visuals(val, bad)
+            elif label == "时长" and typ == "visual":
+                v = re.sub(r"（[^）]*）$", "", val).strip()
+                d = None if v == AUTO_DUR else to_seconds(v)
+                if v != AUTO_DUR and (d is None or d < 2):
+                    bad(f"时长写秒数（至少 2s），或写「{AUTO_DUR}」")
+                else:
+                    cur["_dur"] = d
+            elif label == "素材" and typ == "visual":
+                cur["_pool"] = [c for c in re.split(r"[\s，,、；;]+", val) if c]
+            elif label == "必选" and typ == "visual":
+                pins = _parse_visuals(val, bad)
+                if any("at" not in p for p in pins):
+                    bad("必选要写到秒：c012@31")
+                else:
+                    cur["_pins"] = [{"clip_id": p["clip_id"], "at": p["at"]} for p in pins]
+            elif label == "节奏" and typ == "visual":
+                if val not in RHY_BACK:
+                    bad(f"节奏只能写 {' / '.join(RHY_BACK)}")
+                else:
+                    cur["rhythm"] = RHY_BACK[val]
+            elif label in ("挑中", "试排", "内容"):
+                pass                                      # 只读
+            else:
+                bad(f"「{label}」不是这一项能写的内容")
+            continue
+        if re.match(r"^- [^\[]", line) and cur_ch is None:
+            continue                                      # 顶部的摘要行：只读
+        bad("不是章节标题、一项，也不是一项下面的内容")
+    if bad_rows:
+        raise Unparsed(bad_rows)
+    return _finish_edit(plan, old, new_items, top_fx, changes)
+
+
+def _same_fx(new, was):
+    """读回的效果和原来的是不是同一个（只看内容，不看确认状态）。"""
+    strip = lambda o: {k: v for k, v in o.items() if k != "confirmed"}
+    return isinstance(new, dict) and isinstance(was, dict) and strip(new) == strip(was)
+
+
+def _settle_fx(new, was, who, label, changes):
+    """读回的效果对象定稿：旧文件里没有 confirmed 字段（当作已确认）而用户也没动，就不平白多写一个键；有变化记进清单。"""
+    if not isinstance(new, dict):
+        return new
+    if _same_fx(new, was):
+        was_ok = was.get("confirmed") is not False
+        if new["confirmed"] != was_ok:
+            changes.append(f"{who}{'确认' if new['confirmed'] else '取消确认'}{label} {new['type']}")
+        elif "confirmed" not in was:
+            return dict(was)
+    else:
+        changes.append(f"{who}{label}{'改成' if isinstance(was, dict) else '加了'} {new['type']}")
+    return new
+
+
+def _finish_edit(plan, old, new_items, top_fx, changes):
+    out = []
+    for it in new_items:
+        iid, typ = it["id"], it["type"]
+        was = old.get(iid)
+        seen = it.pop("_seen")
+        filters = it.pop("_filters")
+        added = it.pop("_added", False)
+        mode = it.pop("_mode", None)
+        had = {k: it.pop(f"_had_{k}", None) for k in ("transition", "effect", "bgm", "reason")}
+        for k in ("transition", "effect"):                # 效果那一行被删掉 = 用户不要（记成 null，Agent 不再建议）
+            if k not in it and had[k] is not None:
+                it[k] = None
+                changes.append(f"{iid}：去掉了{FX_LABEL[k]} {had[k].get('type', '')}")
+            elif k not in it and was is not None and k in was:
+                it[k] = None
+            elif k in it:
+                it[k] = _settle_fx(it[k], had[k], f"{iid}：", FX_LABEL[k], changes)
+        if "bgm" not in it and had["bgm"]:
+            changes.append(f"{iid}：去掉了 BGM {BGM_LABEL.get(had['bgm'], had['bgm'])}")
+        if typ != "live" and "reason" not in it and had["reason"] and "理由" not in seen and was is not None:
+            pass                                          # 理由那行删了：就不留了
+        if "_visuals" in it or typ == "line" or (typ == "visual" and not it.get("pool") and mode != "pool"):
+            vs = it.pop("_visuals", [] if "画面" not in seen else None)
+            prev = (was or {}).get("visuals", [])
+            if vs is None:
+                vs = prev
+            merged = []
+            for i, v in enumerate(vs):
+                p = prev[i] if i < len(prev) and prev[i].get("clip_id") == v["clip_id"] else None
+                if p and "filter" in p and i not in filters:
+                    v["filter"] = None if isinstance(p["filter"], dict) else p["filter"]
+                    if isinstance(p["filter"], dict):
+                        changes.append(f"{iid}：去掉了滤镜 {p['filter'].get('type', '')}")
+                if i in filters:
+                    v["filter"] = _settle_fx(filters[i], (p or {}).get("filter"), f"{iid}：", f"滤镜 {i + 1}", changes)
+                merged.append(v)
+            if typ == "line" or merged or mode == "visuals":
+                it["visuals"] = merged
+        if typ == "visual":
+            if "_pool" in it:
+                it["pool"] = it.pop("_pool")
+                it.pop("visuals", None)
+            if it.get("pool"):
+                it["pins"] = it.pop("_pins", [] if was is not None and "必选" not in seen else it.get("pins", []))
+                if not it["pins"]:
+                    it.pop("pins")
+            if "_dur" in it or "时长" in seen:
+                d = it.pop("_dur", None)
+                if d is None:
+                    it.pop("dur", None)
+                else:
+                    it["dur"] = d
+            if "节奏" not in seen:
+                it.pop("rhythm", None)
+        for k in [k for k in it if k.startswith("_")]:
+            it.pop(k)
+        for k in ("skip", "ambient"):
+            if not it.get(k) and not (was or {}).get(k):
+                it.pop(k, None)
+        if was is None:
+            changes.append(f"新加 {iid}（{it['chapter']}）：{it.get('text') or it.get('reason') or it.get('clip_id', '')}")
+        else:
+            diff = [k for k in sorted(set(it) | set(was)) if it.get(k) != was.get(k) and k != "confirmed"
+                    and not (it.get(k) in (None, False, [], "") and was.get(k) in (None, False, [], ""))]
+            if any(k in RETRIAL for k in diff) and it.get("confirmed"):
+                it["confirmed"] = False                   # 改了要重新试排的内容：变回待确认
+                changes.append(f"{iid}：改了 {'、'.join(k for k in diff if k in RETRIAL)}，变回待确认，重新试排后再勾")
+            elif (it.get("confirmed") is not False) != (was.get("confirmed") is not False):
+                changes.append(f"{iid}：{'确认' if it['confirmed'] else '取消确认'}")
+            for k in diff:
+                if k in RETRIAL or k in ("transition", "effect"):
+                    continue
+                label = {"skip": "跳过" if it.get(k) else "恢复", "ambient": "标成环境声" if it.get(k) else "取消环境声",
+                         "chapter": f"挪到 {it.get(k)}", "text": f"文字改成「{it.get(k)}」"}.get(k, f"{k} 改了")
+                changes.append(f"{iid}：{label}")
+            if "confirmed" not in was and it.get("confirmed") is True:
+                it.pop("confirmed")                       # 旧文件没有这个字段、用户也没动：不平白多写一个键
+        out.append(it)
+    kept = {it["id"] for it in out}
+    for pos, it in enumerate(plan.get("items", [])):      # 被删掉的：旁白句标成跳过留着，其余删除
+        if it["id"] in kept:
+            continue
+        if it["type"] == "line":
+            if not it.get("skip"):
+                changes.append(f"{it['id']}：删掉了，标成跳过（录音还在，可以恢复）")
+            keep = dict(it, skip=True, skip_reason=it.get("skip_reason") or "你在剪辑确认里删掉的")
+            prev = next((p["id"] for p in reversed(plan["items"][:pos]) if p["id"] in {x["id"] for x in out}), None)
+            at = next((i + 1 for i, x in enumerate(out) if x["id"] == prev), 0)
+            out.insert(at, keep)
+        else:
+            changes.append(f"删掉 {it['id']}：{it.get('text') or it.get('reason') or it.get('clip_id', '')}")
+    new = dict(plan, items=out)
+    for k in TOP_FX:
+        if k in top_fx and top_fx[k] is not None:
+            new[k] = _settle_fx(top_fx[k], plan.get(k), "", TOP_FX[k], changes)
+        elif isinstance(plan.get(k), dict):
+            changes.append(f"去掉了{TOP_FX[k]} {plan[k].get('type', '')}")
+            new[k] = None
+    return new, changes
+
+
+# ====================== 命令行 ======================
+
+def _sha(text):
+    return hashlib.sha1(text.encode("utf-8")).hexdigest()
+
+
+def _write_json(path, data):
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+def sync_one(name, md_path, json_path, state, to_md, from_md, check):
+    """同步一对文件。返回 (状态码, 说明行)。状态码 0 正常、1 有看不懂的行。"""
+    plan = load_json(json_path, kind=dict)
+    lines = []
+    if os.path.exists(md_path):
+        with open(md_path, encoding="utf-8") as f:
+            md = f.read()
+        if _sha(md) != state.get(name):
+            try:
+                plan, changes = from_md(md, plan)
+            except Unparsed as e:
+                lines.append(f"{os.path.basename(md_path)} 有 {len(e.problems)} 行看不懂，这次什么都没写。改好再同步：")
+                lines += [f"  第 {n} 行：{raw.strip()}\n    → {why}" for n, raw, why in e.problems]
+                return 1, lines
+            if changes:
+                lines.append(f"{os.path.basename(md_path)} 里的改动（{len(changes)} 处）：")
+                lines += [f"  · {c}" for c in changes]
+                if not check:
+                    _write_json(json_path, plan)
+            else:
+                lines.append(f"{os.path.basename(md_path)} 有改动，但没有需要读回的内容")
+    if check:
+        return 0, lines or [f"{os.path.basename(md_path)} 没有改动"]
+    md = to_md(plan)
+    os.makedirs(os.path.dirname(os.path.abspath(md_path)), exist_ok=True)
+    with open(md_path, "w", encoding="utf-8") as f:
+        f.write(md)
+    state[name] = _sha(md)
+    lines.append(f"→ {md_path}")
+    return 0, lines
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--work", required=True)
+    ap.add_argument("--check", action="store_true", help="只看 Markdown 里改了什么，不写文件")
+    ap.add_argument("--md-dir", help="Markdown 放哪（默认素材目录最外层；给一次就会记住）")
+    ap.add_argument("--thumbs", action="store_true", help="剪辑确认里每个画面带一张本地缩略图")
+    args = ap.parse_args(argv)
+    W = os.path.abspath(args.work)
+    sp = os.path.join(W, "sync_state.json")
+    state = load_json(sp, default={}, kind=dict)
+    md_dir = os.path.abspath(os.path.expanduser(args.md_dir)) if args.md_dir else state.get("md_dir") or os.path.dirname(W)
+    state["md_dir"] = md_dir
+    shoot_json, edit_json = os.path.join(W, "shoot_plan.json"), os.path.join(W, "narration_plan.json")
+    if not os.path.exists(shoot_json) and not os.path.exists(edit_json):
+        print(f"{W} 里既没有 shoot_plan.json 也没有 narration_plan.json：先写拍摄脚本或编排", file=sys.stderr)
+        return 1
+    code = 0
+    title = ""
+    if os.path.exists(shoot_json):
+        title = (load_json(shoot_json, kind=dict).get("meta") or {}).get("title", "")
+        c, lines = sync_one("shoot", os.path.join(md_dir, SHOOT_MD), shoot_json, state, shoot_to_md, md_to_shoot, args.check)
+        code |= c
+        print("\n".join(lines))
+    if os.path.exists(edit_json):
+        notes = load_json(os.path.join(W, "scene_notes.json"), default={}, kind=dict)
+        trial = load_json(os.path.join(W, "narration_trial.json"), default={}, kind=dict)
+
+        def to_md(plan):
+            th = (lambda cid, at: _thumb(W, md_dir, cid, at)) if args.thumbs else None
+            return edit_to_md(plan, notes, trial, title, th)
+        c, lines = sync_one("edit", os.path.join(md_dir, EDIT_MD), edit_json, state, to_md, md_to_edit, args.check)
+        code |= c
+        print("\n".join(lines))
+    if not args.check and code == 0:
+        _write_json(sp, state)
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
