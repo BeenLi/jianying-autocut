@@ -2,18 +2,27 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""后期旁白：narration_plan.json → shots.csv + narration_track.json（画面跟着旁白剪）
+"""编排：narration_plan.json → shots.csv + narration_track.json（所有片子都走这一步，文件名沿用旁白片时期的叫法）
 
 用法:
-  uv run --script narrate.py --work W --draft [--script W/narration_script.json]   # 由转写生成初稿
-  uv run --script narrate.py --work W --dry-run                                    # 看时间线和配画面
+  uv run --script narrate.py --work W --draft [--script W/narration_script.json]   # 自己录旁白时：由转写生成初稿
+  uv run --script narrate.py --work W --dry-run                                    # 试排：每一项多长、配了哪些画面
   uv run --script narrate.py --work W                                              # 落地
   可调：--lead 0.3 --head 1.0 --tail 1.5 --pause-ratio 0.6 --pause-min 0.3 --pause-max 1.2 --file-gap 1.2
+        --seed 7 --min-score 0.2（只影响自动挑镜头的纯画面段）
+
+编排里的三种项（voice 决定能写哪几种：record 全部 / live 没有旁白句 / none 只有纯画面段 / tts 还没实现）：
+  line    旁白句：用户录的一句话，画面按 visuals 配，时长就是这句话
+  live    原声段：画面和声音都取素材的 [start, end]
+  visual  纯画面段：没有人声。visuals + dur（点名），或 pool [+ pins / dur / rhythm]（自动挑镜头）
+顶层可选：opening {style: fastcut | none}（快切开场整段放最前，BGM 从它之后起）、
+          bgm [{path, beatsync, from, anchor, gain, fade}]（beatsync 的歌：纯画面段的切点吸附拍点、段尾吸附小节线）
 
 时间线：
   同一文件里相邻的保留句合成一段连续音频（停顿里留着真实底噪）；停顿按比例压缩、夹在上下限之间，
   要缩短时从停顿中间剪掉一截。块的首尾向外扩到最近的静音（最多 0.3s），永不内缩，免得吃字。
-  live 段插在旁白之间、前后无间隔；跨文件留 file-gap；片头 head、片尾 tail 只有画面。
+  live 段、纯画面段插在旁白之间、前后无间隔；跨文件留 file-gap；片头 head、片尾 tail 只加在旁白句和原声段上。
+  卡点是排时间线时做的：纯画面段变长变短，后面的旁白、字幕一起顺延，不会错位。
 """
 import argparse
 import difflib

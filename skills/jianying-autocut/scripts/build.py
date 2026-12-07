@@ -5,7 +5,7 @@
 """第 6 步 生成剪映草稿：shots.csv → 剪映专业版 11.6 能直接打开的草稿
 
 用法: uv run --script build.py --work W --name 庐山粗剪 [--bgm 歌.mp3[:音量[:淡入淡出秒]]] [--subs W/subtitles.json] [--replace]
-      旁白片：… --narration W/narration_track.json [--bgm 歌.mp3]
+      新片子一律：… --narration W/narration_track.json（narrate.py 的输出；BGM 写在编排里，没写时可用 --bgm）
 
   · 版本号：new_version / app_version 每次从本机剪映读（root_meta_info.json + Info.plist），不硬编码
   · 素材零复制：只引用绝对路径；时长 / 宽高取自 inventory.csv 直接注入，不再逐个解析文件
@@ -19,6 +19,7 @@
     WAV 副本（-16 LUFS、真峰值 ≤ -1.5dBTP，音量 1.0）；旁白下的原声垫底，原声段（live）按人声归一化
     （最多 +12dB、真峰值 ≤ -1dBTP）；BGM 默认停在压低档、全片一个值，
     只在长空隙 / bgm: up 处升起，bgm: drop 处淡出；逐句校验人声比 BGM 高 ≥ 12 LU（只报告）
+  · 纯画面段（vis）的环境声 0.6（没有 BGM 时 1.0）；快切开场（opening）1.0，BGM 从开场结束处才开始铺
   · 写完重新读回来自检：零缝隙零重叠、时长精确、无悬空引用、素材零复制、版本号对齐、BGM 不越界
 只生成草稿，不导出成片——导出请在剪映里手动点。
 """
