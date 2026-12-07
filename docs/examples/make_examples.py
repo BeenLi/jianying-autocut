@@ -24,7 +24,7 @@ shoot = {
     ],
     "shots": [
         {"id": "S01", "chapter": "ch1", "size": "近景", "duration": 3, "desc": "装包：帐篷、睡袋塞进背包", "done": True,
-         "narr_hint": "第一次背 15 斤上山", "note": "拍了两条，第二条好"},
+         "narr_hint": "第一次背 15 斤上山"},
         {"id": "S02", "chapter": "ch1", "kind": "talk", "duration": 8, "desc": "登山口对镜头说今天的目标", "done": True,
          "talk": "今天走 12 公里，天黑前到金顶"},
         {"id": "S03", "chapter": "ch2", "size": "全景", "duration": 4, "desc": "之字形台阶一直往上", "done": True,
