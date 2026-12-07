@@ -37,7 +37,7 @@ TEXT = {
     # 你 lane
     "想拍什么": "What to film", "本期主题 · 背景": "Theme · background", "想讲的故事": "The story to tell",
     "定调": "Set the tone", "哪些瞬间好玩": "Which moments are fun",
-    "剪辑思路 · 故事核心": "Edit ideas · story core", "补不补解说 · 开场 · BGM": "Narration · intro · BGM",
+    "剪辑思路 · 故事核心": "Edit ideas · story core", "补不补旁白 · 开场 · BGM": "Narration · intro · BGM",
     "拍摄脚本（可选）": "Shooting script (optional)",
     "拍摄 · 重点": "Shoot · the key step", "拍得越多，故事越多": "Film more, tell more",
     "录旁白": "Record narration", "打磨": "Polish",
