@@ -223,10 +223,8 @@ Run the tests: `./run_tests.sh`
 ```text
 skills/jianying-autocut/                The skill itself (what npx skills / the plugin installs)
   SKILL.md                              Instructions for the agent (skill entry point)
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · opening · route · cover · common
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
   references/                           How to think about the story (story_plan.md), shooting-script page (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), route tracker overlay (route.md), field-tested pitfalls (pitfalls.md)
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · draft_cover · opening · cover · common
-  references/                           How to think about the story (story_plan.md), shooting-script page (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), field-tested pitfalls (pitfalls.md)
   assets/                               Shooting-script page template (shoot_plan_page.html)
   vendor/video-script-refs/             Vendored directing-method docs from video-script (MIT, see Acknowledgements)
 .claude-plugin/marketplace.json         Claude Code plugin manifest
