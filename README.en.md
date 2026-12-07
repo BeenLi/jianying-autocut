@@ -29,29 +29,25 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ---
 
-## One flow, two choices
+## One flow, a few options
 
-Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Before starting you settle two things:
+Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: story, voice and opening are settled before you start, and each segment picks its kind when the cut is laid out.
 
-| Choice | Options | Notes |
+| Option | Choices | Notes |
 |:--|:--|:--|
+| **Story** | Claude writes it | Claude writes the story after reviewing the footage |
+| | Shooting script | Write a shooting script before you go (`拍摄脚本.md`) and cut to it afterwards |
+| | You tell it | You describe the story and Claude cuts to it |
 | **Voice** | Live sound only (default) | All speech comes from the footage: talking to camera, conversations on location |
-| | Your own narration | Record a voice-over first (the script can hold a narration draft); pictures follow each sentence |
+| | Your own narration | Write and record a voice-over after shooting; pictures follow each sentence |
 | | No voice | Pictures, ambient sound and BGM only |
 | | AI voice-over | 🚧 The option exists but is not implemented; choosing it reports "not supported yet" |
 | **Opening** | Fast-cut opening | An opening that cuts faster and faster, with its own music and title, placed first; the BGM starts only after it ends |
 | | No opening | The film starts on its first shot |
 | | More opening styles | 🚧 Planned (placeholder) |
-
-Where the story comes from is separate from those choices: Claude can write it after reviewing the footage, you can write a **shooting script** before you go and cut to it, or you can simply tell Claude the story.
-
-The cut is laid out item by item, and there are only three kinds of item:
-
-| Item | What it is | What sets its length |
-|:--|:--|:--|
-| Live segment | Picture and sound both from the footage (someone speaking, location sound worth hearing) | How long the line is |
-| Visual segment | Pictures with no voice. Name the shots you want, or hand over a pile of clips and let it pick | You, or the shots that are kept; with BGM the cuts land on beats |
-| Narration line | One sentence of your voice-over, with pictures following it (only with "your own narration") | How long the sentence is |
+| **Segments** (one kind per segment, mixed freely) | Live segment | Picture and sound both from the footage (someone speaking, location sound worth hearing); as long as the line |
+| | Visual segment | Pictures with no voice: name the shots you want, or hand over a pile of clips and let it pick; you set the length or the kept shots do, and with BGM the cuts land on beats |
+| | Narration line | One sentence of your voice-over with pictures following it (only with "your own narration"); as long as the sentence |
 
 ## Workflow
 
