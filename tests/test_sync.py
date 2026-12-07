@@ -130,14 +130,14 @@ def test_edit_md_layout():
                  "## 片头片尾", "- [ ] 片头：渐显｜片头",
                  "## 1 出发 {#ch1}",
                  "- [x] **L01** 旁白｜凌晨四点，我们从山脚出发。", "  - 录音：n1 0.4–5.2",
-                 "  - 画面：c003@12（消音） 石阶上山，雾很大；c004",
+                 "  - 画面：c003@0:12（消音）〔石阶上山，雾很大〕；c004",
                  "  - [ ] 转场：叠化 0.6s｜章节交界", "  - [ ] 滤镜 1：复古 强度 80",
                  "- [ ] **L02** 旁白｜还没录的一句", "  - 录音：待录",
-                 "- [ ] **V01** 原声｜c007 30.6–36.8｜到顶时大家的欢呼", "  - BGM：淡出",
-                 "- [x] **V02** 原声（环境声）｜c010 4–9", "  - 内容：林间的脚步声",
-                 "- [x] **P01** 画面（点名）｜地图和空镜", "  - 时长：12s", "  - 画面：c001@8；c002",
-                 "- [ ] **P02** 画面（自动挑）｜夜里的头灯", "  - 时长：由镜头决定（试排 37.5s）", "  - 素材：c010 c011 c012",
-                 "  - 必选：c012@31", "  - 节奏：快", "  - 挑中：c010@4.4 +15.5s",
+                 "- [ ] **V01** 原声｜c007 0:30.6–0:36.8｜到顶时大家的欢呼", "  - BGM：淡出",
+                 "- [x] **V02** 原声（环境声）｜c010 0:04–0:09〔林间的脚步声〕",
+                 "- [x] **P01** 画面（点名）｜地图和空镜", "  - 时长：12s", "  - 画面：c001@0:08；c002",
+                 "- [ ] **P02** 画面（自动挑）｜夜里的头灯", "  - 时长：由镜头决定（试排 37.5s）", "  - 素材：c010〔林间的脚步声〕；c011；c012",
+                 "  - 必选：c012@0:31", "  - 节奏：快", "  - 挑中：c010@0:04.4〔林间的脚步声〕 +15.5s",
                  "## 没用上的素材", "- c011（P02）画面得分低"]:
         assert want in md, want
 
@@ -183,7 +183,7 @@ def test_edit_text_skip_ambient_and_reason():
     md = edit_to_md(plan)
     md = md.replace("旁白｜凌晨四点，我们从山脚出发。", "旁白｜凌晨四点，出发。")
     md = md.replace("**L02** 旁白｜", "**L02** 旁白（跳过）｜")
-    md = md.replace("**V01** 原声｜c007 30.6–36.8｜到顶时大家的欢呼", "**V01** 原声（环境声）｜c007 30.6–36.8")
+    md = md.replace("**V01** 原声｜c007 0:30.6–0:36.8｜到顶时大家的欢呼", "**V01** 原声（环境声）｜c007 0:30.6–0:36.8")
     new, changes = md_to_edit(md, plan)
     by = {it["id"]: it for it in new["items"]}
     assert by["L01"]["text"] == "凌晨四点，出发。" and by["L01"]["confirmed"] is True      # 改字不用重新试排
@@ -194,8 +194,8 @@ def test_edit_text_skip_ambient_and_reason():
 def test_edit_changes_that_need_retrial_unconfirm_the_item():
     plan = _edit()
     md = edit_to_md(plan)
-    md = md.replace("  - 时长：12s", "  - 时长：20s").replace("  - 画面：c001@8；c002", "  - 画面：c001@9；c005（消音）")
-    md = md.replace("**V02** 原声（环境声）｜c010 4–9", "**V02** 原声（环境声）｜c010 4–11")
+    md = md.replace("  - 时长：12s", "  - 时长：20s").replace("  - 画面：c001@0:08；c002", "  - 画面：c001@0:09；c005（消音）")
+    md = md.replace("**V02** 原声（环境声）｜c010 0:04–0:09", "**V02** 原声（环境声）｜c010 0:04–0:11")
     new, changes = md_to_edit(md, plan)
     by = {it["id"]: it for it in new["items"]}
     assert by["P01"]["dur"] == 20 and by["P01"]["visuals"] == [{"clip_id": "c001", "at": 9}, {"clip_id": "c005", "mute": True}]
@@ -206,13 +206,13 @@ def test_edit_changes_that_need_retrial_unconfirm_the_item():
 def test_edit_auto_segment_fields():
     plan = _edit()
     md = edit_to_md(plan)
-    md = md.replace("  - 时长：由镜头决定", "  - 时长：45").replace("  - 素材：c010 c011 c012", "  - 素材：c010，c012 c013")
-    md = md.replace("  - 必选：c012@31", "  - 必选：c012@31；c013@1:05").replace("  - 节奏：快\n", "")
+    md = md.replace("  - 时长：由镜头决定", "  - 时长：45").replace("  - 素材：c010；c011；c012", "  - 素材：c010，c012 c013")
+    md = md.replace("  - 必选：c012@0:31", "  - 必选：c012@0:31；c013@1:05").replace("  - 节奏：快\n", "")
     new, _ = md_to_edit(md, plan)
     p = next(it for it in new["items"] if it["id"] == "P02")
     assert p["dur"] == 45 and p["pool"] == ["c010", "c012", "c013"] and "rhythm" not in p
     assert p["pins"] == [{"clip_id": "c012", "at": 31}, {"clip_id": "c013", "at": 65}]
-    md2 = edit_to_md(plan).replace("  - 必选：c012@31\n", "")
+    md2 = edit_to_md(plan).replace("  - 必选：c012@0:31\n", "")
     p2 = next(it for it in md_to_edit(md2, plan)[0]["items"] if it["id"] == "P02")
     assert "pins" not in p2
 
@@ -223,7 +223,7 @@ def test_edit_removed_effect_becomes_null_and_changed_clip_drops_filter():
     new, changes = md_to_edit(md, plan)
     assert new["items"][0]["transition"] is None and any("去掉了转场 叠化" in c for c in changes)
     assert edit_to_md(new) == edit_to_md(md_to_edit(edit_to_md(new), new)[0])       # null 的效果不显示，再同步也不回来
-    md = edit_to_md(plan).replace("  - 画面：c003@12（消音）；c004", "  - 画面：c009；c004").replace("  - [ ] 滤镜 1：复古 强度 80\n", "")
+    md = edit_to_md(plan).replace("  - 画面：c003@0:12（消音）；c004", "  - 画面：c009；c004").replace("  - [ ] 滤镜 1：复古 强度 80\n", "")
     new, _ = md_to_edit(md, plan)
     assert new["items"][0]["visuals"] == [{"clip_id": "c009"}, {"clip_id": "c004"}]
 
@@ -272,11 +272,11 @@ def test_edit_order_and_chapter_follow_the_markdown():
 def test_edit_unparsed_lines():
     plan = _edit()
     md = edit_to_md(plan)
-    cases = [("- [ ] **V01** 原声｜c007 30.6–36.8", "- [ ] **V01** 原声｜c007 36.8–30.6", "结束要晚于开始"),
+    cases = [("- [ ] **V01** 原声｜c007 0:30.6–0:36.8", "- [ ] **V01** 原声｜c007 0:36.8–0:30.6", "结束要晚于开始"),
              ("  - 时长：12s", "  - 时长：很长", "时长写秒数"),
-             ("  - 画面：c001@8；c002", "  - 画面：第一个镜头", "画面「第一个镜头」"),
+             ("  - 画面：c001@0:08；c002", "  - 画面：第一个镜头", "素材「第一个镜头」找不到"),
              ("- [x] **P01** 画面（点名）", "- [x] **P01** 原声", "类型不能在这里改"),
-             ("  - 必选：c012@31", "  - 必选：c012", "必选要写到秒"),
+             ("  - 必选：c012@0:31", "  - 必选：c012", "必选要写到秒"),
              ("## 2 夜路 {#ch2}", "## 2 夜路 {#ch9}", "这一章没有对上"),
              ("  - 节奏：快", "  - 节奏：飞快", "节奏只能写")]
     for old, new_, why in cases:
@@ -290,7 +290,7 @@ def test_edit_unparsed_lines():
 
 def test_readonly_lines_are_ignored_on_import():
     plan = _edit()
-    md = edit_to_md(plan, NOTES, TRIAL).replace("  - 挑中：c010@4.4 +15.5s", "  - 挑中：我改了也没用")
+    md = edit_to_md(plan, NOTES, TRIAL).replace("  - 挑中：c010@0:04.4〔林间的脚步声〕 +15.5s", "  - 挑中：我改了也没用")
     md = md.replace("- 待确认 3 项 · 待录 1 句", "- 待确认 0 项")
     new, changes = md_to_edit(md, plan)
     assert new == plan and changes == []
@@ -359,7 +359,7 @@ def test_main_md_dir_is_remembered_and_thumbs_are_relative(tmp_path):
     vault = tmp_path / "vault" / "vlog"
     assert sync.main(["--work", str(W), "--md-dir", str(vault), "--thumbs"]) == 0
     md = (vault / "剪辑确认.md").read_text(encoding="utf-8")
-    assert "![](../../_autocut/thumbs/c003_0011.50.jpg)" in md
+    assert "![c003 0:12](../../_autocut/thumbs/c003_0011.50.jpg)" in md
     plan = json.loads((W / "narration_plan.json").read_text())
     assert md_to_edit(md, plan) == (plan, [])                  # 图片行不影响读回
     assert sync.main(["--work", str(W)]) == 0 and not (tmp_path / "剪辑确认.md").exists()   # 记住了放哪
@@ -482,15 +482,15 @@ def _edit_pip():
 def test_pip_lines_roundtrip():
     plan = _edit_pip()
     md = edit_to_md(plan)
-    assert "  - 同框：分屏 右 c020@12 取景 0.3 带声音" in md and "  - 同框：小窗 右下 30% c021@0" in md
+    assert "  - 同框：分屏 右 c020@0:12 取景 0.3 带声音" in md and "  - 同框：小窗 右下 30% c021@0:00" in md
     assert md_to_edit(md, plan) == (plan, [])
 
 
 def test_pip_edit_add_and_remove():
     plan = _edit_pip()
     md = edit_to_md(plan)
-    md = md.replace("  - 同框：分屏 右 c020@12 取景 0.3 带声音", "  - 同框：分屏 上 c022@1:05 主取景 0.7")
-    md = md.replace("  - 同框：小窗 右下 30% c021@0\n", "")
+    md = md.replace("  - 同框：分屏 右 c020@0:12 取景 0.3 带声音", "  - 同框：分屏 上 c022@1:05 主取景 0.7")
+    md = md.replace("  - 同框：小窗 右下 30% c021@0:00\n", "")
     md = md.replace("  - 录音：待录", "  - 录音：待录\n  - 同框：小窗 左上 25% c030@3")
     new, changes = md_to_edit(md, plan)
     by = {it["id"]: it for it in new["items"]}
@@ -502,9 +502,90 @@ def test_pip_edit_add_and_remove():
 def test_pip_unparsed_forms():
     plan = _edit_pip()
     md = edit_to_md(plan)
-    for new_, why in [("同框：分屏 中间 c020@12", "位置「中间」不认识"), ("同框：并排 右 c020@12", "同框写成"),
-                      ("同框：分屏 右 第二段", "素材写成 c020@12"), ("同框：分屏 右 c020@12 取景 3", "0–1 之间"),
-                      ("同框：分屏 右 c020@12 慢放", "「慢放」不认识")]:
+    for new_, why in [("同框：分屏 中间 c020@0:12", "位置「中间」不认识"), ("同框：并排 右 c020@0:12", "同框写成"),
+                      ("同框：分屏 右 第二段", "素材「第二段」找不到"), ("同框：分屏 右 c020@0:12 取景 3", "0–1 之间"),
+                      ("同框：分屏 右 c020@0:12 慢放", "「慢放」不认识")]:
         with pytest.raises(Unparsed) as e:
-            md_to_edit(md.replace("同框：分屏 右 c020@12 取景 0.3 带声音", new_), plan)
+            md_to_edit(md.replace("同框：分屏 右 c020@0:12 取景 0.3 带声音", new_), plan)
         assert any(why in w for _, _, w in e.value.problems), why
+
+
+# ====================== 素材写得让人看得懂 ======================
+
+NAMES = {"c003": "IMG_5672.MOV", "c007": "VID_20261205_112556.mp4", "c010": "IMG_5700.MOV", "c020": "DJI_0042.MP4"}
+
+
+def test_every_clip_shows_file_name_time_and_description():
+    md = edit_to_md(_edit_pip(), NOTES, TRIAL, names=NAMES)
+    assert "c003@0:12（消音）〔IMG_5672.MOV · 石阶上山，雾很大〕" in md
+    assert "原声｜c007 0:30.6–0:36.8〔VID_20261205_112556.mp4〕｜到顶时大家的欢呼" in md
+    assert "c010 0:04–0:09〔IMG_5700.MOV · 林间的脚步声〕" in md
+    assert "同框：分屏 右 c020@0:12〔DJI_0042.MP4〕 取景 0.3 带声音" in md
+    assert "素材：c010〔IMG_5700.MOV · 林间的脚步声〕；c011；c012" in md
+    assert "挑中：c010@0:04.4〔IMG_5700.MOV · 林间的脚步声〕 +15.5s" in md
+    plan = _edit_pip()
+    assert md_to_edit(edit_to_md(plan, NOTES, TRIAL, names=NAMES), plan, NAMES) == (plan, [])     # 〔〕里的说明不影响读回
+
+
+def test_user_can_write_file_names_instead_of_ids():
+    plan = _edit_pip()
+    md = edit_to_md(plan, names=NAMES)
+    md = md.replace("  - 画面：c001@0:08；c002", "  - 画面：IMG_5672.MOV@1:02.5；IMG_5700")             # 带不带扩展名都认
+    md = md.replace("原声｜c007 0:30.6–0:36.8〔VID_20261205_112556.mp4〕", "原声｜DJI_0042.MP4 0:03–0:08")
+    md = md.replace("同框：分屏 右 c020@0:12〔DJI_0042.MP4〕", "同框：分屏 右 IMG_5700.MOV@0:20")
+    new, _ = md_to_edit(md, plan, NAMES)
+    by = {it["id"]: it for it in new["items"]}
+    assert by["P01"]["visuals"] == [{"clip_id": "c003", "at": 62.5}, {"clip_id": "c010"}]
+    assert (by["V01"]["clip_id"], by["V01"]["start"], by["V01"]["end"]) == ("c020", 3, 8)
+    assert (by["V01"]["pip"]["clip_id"], by["V01"]["pip"]["at"]) == ("c010", 20)
+
+
+def test_unknown_or_ambiguous_file_name_is_reported():
+    plan = _edit()
+    md = edit_to_md(plan).replace("  - 画面：c001@0:08；c002", "  - 画面：IMG_9999.MOV@0:01")
+    with pytest.raises(Unparsed) as e:
+        md_to_edit(md, plan, NAMES)
+    assert any("IMG_9999.MOV」找不到" in w for _, _, w in e.value.problems)
+    dup = dict(NAMES, c030="IMG_5672.MOV")                 # 两个文件夹里有同名文件
+    md = edit_to_md(plan).replace("  - 画面：c001@0:08；c002", "  - 画面：IMG_5672.MOV")
+    with pytest.raises(Unparsed) as e:
+        md_to_edit(md, plan, dup)
+    assert any("有重名（c003、c030）" in w for _, _, w in e.value.problems)
+
+
+def test_clock_format_roundtrips():
+    for x in (0, 9.5, 12, 59.999, 60, 65.25, 3725.5):
+        assert sync.to_seconds(sync._clock(x)) == round(x, 3)
+    assert sync._clock(65.25) == "1:05.25" and sync._clock(9) == "0:09" and sync._clock(0) == "0:00"
+
+
+def test_thumbnails_are_on_by_default_and_cover_pip_and_picked(tmp_path):
+    W = _work(tmp_path, shoot=False)
+    plan = _edit_pip()
+    (W / "narration_plan.json").write_text(json.dumps(plan, ensure_ascii=False))
+    (W / "narration_trial.json").write_text(json.dumps(TRIAL, ensure_ascii=False))
+    (W / "thumbs").mkdir()
+    for f in ("c003_0011.50.jpg", "c020_0012.00.jpg", "c010_0004.00.jpg", "c007_0033.00.jpg"):
+        (W / "thumbs" / f).write_bytes(b"0")
+    assert sync.main(["--work", str(W)]) == 0
+    md = (tmp_path / "剪辑确认.md").read_text(encoding="utf-8")
+    assert "![c003 0:12](_autocut/thumbs/c003_0011.50.jpg)" in md
+    assert "  - 缩略图：![c007 0:33.7](_autocut/thumbs/c007_0033.00.jpg) ![c020 0:12](_autocut/thumbs/c020_0012.00.jpg)" in md   # 原声段 + 同框
+    assert "![c010 0:04.4](_autocut/thumbs/c010_0004.00.jpg)" in md                                                 # 自动挑中的镜头
+    assert sync.main(["--work", str(W), "--no-thumbs"]) == 0
+    assert "![" not in (tmp_path / "剪辑确认.md").read_text(encoding="utf-8")
+
+
+def test_main_reads_names_from_inventory(tmp_path):
+    from common import write_csv
+    W = _work(tmp_path, shoot=False)
+    write_csv(str(W / "inventory.csv"), [{"clip_id": "c003", "name": "IMG_5672.MOV", "path": "/x/IMG_5672.MOV"}],
+              ["clip_id", "name", "path"])
+    assert sync.main(["--work", str(W)]) == 0
+    p = tmp_path / "剪辑确认.md"
+    md = p.read_text(encoding="utf-8")
+    assert "c003@0:12（消音）〔IMG_5672.MOV〕" in md
+    p.write_text(md.replace("  - 画面：c001@0:08；c002", "  - 画面：IMG_5672.MOV@0:40"), encoding="utf-8")
+    assert sync.main(["--work", str(W)]) == 0
+    got = {it["id"]: it for it in json.loads((W / "narration_plan.json").read_text())["items"]}
+    assert got["P01"]["visuals"] == [{"clip_id": "c003", "at": 40}]

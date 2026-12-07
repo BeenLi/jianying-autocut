@@ -10,7 +10,10 @@
 用法:
   uv run --script sync.py --work W            # 先把 Markdown 里的改动读回 JSON，再按 JSON 重新生成 Markdown
   uv run --script sync.py --work W --check    # 只看 Markdown 里改了什么，不写任何文件
-  可选：--md-dir 目录（Markdown 放哪，默认素材目录最外层；会记住）  --thumbs（剪辑确认里带本地缩略图）
+  可选：--md-dir 目录（Markdown 放哪，默认素材目录最外层；会记住）  --no-thumbs（剪辑确认里不带缩略图）
+
+剪辑确认.md 里每个素材写成 c012@0:31〔IMG_5672.MOV · 山顶合影〕：编号@分:秒，〔〕里是文件名和那一刻的画面描述（只读），
+有 W/thumbs 时下面再放一排缩略图。用户改的时候可以写编号，也可以写文件名（IMG_5672.MOV@0:31）。
 
 规矩（Agent）：改 JSON 之前先跑一次（把用户的改动收进来），改完再跑一次（让 Markdown 跟上）。
 读回靠每一条前面的编号（**S03**、**L12**），编号不要改。看不懂的行会列出来：那一次什么都不写，改好再跑，
@@ -23,7 +26,7 @@ import os
 import re
 import sys
 
-from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, load_json, voice_of
+from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, load_json, read_csv, voice_of
 
 SHOOT_MD, EDIT_MD = "拍摄脚本.md", "剪辑确认.md"
 FUNC = {"hook": "钩子", "setup": "铺垫", "turn": "转折", "escalation": "推进", "payoff": "高潮"}
@@ -42,7 +45,58 @@ AUTO_DUR = "由镜头决定"
 TASK = re.compile(r"^[-*+] \[( |x|X)\]\s+(?:\*\*([A-Za-z]+[\w-]*)\*\*\s*)?(.*)$")
 SUB = re.compile(r"^\s+[-*+] (?:\[( |x|X)\]\s+)?([^：:]+?)[：:]\s*(.*)$")
 HEAD = re.compile(r"^## (?:\d+\s+)?(.*?)\s*(?:\{#([\w-]+)\})?\s*$")
-VIS = re.compile(r"^(c\w+)(?:@([\d.:]+))?((?:（[^）]*）)*)(?:\s+.*)?$")
+# 素材的写法：编号或文件名，后面可跟 @分:秒（c012@0:31、IMG_5672.MOV@1:05）；〔…〕里是给人看的说明，读回时忽略
+VIS = re.compile(r"^([^\s@（〔]+)(?:@([\d.:]+))?((?:（[^）]*）)*)(?:\s+.*)?$")
+LABEL = re.compile(r"〔[^〕]*〕")
+
+
+def _unlabel(s):
+    """去掉〔文件名 · 画面描述〕这类只读说明。"""
+    return LABEL.sub("", s)
+
+
+def _clock(x):
+    """秒 → 分:秒（0:12、1:05.25），读回用 to_seconds，精度到毫秒。"""
+    x = float(x)
+    m, s = int(x // 60), x - 60 * int(x // 60)
+    ss = _num(round(s, 3))
+    return f"{m}:{'0' if s < 10 else ''}{ss}"
+
+
+class Clips:
+    """给人看的素材说明：编号 → 文件名，和这段素材在某一秒的画面描述（scene_notes.json）；还能按文件名反查编号。"""
+
+    def __init__(self, names=None, notes=None):
+        self.names, self.notes = names or {}, notes or {}
+        by = {}
+        for cid, n in self.names.items():
+            by.setdefault(n, []).append(cid)
+            by.setdefault(os.path.splitext(n)[0], []).append(cid)
+        self.by_name = by
+
+    def desc(self, cid, at=None, n=18):
+        for x in self.notes.get(cid, []):
+            if at is None or x.get("start", 0) <= at <= x.get("end", 0):
+                return re.sub(r"[；;｜|\n〔〕]", "，", str(x.get("description", "")))[:n]
+        return ""
+
+    def label(self, cid, at=None, n=18):
+        parts = [p for p in (self.names.get(cid, ""), self.desc(cid, at, n)) if p]
+        return f"〔{' · '.join(parts)}〕" if parts else ""
+
+    def ref(self, cid, at=None, n=18):
+        """c012@0:31〔IMG_5672.MOV · 山顶合影〕"""
+        return f"{cid}{'@' + _clock(at) if at is not None else ''}{self.label(cid, at, n)}"
+
+    def resolve(self, tok, bad):
+        """用户写的编号或文件名 → 编号；找不到 / 有重名返回 None 并报出来。"""
+        if re.fullmatch(r"c\d+", tok):
+            return tok
+        hits = sorted(set(self.by_name.get(tok, [])))
+        if len(hits) == 1:
+            return hits[0]
+        bad(f"素材「{tok}」" + (f"有重名（{'、'.join(hits)}），请写编号" if hits else "找不到：写编号（如 c012）或文件名（如 IMG_5672.MOV）"))
+        return None
 
 
 def _split(s, seps="｜|"):
@@ -309,23 +363,15 @@ def md_to_shoot(md, plan):
 
 # ====================== 剪辑确认 ======================
 
-def _desc(notes, cid, at):
-    for x in notes.get(cid, []):
-        if at is None or x.get("start", 0) <= at <= x.get("end", 0):
-            return re.sub(r"[；;｜|\n]", "，", str(x.get("description", "")))[:18]
-    return ""
-
-
-def _vis_text(v, notes):
+def _vis_text(v, clips):
     flags = "".join(f"（{l}）" for l, k in (("消音", "mute"), ("重复用", "reuse")) if v.get(k))
-    at = f"@{_num(v['at'])}" if v.get("at") is not None else ""
-    d = _desc(notes, v["clip_id"], v.get("at"))
-    return f"{v['clip_id']}{at}{flags}{' ' + d if d else ''}"
+    at = v.get("at")
+    return f"{v['clip_id']}{'@' + _clock(at) if at is not None else ''}{flags}{clips.label(v['clip_id'], at)}"
 
 
-def _pip_text(p):
-    """同框（画中画）写成一行：「分屏 右 c020@12 取景 0.3 带声音」/「小窗 右下 30% c020@12」。"""
-    clip = f"{p['clip_id']}@{_num(p.get('at', 0))}"
+def _pip_text(p, clips):
+    """同框（画中画）写成一行：「分屏 右 c020@0:12〔…〕 取景 0.3 带声音」/「小窗 右下 30% c020@0:12〔…〕」。"""
+    clip = clips.ref(p["clip_id"], p.get("at", 0))
     if p.get("layout") == "window":
         out = f"小窗 {PIP_CORNERS.get(p.get('corner'), p.get('corner'))} {_num(round(p.get('size', 0.3) * 100, 1))}% {clip}"
     else:
@@ -340,7 +386,7 @@ def _pip_text(p):
 PIP_HOW = "「同框：分屏 左|右|上|下 c020@12」或「同框：小窗 左上|右上|左下|右下 30% c020@12」，后面可加 取景 0.3、主取景 0.6、带声音"
 
 
-def _parse_pip(val, bad):
+def _parse_pip(val, bad, clips):
     """「分屏 右 c020@12 [取景 x] [主取景 y] [带声音]」或「小窗 右下 30% c020@12 [带声音]」→ pip 对象。"""
     toks = val.split()
     if len(toks) < 3 or toks[0] not in ("分屏", "小窗"):
@@ -364,9 +410,12 @@ def _parse_pip(val, bad):
     m = VIS.match(rest[0]) if rest else None
     at = to_seconds(m.group(2)) if m and m.group(2) else 0.0
     if not m or at is None:
-        bad("同框的素材写成 c020@12（素材@从第几秒起）")
+        bad("同框的素材写成 c020@0:12（素材@从第几秒起，素材可以写编号或文件名）")
         return None
-    p.update(clip_id=m.group(1), at=at)
+    cid = clips.resolve(m.group(1), bad)
+    if cid is None:
+        return None
+    p.update(clip_id=cid, at=at)
     rest = rest[1:]
     while rest:
         t = rest.pop(0)
@@ -397,6 +446,7 @@ def _fx_line(label, o, indent="  "):
 
 
 def _thumb(work, md_dir, cid, at):
+    """离 at 最近的那张缩略图（W/thumbs/<编号>_<秒>.jpg，frames.py 抽的），相对 Markdown 的路径；没有返回 None。"""
     d = os.path.join(work, "thumbs")
     if not os.path.isdir(d):
         return None
@@ -408,10 +458,12 @@ def _thumb(work, md_dir, cid, at):
     return os.path.relpath(os.path.join(d, best[1]), md_dir).replace(" ", "%20") if best else None
 
 
-def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None):
+def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None, names=None):
     """narration_plan → 剪辑确认.md。notes：scene_notes.json（给画面配一句描述）；trial：narrate.py --dry-run 留下的
-    narration_trial.json（每项的试排时长、自动挑中的镜头、没用上的素材）；thumbs(cid, at) → 缩略图相对路径或 None。"""
+    narration_trial.json（每项的试排时长、自动挑中的镜头、没用上的素材）；thumbs(cid, at) → 缩略图相对路径或 None；
+    names：编号 → 文件名（inventory.csv）。每个素材写成 c012@0:31〔文件名 · 画面描述〕。"""
     notes, trial = notes or {}, trial or {}
+    clips = Clips(names, notes)
     t_items = trial.get("items", {})
     items = plan.get("items", [])
     voice = voice_of(plan)
@@ -426,9 +478,10 @@ def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None):
     if trial.get("total_s") is not None:
         out.append(f"- 试排：成片 {int(trial['total_s'] // 60)}:{trial['total_s'] % 60:04.1f}，{trial.get('shots', 0)} 个镜头")
     out.append(f"- 待确认 {todo} 项" + (f" · 待录 {unrec} 句" if voice == "record" else ""))
-    out += ["", "> 勾 [x] = 确认这一项；下面的小勾是效果，单独确认，删掉那一行 = 不要这个效果。能改：旁白的文字、原声的起止秒、"
-                "时长、素材、必选、画面（素材@秒）。不要某一项：类型后面加「（跳过）」或删掉那一条。「挑中」「试排」「内容」是算出来的，改了不算。"
-                "编号不要改。改完告诉 Agent 同步。", ""]
+    out += ["", "> 勾 [x] = 确认这一项；下面的小勾是效果，单独确认，删掉那一行 = 不要这个效果。能改：旁白的文字、原声的起止时间、"
+                "时长、素材、必选、画面、同框。素材写成「c012@0:31」或「IMG_5672.MOV@0:31」（文件名@分:秒）；〔〕里是给你看的文件名和画面描述，"
+                "改了不算，新写的可以不带。不要某一项：类型后面加「（跳过）」或删掉那一条。「挑中」「试排」是算出来的，改了不算。"
+                "每一项的编号（**L03**）不要改。改完告诉 Agent 同步。", ""]
     tops = [(k, plan[k]) for k in TOP_FX if isinstance(plan.get(k), dict)]
     if tops:
         out += ["## 片头片尾", ""] + [_fx_line(TOP_FX[k], o, indent="") for k, o in tops] + [""]
@@ -449,42 +502,46 @@ def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None):
                 else:
                     subs.append("录音：待录")
                 if it.get("visuals"):
-                    subs.append("画面：" + "；".join(_vis_text(v, notes) for v in it["visuals"]))
+                    subs.append("画面：" + "；".join(_vis_text(v, clips) for v in it["visuals"]))
             elif it["type"] == "live":
                 tag = "原声（环境声）" if it.get("ambient") else "原声"
-                head = f"{tag}{skip}｜{it['clip_id']} {_num(it['start'])}–{_num(it['end'])}" + (
-                    f"｜{it['reason']}" if it.get("reason") else "")
-                d = _desc(notes, it["clip_id"], (it["start"] + it["end"]) / 2)
-                if d:
-                    subs.append(f"内容：{d}")
+                mid = (it["start"] + it["end"]) / 2
+                head = (f"{tag}{skip}｜{it['clip_id']} {_clock(it['start'])}–{_clock(it['end'])}{clips.label(it['clip_id'], mid)}"
+                        + (f"｜{it['reason']}" if it.get("reason") else ""))
             else:
                 auto = bool(it.get("pool"))
                 head = f"画面（{'自动挑' if auto else '点名'}）{skip}｜{it.get('text', '')}"
                 dur = f"{_num(it['dur'])}s" if it.get("dur") is not None else AUTO_DUR
                 subs.append(f"时长：{dur}" + (f"（试排 {_num(round(tr['dur_s'], 1))}s）" if tr.get("dur_s") is not None else ""))
                 if auto:
-                    subs.append("素材：" + " ".join(it["pool"]))
+                    subs.append("素材：" + "；".join(clips.ref(c, None, 12) for c in it["pool"]))
                     if it.get("pins"):
-                        subs.append("必选：" + "；".join(f"{p['clip_id']}@{_num(p['at'])}" for p in it["pins"]))
+                        subs.append("必选：" + "；".join(clips.ref(p["clip_id"], p["at"]) for p in it["pins"]))
                     if it.get("rhythm"):
                         subs.append(f"节奏：{RHY[it['rhythm']]}")
                     if tr.get("picked"):
-                        subs.append("挑中：" + "；".join(f"{p['clip_id']}@{_num(p['at'])} +{_num(p['dur'])}s" for p in tr["picked"]))
+                        subs.append("挑中：" + "；".join(f"{clips.ref(p['clip_id'], p['at'], 12)} +{_num(p['dur'])}s" for p in tr["picked"]))
                 else:
-                    subs.append("画面：" + "；".join(_vis_text(v, notes) for v in it.get("visuals", [])))
+                    subs.append("画面：" + "；".join(_vis_text(v, clips) for v in it.get("visuals", [])))
             if it["type"] != "live" and it.get("reason"):
                 subs.append(f"理由：{it['reason']}")
             if it.get("bgm"):
                 subs.append(f"BGM：{BGM_LABEL[it['bgm']]}")
             if it.get("pip"):
-                subs.append(f"同框：{_pip_text(it['pip'])}")
+                subs.append(f"同框：{_pip_text(it['pip'], clips)}")
             out.append(f"- [{box}] **{it['id']}** {head}".rstrip())
             out += [f"  - {s}" for s in subs]
-            if thumbs:
-                vs = it.get("visuals") or ([{"clip_id": it["clip_id"], "at": it["start"]}] if it["type"] == "live" else [])
-                pics = [p for p in (thumbs(v["clip_id"], v.get("at")) for v in vs) if p]
+            if thumbs:       # 缩略图：这一项的画面、原声段、自动挑中的镜头、同框的第二段
+                vs = [(v["clip_id"], v.get("at")) for v in it.get("visuals") or []]
+                if it["type"] == "live":
+                    vs.append((it["clip_id"], (it["start"] + it["end"]) / 2))
+                vs += [(p["clip_id"], p["at"]) for p in tr.get("picked", [])]
+                if it.get("pip"):
+                    vs.append((it["pip"]["clip_id"], it["pip"].get("at", 0)))
+                pics = [(c, a, thumbs(c, a)) for c, a in vs]
+                pics = [f"![{c}{' ' + _clock(a) if a is not None else ''}]({p})" for c, a, p in pics if p]
                 if pics:
-                    out.append("  " + " ".join(f"![]({p})" for p in pics))
+                    out.append("  - 缩略图：" + " ".join(pics))
             for kind in ("transition", "effect"):
                 if isinstance(it.get(kind), dict):
                     out.append(_fx_line(FX_LABEL[kind], it[kind]))
@@ -494,7 +551,7 @@ def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None):
         out.append("")
     if trial.get("dropped"):
         out += ["## 没用上的素材", ""] + [
-            f"- {d['clip_id']}（{d.get('item', '')}）{d.get('reason', '')}" + (f"：{_desc(notes, d['clip_id'], None)}" if _desc(notes, d['clip_id'], None) else "")
+            f"- {d['clip_id']}{clips.label(d['clip_id'])}（{d.get('item', '')}）{d.get('reason', '')}"
             for d in trial["dropped"]] + [""]
     return "\n".join(out).rstrip("\n") + "\n"
 
@@ -528,15 +585,18 @@ def _parse_fx(kind, val, checked, where, bad):
     return o
 
 
-def _parse_visuals(val, bad):
+def _parse_visuals(val, bad, clips):
     out = []
-    for tok in (t.strip() for t in re.split(r"[；;]", val) if t.strip()):
+    for tok in (t.strip() for t in re.split(r"[；;]", _unlabel(val)) if t.strip()):
         m = VIS.match(tok)
         at = to_seconds(m.group(2)) if m and m.group(2) else None
         if not m or (m.group(2) and at is None):
-            bad(f"画面「{tok}」要写成 c012 或 c012@31")
+            bad(f"画面「{tok}」要写成 c012@0:31 或 IMG_5672.MOV@0:31（@ 后面的时间可以不写）")
             continue
-        v = {"clip_id": m.group(1)}
+        cid = clips.resolve(m.group(1), bad)
+        if cid is None:
+            continue
+        v = {"clip_id": cid}
         if at is not None:
             v["at"] = at
         for flag in re.findall(r"（([^）]*)）", m.group(3) or ""):
@@ -555,8 +615,10 @@ TYPE_OF = {"旁白": "line", "原声": "live", "画面": "visual"}
 ID_PREFIX = {"line": "L", "live": "V", "visual": "P"}
 
 
-def md_to_edit(md, plan):
-    """把 剪辑确认.md 的改动合进 plan。返回 (新 plan, 改动清单)。看不懂的行抛 Unparsed。"""
+def md_to_edit(md, plan, names=None):
+    """把 剪辑确认.md 的改动合进 plan。返回 (新 plan, 改动清单)。看不懂的行抛 Unparsed。
+    names：编号 → 文件名（让用户能用文件名写素材）。"""
+    clips = Clips(names)
     old = {it["id"]: it for it in plan.get("items", [])}
     ch_ids = [c["id"] for c in plan.get("chapters", [])]
     new_items, changes, bad_rows, top_fx = [], [], [], {}
@@ -637,12 +699,15 @@ def md_to_edit(md, plan):
                 it.setdefault("visuals", [])
             elif typ == "live":
                 it["ambient"] = "环境声" in flags
-                mm = re.match(r"^(c\w+)\s+([\d.:]+)\s*[–\-~—]\s*([\d.:]+)$", parts[1] if len(parts) > 1 else "")
+                mm = re.match(r"^(\S+)\s+([\d.:]+)\s*[–\-~—]\s*([\d.:]+)$", _unlabel(parts[1]).strip() if len(parts) > 1 else "")
                 a, b = (to_seconds(mm.group(2)), to_seconds(mm.group(3))) if mm else (None, None)
                 if not mm or a is None or b is None or b <= a:
-                    bad("原声写成「原声｜c007 30.6–36.8｜说明」，结束要晚于开始")
+                    bad("原声写成「原声｜c007 0:30.6–0:36.8｜说明」（素材可以写编号或文件名），结束要晚于开始")
                     continue
-                it.update(clip_id=mm.group(1), start=a, end=b)
+                cid = clips.resolve(mm.group(1), bad)
+                if cid is None:
+                    continue
+                it.update(clip_id=cid, start=a, end=b)
                 if len(parts) > 2:
                     it["reason"] = "｜".join(parts[2:])
                 else:
@@ -679,7 +744,7 @@ def md_to_edit(md, plan):
             elif label == "理由" and typ != "live":
                 cur["reason"] = val
             elif label == "同框":
-                p = _parse_pip(val, bad)
+                p = _parse_pip(_unlabel(val), bad, clips)
                 if p is not None:
                     cur["pip"] = p
             elif label == "BGM":
@@ -697,7 +762,7 @@ def md_to_edit(md, plan):
                 else:
                     cur.update(file=mm.group(1), start=a, end=b)
             elif label == "画面" and (typ == "line" or (typ == "visual" and not cur.get("pool"))):
-                cur["_visuals"] = _parse_visuals(val, bad)
+                cur["_visuals"] = _parse_visuals(val, bad, clips)
             elif label == "时长" and typ == "visual":
                 v = re.sub(r"（[^）]*）$", "", val).strip()
                 d = None if v == AUTO_DUR else to_seconds(v)
@@ -706,11 +771,14 @@ def md_to_edit(md, plan):
                 else:
                     cur["_dur"] = d
             elif label == "素材" and typ == "visual":
-                cur["_pool"] = [c for c in re.split(r"[\s，,、；;]+", val) if c]
+                toks = [c for c in re.split(r"[\s，,、；;]+", _unlabel(val)) if c]
+                pool = [clips.resolve(t, bad) for t in toks]
+                if None not in pool:
+                    cur["_pool"] = pool
             elif label == "必选" and typ == "visual":
-                pins = _parse_visuals(val, bad)
+                pins = _parse_visuals(val, bad, clips)
                 if any("at" not in p for p in pins):
-                    bad("必选要写到秒：c012@31")
+                    bad("必选要写到秒：c012@0:31")
                 else:
                     cur["_pins"] = [{"clip_id": p["clip_id"], "at": p["at"]} for p in pins]
             elif label == "节奏" and typ == "visual":
@@ -718,7 +786,7 @@ def md_to_edit(md, plan):
                     bad(f"节奏只能写 {' / '.join(RHY_BACK)}")
                 else:
                     cur["rhythm"] = RHY_BACK[val]
-            elif label in ("挑中", "试排", "内容"):
+            elif label in ("挑中", "试排", "内容", "缩略图"):   # 只读（「内容」是旧版写的）
                 pass                                      # 只读
             else:
                 bad(f"「{label}」不是这一项能写的内容")
@@ -921,7 +989,8 @@ def main(argv=None):
     ap.add_argument("--work", required=True)
     ap.add_argument("--check", action="store_true", help="只看 Markdown 里改了什么，不写文件")
     ap.add_argument("--md-dir", help="Markdown 放哪（默认素材目录最外层；给一次就会记住）")
-    ap.add_argument("--thumbs", action="store_true", help="剪辑确认里每个画面带一张本地缩略图")
+    ap.add_argument("--no-thumbs", action="store_true", help="剪辑确认里不带缩略图（默认有 W/thumbs 就带）")
+    ap.add_argument("--thumbs", action="store_true", help=argparse.SUPPRESS)        # 旧写法：现在默认就带
     args = ap.parse_args(argv)
     W = os.path.abspath(args.work)
     sp = os.path.join(W, "sync_state.json")
@@ -942,11 +1011,16 @@ def main(argv=None):
     if os.path.exists(edit_json):
         notes = load_json(os.path.join(W, "scene_notes.json"), default={}, kind=dict)
         trial = load_json(os.path.join(W, "narration_trial.json"), default={}, kind=dict)
+        inv = os.path.join(W, "inventory.csv")
+        names = {r["clip_id"]: r["name"] for r in read_csv(inv)} if os.path.exists(inv) else {}
 
         def to_md(plan):
-            th = (lambda cid, at: _thumb(W, md_dir, cid, at)) if args.thumbs else None
-            return edit_to_md(plan, notes, trial, title, th)
-        c, lines = sync_one("edit", os.path.join(md_dir, EDIT_MD), edit_json, state, to_md, md_to_edit, args.check)
+            th = None if args.no_thumbs else (lambda cid, at: _thumb(W, md_dir, cid, at))
+            return edit_to_md(plan, notes, trial, title, th, names)
+
+        def from_md(md, plan):
+            return md_to_edit(md, plan, names)
+        c, lines = sync_one("edit", os.path.join(md_dir, EDIT_MD), edit_json, state, to_md, from_md, args.check)
         code |= c
         print("\n".join(lines))
     if not args.check and code == 0:
