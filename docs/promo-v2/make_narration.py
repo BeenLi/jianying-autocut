@@ -1,0 +1,53 @@
+import re
+S=[("0 冷开场","快切开场的后半段，带它自己的原创音乐；标题落下后开始念",[
+"这条八分多钟的越野跑 vlog，粗剪是 Agent 做的。",
+"我带你走一遍，从拍摄前到发布。"]),
+("1 拍摄前 · 想拍什么",None,[
+"出发前，我跟 Agent 聊了这期想讲的故事：走完杭州户外圈的毕业线。",
+"它写了一份拍摄脚本。拍的时候，想勾就勾。"]),
+("2 拍摄 · 重点",None,[
+"然后是最重要的一步：拍。",
+"从早上走到天黑，一百零一段素材。拍得越多，能讲的故事就越多；大巴半路坏了，我也拍了下来。"]),
+("3 第 0 步 · 定调",None,[
+"回来以后，我先过一遍素材，告诉 Agent：哪些瞬间好玩，想怎么剪，故事的核心是什么；",
+"要不要解说、快切开场和 BGM，也在这时候定。"]),
+("4 Agent 看懂素材",None,[
+"接下来交给 Agent。它看联系表，写下每段画面在拍什么；人说的话，用 Whisper 在本机转写。",
+"原片不离开我的 Mac。"]),
+("5 写故事 · 选 BGM",None,[
+"然后它写故事：钩子、铺垫、转折、高潮、收尾，一共九章。",
+"BGM 从我的本地曲库里挑，在本机分析拍点，空镜卡在拍子上。"]),
+("6 录旁白",None,[
+"它写好旁白稿，我照着念，就像现在这样。"]),
+("7 试排 · 生成剪映草稿",None,[
+"试排出一份剪辑大纲，每一项用了哪段素材、多长，都写在 Markdown 里；",
+"再生成剪映草稿，画面、字幕、旁白、BGM 都排好了。"]),
+("8 打磨",None,[
+"第一版很少就是最终版。大纲在 Markdown 里看，好不好看，要在剪映里看，比如这段快切开场。",
+"__PAUSE__放快切开场原片约 4 秒，带它自己的原创音乐",
+"哪里不对就说，它重新排、重新生成，来回几轮，直到满意。"]),
+("9 封面 · 话题标签",None,[
+"最后，它截帧拼一张小红书封面，再给十个话题标签。"]),
+("10 发布",None,[
+"导出，发到小红书和 B 站。",
+"jianying-autocut，Claude Code、Codex、Antigravity 都能用；剪辑和渲染，都在你自己的 Mac 上。"]),
+]
+def est(t):
+    words=re.findall(r"[A-Za-z][A-Za-z\-\.]*",t); rest=re.sub(r"[A-Za-z][A-Za-z\-\.]*","",t)
+    han=len(re.findall(r"[一-鿿]",rest)); punct=len(re.findall(r"[，。：；、]",rest))
+    return han/4.05+len(words)*0.45+punct*0.25
+out=["# jianying-autocut 宣传片 2.0 — 旁白稿","","__SUM__","","> 照着念的稿子。一段录一个文件，文件名用段号开头（如 `03 定调.m4a`）；念错了停一下重说整句，剪的时候取最后一遍。语速按平时说话就行，画面跟着你的录音走，时长由录音决定。英文照常读：Agent、BGM、Whisper、Markdown、jianying-autocut（读作 jianying auto cut）。",""]
+n=0; tot=0
+for title,note,lines in S:
+    out.append(f"## {title}"); out.append("")
+    if note: out.append(f"*（{note}）*"); out.append("")
+    for l in lines:
+        if l.startswith("__PAUSE__"):
+            out.append(f"*（这里停一下：{l[9:]}）*"); out.append(""); tot+=4; continue
+        n+=1; s=est(l); tot+=s+0.6
+        out.append(f"**L{n:02d}** {l}  "); out.append(f"<small>约 {round(s)} 秒</small>"); out.append("")
+    tot+=1.5
+tot+=6  # 冷开场快切 + 片尾
+out[2]=f"- 共 {n} 句，旁白约 {round(sum(est(l) for _,_,ls in S for l in ls if not l.startswith('__'))) } 秒；加上停顿和画面，成片约 {int(tot//60)} 分 {int(tot%60):02d} 秒"
+open("__import__("os").path.join(__import__("os").path.dirname(__file__),"旁白稿.md")","w").write("\n".join(out)+"\n")
+print("\n".join(out[:4]))
