@@ -38,6 +38,7 @@ from collections import Counter
 import pyJianYingDraft as jy
 from pyJianYingDraft import Timerange, TrackSpec, TrackType
 
+import draft_cover
 import fx
 import fx_draft
 import loudness
@@ -553,6 +554,13 @@ def main():
         s["clip_id"] = inv[s["source"]]["clip_id"]
     if route and route.get("shots_sig") != fx.shots_sig(shots):
         sys.exit("轨迹叠层是按另一版镜头排的（shots.csv 之后又变过）：重跑 route.py 再生成草稿")
+    # HDR 素材（iPhone 10-bit HLG 等）会让剪映卡在加载：用 sdr.py 转好的 SDR 副本代替；没有副本就不生成
+    sdr = load_json(os.path.join(args.work, "sdr.json"), default={}, kind=dict).get("clips", {})
+    sdr_path = {inv[s["source"]]["path"]: sdr[s["clip_id"]]["sdr"] for s in shots
+                if s["clip_id"] in sdr and os.path.exists(sdr[s["clip_id"]].get("sdr", ""))}
+    need = sorted({s["clip_id"] for s in shots if inv[s["source"]].get("hdr") and s["source"] not in sdr_path})
+    if need:
+        sys.exit(f"成片用到了 HDR 素材 {'、'.join(need)}，剪映打开会一直卡住：先跑 sdr.py --work {args.work} 转成 SDR 副本")
     subs, sub_warns = [], []
     narr = fxd = None
     if args.narration:
@@ -628,7 +636,7 @@ def main():
     for s in shots:
         src = s["source"]
         if src not in mats:  # 同一素材多次取用只建一个素材对象
-            mats[src] = injected_material(inv[src])
+            mats[src] = injected_material(dict(inv[src], path=sdr_path[src]) if src in sdr_path else inv[src])
             script.add_material(mats[src])
         dur = int(s["dur_us"])
         cs = jy.ClipSettings(rotation=180) if rotate.get(inv[src]["clip_id"]) == 180 else None
@@ -780,6 +788,12 @@ def main():
                 bgm_count += 1
 
     script.save()  # 不传 inline_materials：素材只记路径
+    try:           # 首页卡片的封面：有封面图用封面图，没有就取成片第一个不黑的画面（开头渐显时剪映自己取的第一帧是黑的）
+        cover_note = draft_cover.set_cover(draft_dir, args.work)
+    except Exception as e:      # 封面只是锦上添花，出什么错都不影响草稿
+        cover_note = f"草稿封面没写（{e}）"
+    with open(os.path.join(args.work, "last_draft.json"), "w", encoding="utf-8") as f:   # cover.py 出封面后据此更新草稿封面
+        json.dump({"name": args.name, "dir": draft_dir}, f, ensure_ascii=False)
 
     if narr is None and (bgms or bgm_plan) and subs:   # 口播片也查一遍：人声要比同时段 BGM 高 ≥ 12 LU
         try:
@@ -812,6 +826,9 @@ def main():
         sys.exit(1)
     print("  ✓ 零缝隙零重叠 ✓ 时长精确 ✓ 无悬空引用 ✓ 素材零复制 ✓ 版本号对齐" + (" ✓ BGM 铺满不越界" if bgm_count else "")
           + (" ✓ 效果逐个对上" if fxd else ""))
+    print(f"  {cover_note}")
+    if sdr_path:
+        print(f"  HDR 素材 {len(sdr_path)} 段已换成 SDR 副本（{os.path.join(args.work, 'derived', 'sdr')}）")
     if fxd:
         print("  效果：" + fx_draft.summary(fxd))
     if route:

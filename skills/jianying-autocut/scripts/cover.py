@@ -318,6 +318,20 @@ def main(argv=None):
     os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     img.save(out)
     print(f"封面已生成：{out}（{img.width}×{img.height}，{ratio}）")
+    print(update_draft_cover(args.work, out))
+
+
+def update_draft_cover(work, image):
+    """封面图出来了：把同一工作目录最近生成的那个剪映草稿的首页封面也换成它。返回一句说明。"""
+    import draft_cover
+    from common import jianying_running
+    last = load_json(os.path.join(work, "last_draft.json"), default={}, kind=dict)
+    if not last.get("dir") or not os.path.isdir(last["dir"]):
+        return "（还没生成过草稿，或草稿已经删了：草稿封面等 build.py 生成时自动用这张图）"
+    if jianying_running():
+        return (f"剪映正在运行，草稿「{last['name']}」的封面没动：退出剪映后跑 "
+                f"draft_cover.py --work {work} --name {last['name']}")
+    return draft_cover.set_cover(last["dir"], work, image)
 
 
 if __name__ == "__main__":

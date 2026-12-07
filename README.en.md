@@ -202,6 +202,7 @@ Run the tests: `./run_tests.sh`
 - **Once JianYing opens a draft it encrypts it, and this project cannot read it back.** The scripts can't see or build on edits you make in JianYing; rebuilding overwrites the draft folder of the same name, so save a copy in JianYing first if you want to keep manual edits. To keep working from an edited version, export the video from JianYing and feed it back in as footage.
 - **JianYing must be fully quit (⌘Q) while the draft is written**, or it overwrites the draft when it exits.
 - macOS + JianYing Pro only; CapCut is untested.
+- HDR footage from an iPhone (10-bit HLG) makes JianYing hang when it opens the draft: convert it to ordinary (SDR) copies with `sdr.py` before building. The conversion is slow (about 4× the clip length for 4K) and the colors differ slightly from the HDR original.
 - Claude reads contact sheets (one frame every 8 seconds by default), so it misses action between frames; `frames.py --every 4` samples more densely.
 - Claude cannot hear: speech comes from Whisper, and it cannot judge ambient sound or the mood of music; loudness is an ffmpeg measurement, not a judgement of how it sounds.
 - Speech is only safe from cuts when it is written as a live segment; automatically picked visual segments don't look at whether anyone is talking.
@@ -222,7 +223,7 @@ Run the tests: `./run_tests.sh`
 ```text
 skills/jianying-autocut/                The skill itself (what npx skills / the plugin installs)
   SKILL.md                              Instructions for the agent (skill entry point)
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · route · cover · common
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
   references/                           How to think about the story (story_plan.md), shooting-script page (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), route tracker overlay (route.md), field-tested pitfalls (pitfalls.md)
   assets/                               Shooting-script page template (shoot_plan_page.html)
   vendor/video-script-refs/             Vendored directing-method docs from video-script (MIT, see Acknowledgements)

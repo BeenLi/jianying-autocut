@@ -47,6 +47,16 @@ def tts_message():
     return f"AI 配音（voice: tts）还不支持：这个选项只是先留着。现在能选 {ready}"
 
 
+# HDR 素材（iPhone 默认拍的是 10-bit HLG）：剪映打开含这种素材的草稿会一直卡住（2026-12-07 实测 11.9），要先转成 SDR 副本
+HDR_TRANSFERS = {"arib-std-b67": "hlg", "smpte2084": "pq"}
+
+
+def hdr_kind(transfer):
+    """ffprobe 的 color_transfer（或 mediainfo 的 transfer_characteristics）→ "hlg" / "pq" / ""。"""
+    t = str(transfer or "").strip().lower()
+    return HDR_TRANSFERS.get(t) or ("hlg" if t == "hlg" else "pq" if t in ("pq", "smpte st 2084") else "")
+
+
 def have(cmd):
     return shutil.which(cmd) is not None
 
