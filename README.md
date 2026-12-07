@@ -5,7 +5,7 @@
 <p align="center">
   <b>把一个装满旅行 / vlog 素材的文件夹，变成剪映专业版能直接打开、按故事排好的粗剪草稿。</b><br>
   先让 AI 看懂素材，再按故事挑镜头、生成带字幕、旁白和 BGM 的剪映草稿。你只需要在剪映里精修和导出。<br>
-  故事可以交给 Claude 写，也可以出发前先写拍摄脚本、拍完按脚本剪，或者先录旁白、让画面跟着旁白走。
+  故事可以交给 Claude 写，也可以出发前先写拍摄脚本、拍完按脚本剪；声音可以只用原声、自己录旁白，或者不配人声只放 BGM。
 </p>
 
 <p align="center">
@@ -29,60 +29,73 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ---
 
-## 三种用法
+## 一条流程，两个选择
 
-| 你的情况 | 怎么用 | 故事从哪来 | 节奏由谁定 |
-|:--|:--|:--|:--|
-| 拍完了，没想好讲什么 | 把素材目录交给 Claude | Claude 看完素材写故事 | 长短镜头节奏（可选卡点） |
-| 还没出发 / 拍完了，有自己的故事 | 先写**拍摄脚本**，或口述故事；拍完按脚本剪 | 你的脚本，Claude 把素材对到每个镜头 | 长短镜头节奏（可选卡点） |
-| 想做解说 / 旁白 vlog | 先录**旁白**（可以先在脚本里写旁白稿） | 你的旁白，Claude 按每句话配画面 | 旁白 |
+所有片子走同一条流程：故事在页面上确认，画面的排法都一样。开工前只需要定两件事：
 
-三种用法共用第 1–3 步（盘点、抽帧打分、看懂素材），也共用最后一步生成草稿；区别在中间怎么定故事和镜头。
+| 选择 | 可选项 | 说明 |
+|:--|:--|:--|
+| **声音** | 只用原声（默认） | 人声全部来自素材：出镜口播、现场对话 |
+| | 自己录旁白 | 先录旁白（可以先在脚本里写旁白稿），画面跟着每句话走 |
+| | 不配人声 | 只有画面、环境声和 BGM |
+| | AI 配音 | 🚧 只留了选项，还没实现，选了会提示未支持 |
+| **开场** | 快切开场 | 一段越切越快、自带音乐和标题的开场，接在最前面；BGM 从它结束后才开始 |
+| | 不要开场 | 正片第一个镜头直接开始 |
+| | 更多开场风格 | 🚧 待支持（占位） |
+
+故事从哪来也有三种，互不影响上面的选择：交给 Claude 看完素材写；出发前先写**拍摄脚本**、拍完按它剪；或者你口述一个故事。
+
+成片是一项一项排出来的，只有三种「项」：
+
+| 项 | 是什么 | 时长谁定 |
+|:--|:--|:--|
+| 原声段 | 画面和声音都来自素材（有人说话、值得听的现场声） | 那句话有多长 |
+| 纯画面段 | 没有人声的画面。可以点名要哪几个画面，也可以给一堆素材让它自动挑 | 你给，或由留下的镜头决定；有 BGM 时切点卡在拍上 |
+| 旁白句 | 你录的一句旁白，画面跟着它（只有选了「自己录旁白」才有） | 那句旁白有多长 |
 
 ## 工作流
 
 <p align="center">
-  <img alt="jianying-autocut 工作流：素材 → 盘点打分 → Claude 看联系表写画面描述、本地 Whisper 转写语音 → Claude 写故事 → 分镜规划与卡点 → 确认 → 生成带字幕的剪映草稿" src="docs/workflow.png" width="100%">
+  <img alt="jianying-autocut 工作流：素材 → 盘点打分 → Claude 看联系表写画面描述、本地 Whisper 转写语音 → Claude 写故事 → 编排与卡点 → 确认 → 生成带字幕的剪映草稿" src="docs/workflow.png" width="100%">
 </p>
 
 | 步骤 | 做什么 | 产出（`_autocut/` 下） |
 |:--|:--|:--|
-| **0&nbsp;提需求**<br><sub>你</sub> | 素材目录、本期主题（一个词，如「拉练」）、一句话背景、要不要 BGM | — |
+| **0&nbsp;提需求**<br><sub>你</sub> | 先自己筛一遍素材；素材目录、本期主题（一个词，如「拉练」）、一句话背景、声音选哪种、要不要快切开场、要不要 BGM | — |
 | **1&nbsp;盘点**<br><sub>`probe.py`</sub> | 时长、分辨率、拍摄时间、静音段；编号随文件稳定 | `inventory.csv` |
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
 | **3&nbsp;看懂素材**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
-| **4&nbsp;写故事**<br><sub>Claude · `match.py`</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾。有拍摄脚本时改为把素材对到镜头、你在页面上确认 | `story_plan.json` |
-| **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 可选：Claude 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM；渲染成片后登记成素材，接到正片最前面 | `opening/*_快切开场_*.mp4` |
-| **5&nbsp;分镜**<br><sub>`plan.py`</sub> | 只留关键片段并列出删除清单，按长短节奏挑镜头，避坏帧、吸附静音；先 dry-run | `shots.csv` |
-| **5.5&nbsp;卡点**<br><sub>`beatsync.py`</sub> | 可选：切点吸附拍点，章节交界落在小节线，可把高潮对到音乐高能段 | `shots.csv`、`bgm_plan.json` |
-| **6&nbsp;生成草稿**<br><sub>`build.py`</sub> | 主视频轨 + 章节标题 + 字幕 + 旁白 + BGM，写完读回自检 | 剪映草稿 |
-| **6.5&nbsp;封面**<br><sub>Claude · `cover.py`</sub> | 可选：Claude 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
-| **6.6&nbsp;话题标签**<br><sub>Claude</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
-| **7&nbsp;精修导出**<br><sub>你</sub> | 剪映里调色、转场、字幕、导出成片 | 成片 |
+| **4&nbsp;写故事**<br><sub>Claude</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排，发布到页面。有拍摄脚本时改为把素材对到镜头上 | 页面（Claude Artifact） |
+| **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 选了快切开场时：Claude 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM | `opening/*_快切开场_*.mp4` |
+| **5&nbsp;试排**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze`</sub> | 自动挑镜头、避坏帧、卡点，算出每一项多长；挑中的镜头和没用上的素材写回页面 | — |
+| **6&nbsp;确认**<br><sub>你</sub> | 在页面上逐项确认画面、时长、转场和特效；改了就重新试排 | — |
+| **7&nbsp;生成草稿**<br><sub>`narrate.py` · `build.py`</sub> | 主视频轨 + 字幕 + 旁白 + BGM + 转场特效，写完读回自检 | `shots.csv`、剪映草稿 |
+| **7.5&nbsp;封面**<br><sub>Claude · `cover.py`</sub> | 可选：Claude 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
+| **7.6&nbsp;话题标签**<br><sub>Claude</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
+| **8&nbsp;精修导出**<br><sub>你</sub> | 剪映里调色、改字幕、导出成片 | 成片 |
 
+你一共只需要确认两次：第 0 步回答问题，第 6 步在页面上确认。
 
 ### 拍摄脚本：出发前写，拍完按它剪
 
 1. **拍摄前**：告诉 Claude 去哪、几天、想讲什么，它写一份拍摄脚本：章节、镜头清单（景别、时长、拍摄小贴士）、出镜口播要点，
-   要做旁白片时每章再写旁白稿。脚本发布成一个只有你能看的 Claude Artifact 页面。
+   要自己录旁白时每章再写旁白稿。脚本发布成一个只有你能看的 Claude Artifact 页面。
 2. **拍摄时**：手机上打开页面，拍完一个勾一个，随手写备注；镜头可以现场增删改。
-3. **拍完以后**：素材照第 1–3 步处理，第 4 步不由 Claude 编故事，而是把素材对到每个镜头上。同一个页面切到「剪辑」，
-   列出每个镜头的对照（带缩略图）、漏拍的镜头和计划外的好素材；你确认、换素材、采纳或拒绝，还可以写"再补一段迷路的故事"让 Claude 去找。
-   确认完 `match.py` 生成 `story_plan.json`，后面照常。
+3. **拍完以后**：素材照第 1–3 步处理，第 4 步不由 Claude 编故事，而是把素材对到每个镜头上，写成各项的画面建议。
+   同一个页面切到「剪辑」，逐项确认、换画面、改时长；漏拍的镜头会标出来。
 
-没有拍摄脚本、只是口述了一个故事，Claude 也会把它整理成同样的页面让你确认。
+没有拍摄脚本、只是口述了一个故事，或者故事交给 Claude 写，也是在同一种页面上确认。
 
-### 旁白片：先录旁白，画面跟着走
+### 自己录旁白
 
-1. **录旁白**：一口气录一整段（口误、重录都没关系），或一章录一个文件。拍摄脚本里写了旁白稿时，页面的「录音稿」视图可以当提词器。
+1. **录旁白**：一口气录一整段（口误、重录都没关系），或一章录一个文件。脚本里写了旁白稿时，页面的「录音稿」视图可以当提词器。
 2. **转写和初稿**：`transcribe.py --narration` 逐句转写（带逐字时间），`narrate.py --draft` 生成初稿：重录的句子只留最后一遍，
    有旁白稿时和稿子逐句对齐，口误、闲聊默认跳过。
-3. **配画面**：Claude 按每句话的内容挑素材，需要现场声的地方（出镜口播、欢呼、浪声）插一段原声，旁白在这里停下。
-   有页面时在「剪辑」视图逐句确认、换画面、改时间、标跳过。
+3. **配画面**：Claude 按每句话的内容挑素材，需要现场声的地方插一段原声，没人说话的地方可以放一段纯画面，旁白在这里停下。
 4. **排时间线**：`narrate.py` 按旁白定每个镜头的长短，画面比开口早 0.3 秒切（J-cut）；句间停顿按比例压缩，从停顿中间剪，保留真实底噪；
-   同一素材的镜头不相邻。先 `--dry-run` 看一遍。
-5. **混音**：`build.py --narration` 加一条旁白轨。人声按录音来源统一到 -16 LUFS，旁白下的原声垫底，BGM 全片稳定在压低档，
-   只在长空隙或你标了 `up` 的地方升起、标了 `drop` 的地方留白；逐句检查人声比 BGM 高至少 12 LU。
+   同一素材的镜头不相邻。
+5. **混音**：人声按录音来源统一到 -16 LUFS，旁白下的原声垫底，BGM 全片稳定在压低档，
+   只在没有人声的长空隙升起；逐句检查人声比 BGM 高至少 12 LU。
 
 详细规则见 [`references/narration.md`](skills/jianying-autocut/references/narration.md)。
 
@@ -94,8 +107,8 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 |---|---|---|
 | 故事脚本初稿 | ✅ | 告诉它本期主题、故事背景和你想讲成什么样，它写出一份完整的脚本初稿（章节、镜头、口播和旁白），发布成页面，你接着改 |
 | 故事结构建议 | ✅（你来定稿） | 开头的钩子、中间的对照和转折、结尾的升华，由 Agent 从素材里推理并提议，常有你没想到的角度；最后怎么讲，还是要你和它沟通后定 |
-| BGM 自动匹配 | ✅ | 按画面和故事情节，从本地 BGM 曲库里挑合适的歌：看节奏、歌词和歌曲背后的故事；可卡点，说话时自动压低 |
-| 片头制作 | ✅ 快切开场 | 当前支持一种：越切越快的快切开场，自带原创 BGM 和标题，可用一句原声起头 |
+| BGM 自动匹配 | ✅ | 按画面和故事情节，从本地 BGM 曲库里挑合适的歌：看节奏、歌词和歌曲背后的故事；没人声的段落切点卡在拍上，说话时自动压低 |
+| 片头制作 | ✅ 快切开场 | 开场风格是一个可选项，当前支持一种：越切越快的快切开场，自带原创 BGM 和标题，可用一句原声起头；也可以选不要开场。正片 BGM 自动从开场之后开始 |
 | ↳ 更多片头风格 | 🚧 待支持 | （占位，后续补充） |
 | 小红书封面 | ✅ | 主图 + 标题 + 小图，从成片用的素材里截帧，也可以用照片 |
 
@@ -105,12 +118,12 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 |---|---|---|
 | 开工前自己筛一遍素材 | 你来做 | 交给 Agent 之前，先自己过一遍素材目录，把确定不用的挪走；留下的都可能用到，再开始 |
 | 理解素材 | ✅ | Claude 看抽帧写场景描述，本地 Whisper 转写语音；糊片、过曝、歪倒的画面自动避开 |
-| 精简素材 | ✅ | 默认只留关键片段，时长由留下的片段决定；也可指定时长 |
-| 自录旁白 | ✅ | 按句配画面、间隙插原声；重录和口误自动跳过；旁白自带字幕 |
+| 精简素材 | ✅ | 给一堆素材让它自动挑：每段只留最好的几个镜头，画质差的整段不要，时长由留下的镜头决定；也可以指定这一段多长 |
+| 声音四选一 | ✅ | 只用原声、自己录旁白（按句配画面，重录和口误自动跳过）、不配人声只放 BGM；人声和 BGM 按实测响度自动平衡 |
 | 人声字幕 | ✅ | Claude 挑出有意义的原声配底部字幕 |
-| 转场、特效、滤镜 | ✅（旁白片） | Claude 只在故事节点建议，你在页面上逐个确认 |
+| 转场、特效、滤镜 | ✅ | Claude 只在故事节点建议，你在页面上逐个确认 |
 | 小红书话题标签 | ✅ | 按本期主题配 10 个 |
-| AI 配音（TTS） | ❌ | 未做 |
+| AI 配音（TTS） | 🚧 留了选项 | 还没实现，选了会明确提示未支持 |
 | 调色、变速、导出成片 | ❌ | 交给剪映 |
 
 ## 输入与输出
@@ -118,16 +131,16 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 **输入**
 
 - 素材目录：`.mp4` `.mov` `.m4v` `.mkv` `.avi` `.mts` `.m2ts` `.mxf`（子目录会递归扫描）
-- 一句话背景（帮助理解素材，也减少转写的同音字错误）；想要固定时长时再给目标时长（如 `5:00`）
+- 本期主题和一句话背景（帮助理解素材，也减少转写的同音字错误）；声音选哪种、要不要快切开场
 - BGM（可选）：本地 `.mp3` / `.flac` / `.m4a`（网易云 `.ncm` 是加密格式，不能用）
-- 旁白录音（旁白片）：`.m4a` `.mp3` `.wav` `.aac` `.flac`，一个文件或一个目录（按文件名排序）
+- 旁白录音（选了自己录旁白时）：`.m4a` `.mp3` `.wav` `.aac` `.flac`，一个文件或一个目录（按文件名排序）
 - 拍摄脚本（可选）：出发前让 Claude 写，链接留着，剪辑时交给它
 
 **输出**：剪映专业版草稿，位于剪映「全局设置 → 草稿位置」（默认 `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<草稿名>/`）
 
 | 文件 | 内容 |
 |---|---|
-| `draft_info.json` | 草稿正文（明文 JSON，版本号与本机剪映一致，11.6 为 `164.0.0`）：主视频轨、章节标题文字轨、字幕轨（可选）、旁白音频轨（旁白片）、BGM 音频轨 |
+| `draft_info.json` | 草稿正文（明文 JSON，版本号与本机剪映一致，11.6 为 `164.0.0`）：主视频轨、字幕轨（可选）、旁白音频轨（自己录旁白时）、BGM 音频轨、特效轨（可选） |
 | `draft_meta_info.json` | 草稿元数据 |
 
 素材**不复制**进草稿，只记录绝对路径：生成后不要移动或改名素材。剪映首次打开时会自行加密这些文件。
@@ -141,7 +154,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | macOS | 草稿加解密库只支持 Windows，本项目写明文草稿，由 macOS 版剪映首次打开时加密 |
 | 剪映专业版 11.6（VideoFusion-macOS） | 版本号每次从本机读取，剪映升级后无需改代码，但建议升级后重跑一次自检 |
 | Python ≥ 3.10 + [uv](https://docs.astral.sh/uv/) | 每个脚本头部写了依赖（PEP 723），`uv run --script` 首次运行自动安装：numpy、pillow、pymediainfo、pyJianYingDraft（锁定提交 `69cee12`） |
-| ffmpeg / ffprobe | 推荐 `brew install ffmpeg`（需要 `h264_videotoolbox`、`silencedetect`；旁白片的响度测量用 `ebur128`） |
+| ffmpeg / ffprobe | 推荐 `brew install ffmpeg`（需要 `h264_videotoolbox`、`silencedetect`；响度测量用 `ebur128`） |
 | 磁盘空间约 500MB | 本地 Whisper small 模型，首次转写时自动下载 |
 | Claude Code（或其他能读 Agent Skills 的编程 Agent） | 负责编排各步、写故事脚本 |
 | claude.ai 账号（可选） | 拍摄脚本页面是 Claude Artifact，手机上登录 claude.ai 打开；不用页面也能直接改 JSON |
@@ -173,7 +186,7 @@ skills CLI 只复制 `skills/jianying-autocut/` 这一个文件夹（技能说�
 然后在 Claude Code 里说：
 
 ```text
-把 ~/Videos/my-trip 这个文件夹剪成旅行 vlog，只留关键片段，背景是两天徒步，配 ~/Music/xxx.mp3。
+把 ~/Videos/my-trip 这个文件夹剪成旅行 vlog，只用原声，要快切开场，背景是两天徒步，配 ~/Music/xxx.mp3。
 下周去枸杞岛玩两天，帮我写一份拍摄脚本。
 我拍完回来了，素材在 ~/Videos/gouqi，按拍摄脚本剪。
 旁白录好了在 ~/Voice/gouqi/，素材在 ~/Videos/gouqi，按旁白剪一版，配 ~/Music/xxx.mp3。
@@ -188,30 +201,27 @@ uv run --script $S/transcribe.py --work $W --context "两天徒步"
 # Claude 看 $W/contact/ 联系表，写 $W/scene_notes.json，判断方向
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
-# Claude 写 $W/story_plan.json（格式见 skills/jianying-autocut/references/story_plan.md）
-uv run --script $S/story.py --work $W --check
-uv run --script $S/plan.py --work $W --dry-run     # 要固定时长就加 --target 5:00
-uv run --script $S/plan.py --work $W
-# ⌘Q 完全退出剪映
-uv run --script $S/build.py --work $W --name 我的旅行粗剪 --titles --bgm ~/Music/xxx.mp3
-# 可选：快切开场（Claude 写 $W/opening_plan.json，见 references/opening.md）；写完故事后、分镜前做
+# Claude 写 $W/narration_plan.json（格式见 skills/jianying-autocut/references/narration.md），或发布成页面让你确认
+# 可选：快切开场（Claude 写 $W/opening_plan.json，见 references/opening.md）
 uv run --script $S/opening.py --work $W --check                # 查越界、打印时间线
 uv run --script $S/opening.py --work $W                        # 1080p 预览
-uv run --script $S/opening.py --work $W --res 2160 --register   # 4K 成片，登记成素材后 pin 进钩子章
+uv run --script $S/opening.py --work $W --res 2160 --register   # 4K 成片并登记；编排里写 "opening": {"style": "fastcut"}
+# 可选：要卡点的歌先分析拍点；编排里写 "bgm": [{"path": "…", "beatsync": true}]
+uv run --script $S/beatsync.py --work $W --song ~/Music/xxx.mp3 --analyze
+uv run --script $S/narrate.py --work $W --dry-run     # 试排：每一项多长、挑了哪些镜头、哪些素材没用上
+uv run --script $S/narrate.py --work $W
+# ⌘Q 完全退出剪映
+uv run --script $S/build.py --work $W --name 我的旅行粗剪 --narration $W/narration_track.json --subs $W/subtitles.json
 # 可选：小红书封面（图写成 素材@秒数 或图片路径）
 uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
 
-旁白片在第 3 步之后换成：
+自己录旁白时，在写编排之前多两步：
 
 ```bash
 uv run --script $S/transcribe.py --work $W --narration ~/Voice/my-trip/ --context "两天徒步"
 uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --script $W/narration_script.json
-# Claude 给 $W/narration_plan.json 的每句配画面（格式见 skills/jianying-autocut/references/narration.md）
-uv run --script $S/narrate.py --work $W --dry-run        # 节奏太赶就加 --pause-ratio 0.8
-uv run --script $S/narrate.py --work $W
-# ⌘Q 完全退出剪映
-uv run --script $S/build.py --work $W --name 我的旁白片 --titles --narration $W/narration_track.json --bgm ~/Music/xxx.mp3
+# Claude 给初稿里的每句配画面；节奏太赶就在试排时加 --pause-ratio 0.8
 ```
 
 跑测试：`./run_tests.sh`
@@ -222,17 +232,17 @@ uv run --script $S/build.py --work $W --name 我的旁白片 --titles --narratio
 - **写草稿时剪映必须完全退出**（⌘Q），否则剪映退出时会覆盖草稿。
 - 只支持 macOS + 剪映专业版；CapCut 未测试。
 - Claude 看的是联系表（默认每 8 秒一帧），两帧之间的动作看不到；可以用 `frames.py --every 4` 抽得更密。
-- Claude 听不到声音：语音靠 Whisper 转写，环境声和音乐的情绪都听不出来；旁白片的响度是 ffmpeg 测的数值，不是"听感"。
-- 切点只吸附到静音处，对着镜头说话的片段偶尔会切在半句。
+- Claude 听不到声音：语音靠 Whisper 转写，环境声和音乐的情绪都听不出来；响度是 ffmpeg 测的数值，不是"听感"。
+- 有人说话的地方要写成原声段才不会被切断；自动挑的纯画面段不看有没有人说话。
 - 画面方向按 8 秒一帧抽样判断，抽样之间的画面可能漏判。
 - 多台设备混拍时，若设备时钟没对齐，按拍摄时间的排序会乱；请先自行校正拍摄时间。
 - 章节素材很碎时（全是短镜头），节奏调整也避免不了三连短镜头。
-- 旁白片里，人声需要放大（> 100%）时，剪映 11.6 是否按草稿里的音量播放还没实测；报告会标出这些地方，打开草稿听一下。
+- 人声需要放大（> 100%）时，剪映 11.6 是否按草稿里的音量播放还没实测；报告会标出这些地方，打开草稿听一下。
 - 旁白的句子边界来自 Whisper，误差约 0.2–0.5 秒；脚本只往外扩、不往里缩，偶尔仍需在页面上改一下秒数。
-- 旁白片不卡点：时长由旁白决定，`beatsync.py` 会拒绝运行。
+- 卡点只动没有人声的纯画面段：旁白句和原声段的长短由那句话决定。想让某一章正好对到副歌，要自己调它前面纯画面段的时长，脚本只告诉你差几秒。
+- AI 配音还没实现；页面上不能单个去掉自动挑的镜头（加一个必选瞬间，或在对话里说）。
 - 拍摄脚本页面要联网、登录 claude.ai；页面上的镜头顺序只影响脚本，成片里同一章的镜头仍按拍摄时间排。
-- 快切开场自带音乐；镜头片卡点时第一首 BGM 总从第 1 章铺起，要在剪映里把 BGM 起点挪到开场之后（旁白片用 `"bgm": "drop"` 让开）。
-- 草稿只含视频 / 文字（章节标题、字幕）/ 旁白 / BGM 几类轨道，旁白片另有特效轨和片段上的转场、滤镜、动画；调色在剪映里完成。
+- 草稿只含视频 / 字幕 / 旁白 / BGM / 特效几类轨道，以及片段上的转场、滤镜、动画；不加章节标题文字，调色在剪映里完成。
 
 ## 目录结构
 
@@ -240,7 +250,7 @@ uv run --script $S/build.py --work $W --name 我的旁白片 --titles --narratio
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
   scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · cover · common
-  references/                           写故事指引（story_plan.md）、拍摄脚本页面（shoot_plan.md）、旁白片（narration.md）、快切开场（opening.md）、实测踩坑（pitfalls.md）
+  references/                           写故事的思路（story_plan.md）、拍摄脚本页面（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、实测踩坑（pitfalls.md）
   assets/                               拍摄脚本页面模板（shoot_plan_page.html）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）
 .claude-plugin/marketplace.json         Claude Code 插件清单
