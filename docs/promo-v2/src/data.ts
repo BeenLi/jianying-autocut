@@ -19,7 +19,7 @@ export const SCENES = [
   { id: "Cold", stage: "冷开场", sec: 6, lines: [`这条 ${EPISODE.finalDuration}的越野跑 vlog，是怎么剪出来的？`] },
   { id: "ShootPlan", stage: "拍摄前 · 想拍什么", sec: 7, lines: ["出发前，让 Agent 写一份拍摄脚本", "勾不勾都行：剪的时候 Agent 只看素材"] },
   { id: "Shoot", stage: "拍摄 · 重点", sec: 12, lines: ["拍摄是最重要的一步", "拍得越多，能讲的故事越多"] },
-  { id: "Tone", stage: "第 0 步 · 定调", sec: 12, lines: ["好玩的瞬间 · 剪辑思路 · 故事核心", "补不补解说 · 开场 · BGM"] },
+  { id: "Tone", stage: "第 0 步 · 定调", sec: 12, lines: ["好玩的瞬间 · 剪辑思路 · 故事核心", "补不补旁白 · 开场 · BGM"] },
   { id: "Understand", stage: "Agent 看懂素材", sec: 10, lines: ["Agent 看联系表写画面描述", "语音在本机转写", "原片和音频不离开你的 Mac，Agent 只看联系表缩略图"] },
   { id: "Story", stage: "写故事 · 选 BGM", sec: 10, lines: ["钩子、铺垫、转折、高潮、收尾", "从本地曲库挑歌，在本机分析拍点和段落"] },
   { id: "Voice", stage: "录旁白", sec: 6, lines: ["拍完再写旁白稿，照着录"] },
