@@ -100,7 +100,7 @@
 3. 把预览路径给用户，改好后 `opening.py --work W --res 2160 --register` 出 4K（与正片画布一致），并登记成素材：
    - `inventory.csv` 加一行（下一个空闲编号），`orientation.json` 标成图形素材和开场（`opening: true`，只认最新登记的这一段），`scene_notes.json` 加一条描述。
    - 重跑同一个文件只更新时长，编号不变。
-4. 编排（`narration_plan.json`，或页面的 `plan/meta`）顶层写 `"opening": {"style": "fastcut"}`。`narrate.py` 会：
+4. 编排（`narration_plan.json`）顶层写 `"opening": {"style": "fastcut"}`。`narrate.py` 会：
    - 把这段素材整段放在成片最前面，前面不留片头空白，音量 1.0（渲染时已经做过响度处理）；
    - **BGM 从开场结束的那一刻才开始铺**，卡点的拍点也从这里起算；`build.py` 自检会查没有 BGM 片段压在开场上；
    - 不给它加字幕、片头动画，它也不参与自动挑镜头。

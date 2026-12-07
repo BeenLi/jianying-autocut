@@ -300,7 +300,7 @@ def mark_retakes(lines):
             if nxt is not None:
                 l.update(start=nxt["start"], text=rest)
             else:
-                l["note"] = f"开头有口头「{w}」，没有逐字时间去掉它：在页面上把 start 往后改一点"
+                l["note"] = f"开头有口头「{w}」，没有逐字时间去掉它：在 剪辑确认.md 里把 start 往后改一点"
             continue
         # 「重来」类口头标记：只认短句或出现在句尾，免得「不对劲」这种正常句子被误删
         if w and (len(t) <= RESTART_MAX_CHARS or t.endswith(w)):
@@ -395,7 +395,7 @@ def _split_by_script(lines, script):
 
 
 def _apply_script(lines, script):
-    """对上稿子的句子：id、文字、章节都用稿子的（页面导出时就能一一对应）；稿外的句子沿用前一句的章节，
+    """对上稿子的句子：id、文字、章节都用稿子的（和编排里的旁白稿一一对应）；稿外的句子沿用前一句的章节，
     另编 X 开头的 id。返回 (lines, chapters)。"""
     meta = {x["id"]: x for x in script}
     first_ch = next((x["chapter"] for x in script if x.get("chapter")), None)
@@ -406,7 +406,7 @@ def _apply_script(lines, script):
         prev = out[-1] if out else None
         if (sid is not None and not l.get("skip") and prev is not None and prev["id"] == sid
                 and prev.get("file") == l.get("file")):
-            prev["end"] = l["end"]            # Whisper 把一句拆成了两段：并回一句（和页面一一对应）
+            prev["end"] = l["end"]            # Whisper 把一句拆成了两段：并回一句（和稿子一一对应）
             continue
         if sid is not None:
             x = meta[sid]

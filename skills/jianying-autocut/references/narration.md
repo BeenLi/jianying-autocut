@@ -27,21 +27,23 @@
 |---|---|---|
 | 0–3 | 素材照常盘点、抽帧、转写、写 `scene_notes.json` | `inventory.csv`、`frames.csv`、`speech.json`、`scene_notes.json` |
 | N1（只有 `record`） | `transcribe.py --work W --narration <旁白文件或目录> --context "<背景>"` | `narration_speech.json`（逐句、逐字时间、静音段；**不过滤重复句**，重复的是重录） |
-| N2（只有 `record`） | `narrate.py --work W --draft [--script W/narration_script.json]` | `narration_plan.json` 初稿：每句一个 `line`，重录 / 口误默认 `skip` |
-| N3 | **你来编排**：有人说话的地方写原声段，没人声的地方写纯画面段，旁白句配 `visuals`；按故事需要标 `bgm` | `narration_plan.json`（或页面上的 `lines` / `nmatch`） |
-| N3.5 | 编排完**提效果建议**：转场、画面特效、滤镜、片头 / 片尾（见「转场与特效」），每条写 `reason` | `nmatch` / `plan/meta` 里的效果对象（待确认） |
-| N4 | 试排：`narrate.py --work W --dry-run`，把结果写回页面，用户在页面上确认（见「和页面打通」） | — |
-| N5 | 导出已确认的编排 → `narrate.py --work W` | `shots.csv`、`narration_track.json` |
+| N2（只有 `record`） | `narrate.py --work W --draft`：旁白稿已经写在编排里（旁白句只有 `text`）时，把录音对上去；没有编排时生成初稿 | 旁白句填上 `file / start / end`；重录、稿外的话标成 `skip` |
+| N3 | **你来编排**：有人说话的地方写原声段，没人声的地方写纯画面段，旁白句配 `visuals`；按故事需要标 `bgm`；每一项写 `"confirmed": false` | `narration_plan.json` |
+| N3.5 | 编排完**提效果建议**：转场、画面特效、滤镜、片头 / 片尾（见「转场与特效」），每条写 `reason` 和 `"confirmed": false` | 编排里的效果对象（待确认） |
+| N4 | 试排：`narrate.py --work W --dry-run` → `sync.py --work W` 生成「剪辑确认.md」，用户在里面确认，再 `sync.py` 读回（见「确认」） | `narration_trial.json`、`剪辑确认.md` |
+| N5 | 全部确认后 `narrate.py --work W`（还有没确认的项会停下） | `shots.csv`、`narration_track.json` |
 | N6 | 确认剪映已 ⌘Q 退出 → `build.py --work W --name <草稿名> --narration W/narration_track.json [--subs W/subtitles.json]` | 剪映草稿 + 自检 + 响度报告 |
 
 BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，还要上网查每首歌表达的情感和创作背景，和所配章节的心境对照后再建议。
 
 成片里不加章节标题文字（用户实测后要求去掉，`build.py --titles` 已经删除）。
 
-`--script`：有旁白稿时（页面的 `lines`），按成片顺序导出要念的句子（只要 `kind: "narr"` 的，不含原声和纯画面）：
-`[{"id": "L01", "text": "…", "chapter": "ch1", "chapter_title": "出发"}]`（`chapter` / `chapter_title` 可省）。转写会和稿子逐句对齐：
+**旁白稿写在编排里**：拍完看过素材后，你把每句旁白写成一项 `{"id": "L03", "type": "line", "chapter": "ch2", "text": "…", "visuals": […]}`，
+还没有 `file`。「剪辑确认.md」里它显示「录音：待录」，这份 Markdown 同时就是用户的录音稿（照着念，一章录一个文件最省事）。
+录完跑 N1、N2：`--draft` 发现编排里有待录的句子，就拿它们当稿子和转写逐句对齐，对上的填 `file / start / end`（文字、画面、确认状态都不动），
+没录到的保持待录并列出来。另一种用法 `--draft --script 稿子.json`（`[{"id", "text", "chapter", "chapter_title"}]`）是从零生成整份编排，已有编排时要加 `--force`。
 同一句录了几遍取最后一遍，对不上稿子的句子（口误、闲聊）默认跳过，稿子里没录到的句子在初稿的 `missing_script` 里列出。
-对上的句子 `id`、`text`、`chapter` 都用稿子的（和页面一一对应）；转写和稿子差得多时 `note` 里留着转写原文，
+对上的句子 `id`、`text`、`chapter` 都用稿子的；转写和稿子差得多时 `note` 里留着转写原文，
 念的确实和稿子不一样就改 `text`（字幕用它）。稿外的句子 id 是 `X01` 起，章节跟前一句。
 念得流畅时 Whisper 常把一个文件转成一整段：这段对上连续几句稿子时，按各句字数比例在逐字时间里切开，切点落在附近的停顿上。
 没有稿子时按相似度找重录（后面 3 句之内相似度 ≥ 0.8 的，前一遍跳过），含"重来 / 不对 / 再来一遍"的短句也跳过；
@@ -57,7 +59,7 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
  "files": {"n1": "/abs/旁白/01_开场.m4a"},
  "chapters": [{"id": "ch1", "title": "出发", "rhythm": "normal"}],
  "items": [
-  {"id": "P01", "type": "visual", "chapter": "ch1", "dur": 12,
+  {"id": "P01", "type": "visual", "chapter": "ch1", "dur": 12, "text": "地图和出发的空镜", "confirmed": false,
    "visuals": [{"clip_id": "c001", "at": 8.0}, {"clip_id": "c002"}]},
   {"id": "P02", "type": "visual", "chapter": "ch1",
    "pool": ["c010", "c011", "c012", "c013"], "pins": [{"clip_id": "c012", "at": 31}]},
@@ -81,6 +83,12 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
 | `visuals[i].mute` | `true`：这个镜头的垫底原声静音（素材里有别人说话、刺耳的风噪），优先于 `--volume` |
 | `live` | 画面和声音都来自这段素材，旁白在这里暂停。`start` 比原声句子早 0.4s、`end` 晚 0.3s，让环境声先进来 |
 | `skip` | 不进成片，但留着，用户可以恢复 |
+| `confirmed` | 用户在「剪辑确认.md」里勾没勾这一项。你新写、新改的项写 `false`；不写这个字段当作已确认（旧文件）。`narrate.py` 落地时还有 `false` 的项会停下 |
+| `reason` | 为什么这么配，一句话，给用户看 |
+| `shots` | 这一项对应拍摄脚本里的哪些镜头（`["S03"]`），只是记录 |
+| `text`（纯画面段） | 这一段要讲什么的一句说明，不进字幕 |
+| `live.ambient` | `true`：这段原声没有要听清的人声，只是现场声。音量按环境声给（有 BGM 时 0.6），不按人声提响度，不压 BGM，不配字幕；`voice: none` 的片子里也能用 |
+| 旁白句没有 `file` | 还没录（待录）。排片时会报错，录完用 `--draft` 对上，或标 `skip` |
 | `bgm`（写在项上） | `"drop"`：这一项期间 BGM 淡出（揭晓前的留白、让现场声呼吸）；`"up"`：这一项期间 BGM 不压低（只对没有人声的 `live` 有效；原声段里有人说话时会被忽略并提示。纯画面段不用写，BGM 在没人声超过 4 秒的地方自己会升起）。**只在故事确实需要的地方建议，写明理由，让用户确认** |
 | `pause_after` | 这句后面的停顿秒数，覆盖自动压缩 |
 | `transition` / `effect` / `visuals[i].filter` / 顶层 `intro` / `outro` | 效果，见下一节 |
@@ -117,7 +125,7 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
   名字写错时 `--dry-run` 报错并给出最接近的 3 个；多写了键也报错。第一项不能写转场（用 `intro`）。
 - 生效与否要等排完镜头：某句被上一句延长吞掉、没有自己的镜头时，它的转场、滤镜会被忽略并报 ⚠；转场截到两侧较短镜头的一半，
   动画截到镜头长度，截完不到 0.1s 的忽略。`--dry-run` 在每项后面打印「⤷ 转场 叠化 0.6s」，最后列出会员项。
-- `narration_plan.json` 里只放**已确认**的效果。没有页面时，你直接改编排，把 `--dry-run` 给用户看，认可就算确认。
+- 效果对象可以带 `"confirmed": false`：你新建议的效果都这样写，用户在「剪辑确认.md」里勾了才生效；没确认的效果排片时不加并提示。不写 `confirmed` 当作已确认。
 - build 会在删旧草稿前核对 `narration_track.json` 和 `shots.csv` 是否出自同一次 narrate（`shots_sig`），对不上就让你重跑 narrate；
   生成后读回草稿逐个核对效果。指纹按 `clip_id` 算，不看素材路径：在 W 跑完 narrate、复制到派生目录再把素材换成同名副本（例如调色副本）也能通过，
   前提是派生目录的 inventory **沿用原来的 clip_id**，而且不同素材不能换成同一个文件（build 会拒绝重复路径）。
@@ -134,7 +142,7 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
 - **片头 / 片尾**：默认建议入场「渐显」、出场「渐隐」。
 - **数量**：3–4 分钟的片子，转场不超过 8 个，特效不超过 3 个（超了 `--dry-run` 会提醒）。
 - **会员项**可以用（用户是会员），效果相当时优先免费的，换账号也不会出问题。
-- 用户在页面上去掉过的效果（值是 `null`）**不要再建议**，除非用户在对话里明确要。
+- 用户在 Markdown 里删掉的效果，读回后值是 `null`：**不要再建议**，除非用户在对话里明确要。
 
 ## BGM 与卡点
 
@@ -176,6 +184,7 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
 | 旁白下的原声 | 垫底：比人声低 18 LU，最多 15% |
 | 纯画面段 | 环境声 0.6（没有 BGM 时 1.0）；`mute` 的画面 0 |
 | 快切开场 | 1.0，不处理（渲染时已做到 -16 LUFS） |
+| 环境声的原声段（`ambient`） | 同纯画面段：0.6（没有 BGM 时 1.0），不测人声 |
 | 原声段（`live`） | 视频原声直接调音量（线性），人声拉到 -19 LUFS：比旁白轻 3 dB，听起来像在现场；偏响的也调低到 -19，几段原声一样响。现场吵也照样提（底噪跟着变大，报告里提醒）；真峰值封顶 -1 dBTP |
 | BGM | 从快切开场结束处铺起（没有开场就从头）；每首歌先按实测拉到同一响度；有人声的片子默认停在压低档，**全片一个压低比例**（保证人声比 BGM 高 ≥ 12 LU）；只在 ≥ 4s 没有人声的空隙（纯画面段通常就是）或 `bgm: up` 处升起（升 0.8s、压 0.3s），`bgm: drop` 处淡出 |
 
@@ -193,29 +202,51 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
 
 响度结果和归一化副本的记录缓存在 `W/loudness.json`，旁白重录覆盖、或副本被删掉后会自动重新生成。`beatsync.py` 的事后卡点遇到编排过的素材会拒跑（卡点已经并进 `narrate.py`），`--analyze` 照常可用。
 
-## 和页面打通
+## 确认：`剪辑确认.md`
 
-页面的 db 结构见 `shoot_plan.md` 的 `lines` / `nmatch`。
+编排只有 `narration_plan.json` 这一份。给用户看和改的「剪辑确认.md」由 `sync.py` 从它生成，用户的改动再读回来；
+两份 Markdown 的通用规矩（什么时候跑、看不懂的行怎么办）见 `shoot_plan.md`「sync.py」。
 
-- **所有片子的剪辑视图都是逐项列表**：`plan/meta` 写 `kind: "narration"`、`voice`、`opening`（页面顶部只读显示；`voice` 不是 `record` 时不显示录音稿和录音进度）。
-- **纯画面段**：`lines/<id>` 的 `kind` 写 `"visual"`，`text` 写这一段要讲什么（不进字幕）；`nmatch/<id>` 写 `dur`、`visuals`（点名）或 `pool` + `pins`（自动）、`reason`、`confirmed: false`、`by: "claude"`。
-  试排后把结果写回去：自动写法的段写 `picked: [{clip_id, at, dur}]`（每个挑中的镜头：入点秒数和时长，取自 `--dry-run` 的输出）和 `actual_dur`，
-  没用上的素材写 `plan/meta.dropped: [{clip_id, reason}]`。用户在页面上改时长、增删必选瞬间时，页面会把该项的 `confirmed` 清掉，等你重新试排后再确认。
-- **拍摄前**：不写旁白稿。只给打算配旁白的镜头写旁白提示（`shots/<id>.narr_hint`：这个画面下想表达什么），页面的拍摄视图把它显示在镜头卡片上；这时页面上没有"旁白稿"和"录音稿"。
-- **拍完以后写稿**：看过素材（第 3 步）之后，把 `plan/meta.stage` 改成 `"editing"`，再每章写 `lines`（旁白稿，完整句子，约 4 字/秒）：从镜头上的旁白提示出发，对着实际拍到的画面和原声来写；能用原声说清楚的地方不写旁白。`kind: "live"` 的句子表示"这里放原声"并关联口播镜头。页面上有"录音稿"视图当提词器，用户一章录一个文件最省事；开始对照录音以后（nmatch 有内容），没录到的句子在录音稿里标黄「待录」，顶部显示「已录 x/y」。剪辑视图里画面留空并确认的句子显示「延续上一镜头」，带出它实际延续的画面。
-- **剪辑时**：`plan/meta.kind` 改成 `"narration"`，`stage` 改成 `"editing"`；转写、`--draft` 之后，把每句写进 `nmatch/<line_id>`（稿外的转写句用新 id，自带 `chapter`、`order`、`text`），给出 `visuals` 建议。用户在页面上确认、换画面、改时间、标跳过 / 恢复。
-- **效果建议**：写进 `nmatch/<id>.transition` / `.effect`、`visuals[i].filter`、`plan/meta.intro` / `.outro`，每个效果对象是
-  `{type, dur?, intensity?, reason, vip, confirmed: false, by: "claude"}`（`vip` 按目录填）。转场、特效、片头片尾用 `update` 只写那一个字段；
-  滤镜要整个 `visuals` 数组一起写，先读最新的数组再改。值是 `null` 的字段是用户去掉的，不要覆盖。
-- **导出**：`ArtifactData list` 读出 `chapters`、`lines`、`nmatch`，再读 `plan/meta`（分页返回：有 `next` 就继续读，读完再写），按章节 `order`、句子 `order` 排成 `items`：`line` 取 `nmatch` 的 `file/start/end/skip/visuals`（`visuals` 里页面勾的 `reuse` / `mute` 原样带上），文字用稿子（`lines.text`）；`kind: "live"` 的句子展开成 `live` 项（素材和区间取自它的 `nmatch`）；`kind: "visual"` 的展开成 `visual` 项（`dur`、`visuals` 或 `pool` + `pins`、`rhythm` 取自它的 `nmatch`，`dur` 是 `null` 就不写；`picked`、`actual_dur` 不导出）。`plan/meta` 的 `voice`、`opening` 写到顶层，`dropped` 不导出；`bgm` 由你在导出时写。效果按白名单导出，**只导出 `confirmed === true` 的**：
+```markdown
+## 2 出发 {#ch2}
 
-  | 效果 | 导出的键 |
-  |---|---|
-  | `transition` | `type`、`dur`、`reason` |
-  | `effect` | `type`、`reason` |
-  | `visuals[i].filter` | `type`、`intensity`、`reason` |
-  | `intro` / `outro`（来自 `plan/meta`） | `type`、`reason` |
+- [x] **L03** 旁白｜凌晨四点，我们从山脚出发。
+  - 录音：n1 0.4–5.2
+  - 画面：c003@12 石阶上山，雾很大；c004（消音）
+  - [ ] 转场：叠化 0.6s｜章节交界
+  - [ ] 滤镜 1：复古 强度 80
+- [ ] **L04** 旁白｜这一句还没录
+  - 录音：待录
+- [ ] **V01** 原声｜c007 30.6–36.8｜到顶时大家的欢呼
+  - BGM：淡出
+- [ ] **V02** 原声（环境声）｜c010 4–9
+- [ ] **P01** 画面（点名）｜地图和出发的空镜
+  - 时长：12s
+  - 画面：c001@8；c002
+- [ ] **P02** 画面（自动挑）｜上山路上的空镜
+  - 时长：由镜头决定（试排 37.5s）
+  - 素材：c010 c011 c012 c013
+  - 必选：c012@31
+  - 挑中：c009@4.4 +15.5s；c010@14 +3.7s
+```
 
-  `vip`、`by`、`confirmed` 一律不导出（漏删了 narrate 会报「不认识的键」）；值是 `null` 的和未确认的都跳过（滤镜是 `null` 就删掉这个键），
-  把被跳过的未确认效果列给用户看。写 `W/narration_plan.json`，再跑 N5。
-- 没有页面时直接改 `narration_plan.json`，把 `--dry-run` 的输出给用户看。
+| 用户在 Markdown 里 | 读回后 |
+|---|---|
+| 勾 `[x]` / 取消 | 这一项的 `confirmed` |
+| 勾效果前面的小勾 | 那个效果的 `confirmed`；**删掉效果那一行** = 不要，值记成 `null` |
+| 改旁白句竖线后面的文字 | `text`（字幕用它），不用重新试排 |
+| 改「录音：n1 起–止」 | `file / start / end`（句头句尾被切时放宽） |
+| 改「画面：」里的 `素材@秒`，加（消音）（重复用） | `visuals`。同一位置换了别的素材，原来的滤镜会丢 |
+| 改原声段的 `素材 起–止`，类型后面加（环境声） | `clip_id / start / end`、`ambient` |
+| 改「时长：」为秒数或「由镜头决定」 | 纯画面段的 `dur`（后者 = 去掉 `dur`） |
+| 改「素材：」「必选：」「节奏：」 | 自动写法的 `pool`、`pins`、`rhythm` |
+| 类型后面加「（跳过）」 | `skip: true` |
+| 删掉一条 | 旁白句标成跳过（录音还在）；原声段、纯画面段删除 |
+| 照样子加一条，不写编号（类型写 旁白 / 原声 / 画面（点名）/ 画面（自动挑）） | 新的一项，自动编号 |
+| 把一条挪到别处 | `items` 的顺序和 `chapter` 跟着变 |
+| 改「挑中」「试排」「内容」、顶部摘要、「没用上的素材」 | 不读回：它们是算出来的 |
+
+- 改了时长、素材、必选、画面或起止秒的项，读回后自动变回未确认：重新试排、再同步，用户看过新结果再勾。
+- 章节不能在这份 Markdown 里增删改名（`{#ch2}` 对不上会报看不懂）：用户想调章节，你改 JSON。
+- 片头 / 片尾写在最前面的「## 片头片尾」一节：`- [ ] 片头：渐显｜理由`。
+- 「没用上的素材」列在最后，来自上一次试排。用户想留哪一段，就在对应的纯画面段加一个必选。
