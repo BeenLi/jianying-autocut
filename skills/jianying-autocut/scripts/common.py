@@ -15,7 +15,7 @@ DRAFTS_DIR = os.path.expanduser(
     "~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft")
 
 
-# 一条片子的「声音」选哪种，决定编排里允许出现哪几种项（narrate.py 校验、页面说明都从这里来）
+# 一条片子的「声音」选哪种，决定编排里允许出现哪几种项（narrate.py 校验、剪辑确认.md 的说明都从这里来）
 VOICES = {"record": "自己录旁白", "live": "只用原声", "none": "不配人声，只放 BGM", "tts": "AI 配音"}
 VOICES_READY = ("record", "live", "none")          # tts 只留了选项，还没实现
 VOICE_ITEMS = {"record": ("line", "live", "visual"), "live": ("live", "visual"), "none": ("visual",),
