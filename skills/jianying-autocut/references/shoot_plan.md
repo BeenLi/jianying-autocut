@@ -10,7 +10,7 @@
 | `W/narration_plan.json` | 编排：成片的每一项，格式见 `narration.md` | 你写；用户的改动由 `sync.py` 读回 |
 | `<素材目录>/剪辑确认.md` | 上面那份的 Markdown：逐项确认画面、时长、效果 | `sync.py` 生成；用户改 |
 | `W/narration_trial.json` | 试排结果（每项多长、挑中的镜头、没用上的素材） | `narrate.py --dry-run` 写；只读 |
-| `W/sync_state.json` | Markdown 放在哪、上次生成时的指纹 | `sync.py` 写 |
+| `W/sync_state.json`、`W/sync_base_*.json` | Markdown 放在哪、上次生成时的指纹、上次生成时的 JSON（合并用） | `sync.py` 写，不要手改 |
 
 Markdown 默认放在素材目录最外层。用户想放进 Obsidian 库或 iCloud 文件夹：`sync.py --work W --md-dir <目录>`，给一次就记住。
 文件怎么同步到手机由用户自己定，你不管。
@@ -108,6 +108,8 @@ sync.py --work W --thumbs   # 剪辑确认里每个画面带一张本地缩略�
 - **「有 N 行看不懂，这次什么都没写」**：Markdown 和 JSON 都没动。把那几行和原因告诉用户，帮他改成规范写法；
   或者你弄清他的意思后直接改 JSON，再请他把 Markdown 里那几行删掉后重新同步。不要自己去改用户的 Markdown。
 - Markdown 没被改过（指纹没变）时，直接按 JSON 重新生成。
+- 你忘了先同步就改了 JSON、用户同时也改了 Markdown：`sync.py` 只把用户动过的地方合进来，你新加的项不会丢。
+  同一项两边都改了：报「都改了同一处」并停下，什么都不写。问用户以哪边为准，照提示处理后再同步。
 
 ## 拍完以后：镜头对到项上
 

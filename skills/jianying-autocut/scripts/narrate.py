@@ -467,6 +467,19 @@ def merge_draft(plan, speech):
     titles = {c["id"]: c.get("title", c["id"]) for c in plan.get("chapters", [])}
     script = [{"id": it["id"], "text": it["text"], "chapter": it["chapter"], "chapter_title": titles.get(it["chapter"], "")}
               for it in todo]
+    # 录音文件的编号（n1、n2…）是按文件名排的：后来又加了录音文件，编号可能挪位。先按路径把编排里的旧编号换成新的
+    new_fid = {p: f for f, p in speech.get("files", {}).items()}
+    old_path = plan.get("files", {})
+    plan = dict(plan, files={new_fid.get(p, f): p for f, p in old_path.items()},
+                items=[dict(it, file=new_fid.get(old_path.get(it["file"]), it["file"]))
+                       if it.get("type") == "line" and it.get("file") else it for it in plan["items"]])
+    # 已经对上过的录音（包括上次标成跳过的那几遍）不再拿来对：分几批录、重跑 --draft 时不会重复插进来
+    path_of = plan.get("files", {})
+    used = [(path_of.get(it.get("file")), float(it["start"]), float(it["end"])) for it in plan["items"]
+            if it.get("type") == "line" and it.get("file")]
+    speech = dict(speech, lines={
+        fid: [l for l in ls if not any(p == speech["files"].get(fid) and l["start"] < e and l["end"] > s for p, s, e in used)]
+        for fid, ls in speech.get("lines", {}).items()})
     draft = draft_plan(speech, script)
     got, extra, last = {}, {}, None                 # 稿子句 id → 对上的那一遍；稿子句 id → 排在它后面的跳过句
     taken = {it["id"] for it in plan["items"]}

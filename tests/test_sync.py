@@ -377,3 +377,94 @@ def test_inputs_are_not_mutated():
     md = edit_to_md(plan).replace("  - 时长：12s", "  - 时长：20s")
     md_to_edit(md, plan)
     assert plan == snap
+
+
+# ====================== 两边都改过：三方合并 ======================
+
+def test_numbers_keep_millisecond_precision():
+    assert sync._num(1234.567) == "1234.567" and sync._num(30.0) == "30" and sync._num(0.4) == "0.4"
+    plan = _edit()
+    plan["items"][2].update(start=1234.567, end=1240.001)
+    new, changes = md_to_edit(edit_to_md(plan), plan)
+    assert new == plan and changes == []
+
+
+def test_chapter_title_keeps_users_own_parentheses():
+    plan = _shoot()
+    plan["chapters"][1].update(title="上山（北高峰）", function="", rhythm="")
+    md = shoot_to_md(plan)
+    assert "## 2 上山（北高峰） {#ch2}" in md
+    assert md_to_shoot(md, plan) == (plan, [])
+    plan["chapters"][1].update(function="turn")
+    assert md_to_shoot(shoot_to_md(plan), plan) == (plan, [])           # 上山（北高峰）（转折）：只去掉脚本加的那一层
+
+
+def test_merge3_keeps_agent_additions_and_user_edits():
+    base = _edit()
+    md = edit_to_md(base).replace("- [ ] **V01**", "- [x] **V01**")
+    from_user, _ = md_to_edit(md, base)
+    cur = copy.deepcopy(base)
+    cur["items"].insert(3, {"id": "P09", "type": "visual", "chapter": "ch1", "text": "Agent 新加的", "dur": 5,
+                            "visuals": [{"clip_id": "c030"}], "confirmed": False})
+    cur["items"][0]["reason"] = "Agent 补的理由"
+    cur["bgm"][0]["gain"] = 0.1
+    out = sync.merge3(base, from_user, cur, ("items",))
+    by = {it["id"]: it for it in out["items"]}
+    assert [it["id"] for it in out["items"]] == ["L01", "L02", "V01", "P09", "V02", "P01", "P02"]
+    assert by["V01"]["confirmed"] is True                     # 用户勾的
+    assert by["P09"]["text"] == "Agent 新加的"                 # Agent 加的没有因为 Markdown 里没有而被删
+    assert by["L01"]["reason"] == "Agent 补的理由" and out["bgm"][0]["gain"] == 0.1
+
+
+def test_merge3_user_deletion_and_addition_with_agent_changes():
+    base = _edit()
+    md = edit_to_md(base)
+    a, b = md.index("- [x] **P01**"), md.index("- [ ] **P02**")
+    md = md[:a] + "- [ ] 原声｜c020 3–8｜小狗\n" + md[b:]
+    from_user, _ = md_to_edit(md, base)
+    cur = copy.deepcopy(base)
+    cur["items"][0]["text"] = "Agent 改过的字"
+    out = sync.merge3(base, from_user, cur, ("items",))
+    ids = [it["id"] for it in out["items"]]
+    assert "P01" not in ids and ids.index("V03") == ids.index("V02") + 1
+    assert out["items"][0]["text"] == "Agent 改过的字"
+
+
+def test_merge3_conflict_when_both_changed_the_same_item():
+    base = _edit()
+    from_user, _ = md_to_edit(edit_to_md(base).replace("  - 时长：12s", "  - 时长：20s"), base)
+    cur = copy.deepcopy(base)
+    next(it for it in cur["items"] if it["id"] == "P01")["dur"] = 15
+    with pytest.raises(sync.Conflict) as e:
+        sync.merge3(base, from_user, cur, ("items",))
+    assert e.value.where == ["P01"]
+    same = copy.deepcopy(from_user)                            # 两边改成一样的：不算冲突
+    assert sync.merge3(base, from_user, same, ("items",)) == same
+
+
+def test_main_three_way_merge_and_conflict(tmp_path, capsys):
+    W = _work(tmp_path, shoot=False)
+    sync.main(["--work", str(W)])
+    assert json.loads((W / "sync_base_edit.json").read_text()) == _edit()
+    # 用户在 Markdown 里勾了 V01；Agent 没先同步就往 JSON 里加了一项
+    p = tmp_path / "剪辑确认.md"
+    p.write_text(p.read_text(encoding="utf-8").replace("- [ ] **V01**", "- [x] **V01**"), encoding="utf-8")
+    plan = _edit()
+    plan["items"].append({"id": "P09", "type": "visual", "chapter": "ch2", "text": "新加的", "dur": 5,
+                          "visuals": [{"clip_id": "c030"}], "confirmed": False})
+    (W / "narration_plan.json").write_text(json.dumps(plan, ensure_ascii=False))
+    assert sync.main(["--work", str(W)]) == 0
+    got = {it["id"]: it for it in json.loads((W / "narration_plan.json").read_text())["items"]}
+    assert got["V01"]["confirmed"] is True and "P09" in got
+    assert "**P09** 画面（点名）｜新加的" in p.read_text(encoding="utf-8")
+    # 两边都改了 P01 的时长：停下，什么都不写
+    md = p.read_text(encoding="utf-8").replace("  - 时长：12s", "  - 时长：20s")
+    p.write_text(md, encoding="utf-8")
+    plan = json.loads((W / "narration_plan.json").read_text())
+    next(it for it in plan["items"] if it["id"] == "P01")["dur"] = 15
+    (W / "narration_plan.json").write_text(json.dumps(plan, ensure_ascii=False))
+    before = (W / "narration_plan.json").read_text()
+    capsys.readouterr()
+    assert sync.main(["--work", str(W)]) == 1
+    assert "都改了同一处（P01）" in capsys.readouterr().out
+    assert (W / "narration_plan.json").read_text() == before and p.read_text(encoding="utf-8") == md

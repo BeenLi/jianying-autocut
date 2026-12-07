@@ -50,7 +50,8 @@ def _split(s, seps="｜|"):
 
 
 def _num(x):
-    return f"{float(x):g}"
+    """秒数写成最短的样子，保留到毫秒（:g 只留 6 位有效数字，1234.567 会变成 1234.57）。"""
+    return f"{float(x):.3f}".rstrip("0").rstrip(".")
 
 
 def to_seconds(v):
@@ -76,6 +77,75 @@ def _strip_paren(s):
 def _next_id(prefix, taken, width=2):
     n = max([int(m.group(1)) for i in taken if (m := re.fullmatch(prefix + r"(\d+)", i))] + [0]) + 1
     return f"{prefix}{n:0{width}d}"
+
+
+def _strip_tags(title):
+    """章节标题后面脚本自己加的（钩子，快）去掉；用户写在标题里的括号留着。"""
+    name, tags = _strip_paren(title)
+    known = set(FUNC.values()) | set(RHY.values())
+    return name if tags and all(t in known for t in re.split(r"[，,]", tags)) else title
+
+
+class Conflict(Exception):
+    """上次生成 Markdown 之后，JSON 和 Markdown 两边都改了同一处：[说明]。"""
+
+    def __init__(self, where):
+        super().__init__("、".join(where))
+        self.where = where
+
+
+def merge3(base, md, cur, list_keys):
+    """三方合并。base：上次生成 Markdown 时的 JSON；md：把 Markdown 读回 base 得到的结果；cur：现在的 JSON
+    （Agent 在这期间可能改过）。只把用户在 Markdown 里动过的地方（md 和 base 不同的）落到 cur 上：
+    Agent 新加的项不会因为 Markdown 里没有而被删掉，Agent 改过而用户没碰的地方保持 Agent 的版本。
+    同一处两边都改了且改得不一样：抛 Conflict。list_keys：按 id 逐条合并的列表（shots / items / chapters）。"""
+    if cur == base:
+        return md
+    out, clash = dict(cur), []
+    for k in sorted(set(base) | set(md) | set(cur)):
+        if k in list_keys:
+            continue
+        b, m, c = base.get(k), md.get(k), cur.get(k)
+        if m == b:
+            continue
+        if c != b and c != m:
+            clash.append(k)
+        elif k in md:
+            out[k] = m
+        else:
+            out.pop(k, None)
+    for key in list_keys:
+        b = {x["id"]: x for x in base.get(key, [])}
+        m = {x["id"]: x for x in md.get(key, [])}
+        c = {x["id"]: x for x in cur.get(key, [])}
+        res = {}
+        for i in list(c) + [i for i in m if i not in c]:
+            if i not in b:                                   # 上次生成之后才有的：Agent 加的留着，用户加的收进来
+                res[i] = c.get(i, m.get(i))
+            elif m.get(i) == b[i]:
+                if i in c:
+                    res[i] = c[i]                            # 用户没碰：用现在的
+            elif c.get(i) == b[i] or c.get(i) == m.get(i):
+                if i in m:
+                    res[i] = m[i]                            # 只有用户改了（m 里没有 = 用户删的）
+            else:
+                clash.append(f"{i}")
+        b_order = [x["id"] for x in base.get(key, [])]
+        m_order = [x["id"] for x in md.get(key, [])]
+        user_moved = [i for i in m_order if i in b] != [i for i in b_order if i in m]
+        first, second = (m_order, [x["id"] for x in cur.get(key, [])]) if user_moved else \
+            ([x["id"] for x in cur.get(key, [])], m_order)
+        order = [i for i in first if i in res]
+        prev = None
+        for i in second:                                     # 另一边新加的：插在它原来的前一条后面
+            if i in res and i not in order:
+                order.insert(order.index(prev) + 1 if prev in order else 0 if prev is None else len(order), i)
+            if i in res:
+                prev = i
+        out[key] = [res[i] for i in order]
+    if clash:
+        raise Conflict(clash)
+    return out
 
 
 class Unparsed(Exception):
@@ -138,7 +208,7 @@ def md_to_shoot(md, plan):
             continue
         if line.startswith("## "):
             m = HEAD.match(line)
-            title, _ = _strip_paren(m.group(1))
+            title = _strip_tags(m.group(1))
             cid = m.group(2)
             if cid and cid in old_ch:
                 ch = dict(old_ch[cid])
@@ -722,19 +792,33 @@ def _write_json(path, data):
         json.dump(data, f, ensure_ascii=False, indent=1)
 
 
+LIST_KEYS = {"shoot": ("chapters", "shots"), "edit": ("items",)}
+
+
 def sync_one(name, md_path, json_path, state, to_md, from_md, check):
-    """同步一对文件。返回 (状态码, 说明行)。状态码 0 正常、1 有看不懂的行。"""
+    """同步一对文件。返回 (状态码, 说明行)。状态码 0 正常、1 有看不懂的行或两边改了同一处。
+    Markdown 是对着「上次生成时的 JSON」（base，存在 W/sync_base_<name>.json）读回的，再把用户动过的地方合到现在的 JSON 上。"""
     plan = load_json(json_path, kind=dict)
+    base_path = os.path.join(os.path.dirname(json_path), f"sync_base_{name}.json")
+    base = load_json(base_path, default=None) if state.get(name) else None
+    if not isinstance(base, dict):
+        base = plan
     lines = []
     if os.path.exists(md_path):
         with open(md_path, encoding="utf-8") as f:
             md = f.read()
         if _sha(md) != state.get(name):
             try:
-                plan, changes = from_md(md, plan)
+                from_user, changes = from_md(md, base)
+                plan = merge3(base, from_user, plan, LIST_KEYS[name])
             except Unparsed as e:
                 lines.append(f"{os.path.basename(md_path)} 有 {len(e.problems)} 行看不懂，这次什么都没写。改好再同步：")
                 lines += [f"  第 {n} 行：{raw.strip()}\n    → {why}" for n, raw, why in e.problems]
+                return 1, lines
+            except Conflict as e:
+                lines.append(f"{os.path.basename(md_path)} 和 {os.path.basename(json_path)} 在上次同步之后都改了同一处"
+                             f"（{'、'.join(e.where)}），这次什么都没写。先确认以哪边为准："
+                             "以 Markdown 为准就把 JSON 里这几处改回去再同步；以 JSON 为准就请用户撤掉 Markdown 里这几处的改动。")
                 return 1, lines
             if changes:
                 lines.append(f"{os.path.basename(md_path)} 里的改动（{len(changes)} 处）：")
@@ -750,6 +834,7 @@ def sync_one(name, md_path, json_path, state, to_md, from_md, check):
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(md)
     state[name] = _sha(md)
+    _write_json(base_path, plan)
     lines.append(f"→ {md_path}")
     return 0, lines
 
