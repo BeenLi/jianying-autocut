@@ -201,7 +201,8 @@ BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，
 - **纯画面段**：`lines/<id>` 的 `kind` 写 `"visual"`，`text` 写这一段要讲什么（不进字幕）；`nmatch/<id>` 写 `dur`、`visuals`（点名）或 `pool` + `pins`（自动）、`reason`、`confirmed: false`、`by: "claude"`。
   试排后把结果写回去：自动写法的段写 `picked: [{clip_id, at, dur}]`（每个挑中的镜头：入点秒数和时长，取自 `--dry-run` 的输出）和 `actual_dur`，
   没用上的素材写 `plan/meta.dropped: [{clip_id, reason}]`。用户在页面上改时长、增删必选瞬间时，页面会把该项的 `confirmed` 清掉，等你重新试排后再确认。
-- **拍摄前**：每章写 `lines`（旁白稿，完整句子，约 4 字/秒），`kind: "live"` 的句子表示"这里放原声"并关联口播镜头。页面上有"录音稿"视图当提词器，用户一章录一个文件最省事；开始对照录音以后（nmatch 有内容），没录到的句子在录音稿里标黄「待录」，顶部显示「已录 x/y」。剪辑视图里画面留空并确认的句子显示「延续上一镜头」，带出它实际延续的画面。
+- **拍摄前**：不写旁白稿。只给打算配旁白的镜头写旁白提示（`shots/<id>.narr_hint`：这个画面下想表达什么），页面的拍摄视图把它显示在镜头卡片上；这时页面上没有"旁白稿"和"录音稿"。
+- **拍完以后写稿**：看过素材（第 3 步）之后，把 `plan/meta.stage` 改成 `"editing"`，再每章写 `lines`（旁白稿，完整句子，约 4 字/秒）：从镜头上的旁白提示出发，对着实际拍到的画面和原声来写；能用原声说清楚的地方不写旁白。`kind: "live"` 的句子表示"这里放原声"并关联口播镜头。页面上有"录音稿"视图当提词器，用户一章录一个文件最省事；开始对照录音以后（nmatch 有内容），没录到的句子在录音稿里标黄「待录」，顶部显示「已录 x/y」。剪辑视图里画面留空并确认的句子显示「延续上一镜头」，带出它实际延续的画面。
 - **剪辑时**：`plan/meta.kind` 改成 `"narration"`，`stage` 改成 `"editing"`；转写、`--draft` 之后，把每句写进 `nmatch/<line_id>`（稿外的转写句用新 id，自带 `chapter`、`order`、`text`），给出 `visuals` 建议。用户在页面上确认、换画面、改时间、标跳过 / 恢复。
 - **效果建议**：写进 `nmatch/<id>.transition` / `.effect`、`visuals[i].filter`、`plan/meta.intro` / `.outro`，每个效果对象是
   `{type, dur?, intensity?, reason, vip, confirmed: false, by: "claude"}`（`vip` 按目录填）。转场、特效、片头片尾用 `update` 只写那一个字段；

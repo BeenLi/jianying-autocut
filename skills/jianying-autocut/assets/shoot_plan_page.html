@@ -81,6 +81,8 @@ textarea { resize: vertical; min-height: 2.6em; }
 .tag.talk { background: var(--accent-soft); color: var(--accent); font-weight: 500; }
 .talk-text { margin: 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 8px 8px 0; font-size: .95rem; }
 .tips { font-size: .88rem; color: var(--muted); }
+.narr-hint { margin: 0; font-size: .92rem; }
+.narr-hint span { font-size: .78rem; color: var(--muted); margin-right: .5em; letter-spacing: .04em; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .unsaved { font-size: .78rem; color: var(--bad); font-weight: 500; }
 .form { display: grid; gap: 8px; padding: 10px; background: var(--sunk); border-radius: 8px; }
@@ -177,6 +179,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
   const linesOf = ch => Object.entries(S.lines).map(([id, l]) => ({ ...l, id })).filter(l => l.chapter === ch).sort(byOrder);
   const estOf = l => l.est_s ?? Math.round(String(l.text || "").replace(/[\s，。！？、；：,.!?;:…]/g, "").length / CPS * 10) / 10;
   const isNarration = () => !!(S.meta && S.meta.kind === "narration");
+  const isEditing = () => !!(S.meta && S.meta.stage === "editing");
   const isNarr = l => (l.kind || "narr") === "narr";              // 要录音的旁白句（原声段、纯画面段都不用录）
   // 这条片子要不要录旁白：没写 voice 的旧页面按有旁白稿算
   const needsRecording = () => !S.meta || !S.meta.voice || S.meta.voice === "record";
@@ -379,6 +382,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
         <p class="desc">${esc(s.desc)}</p>
         ${tags ? `<div class="tags">${tags}</div>` : ""}
         ${s.kind === "talk" && s.talk ? `<blockquote class="talk-text">${esc(s.talk)}</blockquote>` : ""}
+        ${s.narr_hint ? `<p class="narr-hint"><span>旁白提示</span>${esc(s.narr_hint)}</p>` : ""}
         ${s.tips ? `<p class="tips">${esc(s.tips)}</p>` : ""}
         <textarea id="note-${esc(s.id)}" data-act="note" data-id="${esc(s.id)}" rows="1" placeholder="备注：现场情况、拍了几条" ${dis()}>${esc(s.note || "")}</textarea>
         <div class="row">${S.editing === s.id ? "" : `<button data-act="edit" data-id="${esc(s.id)}" ${dis()}>编辑</button>`}${fail ? `<span class="unsaved">未保存</span>` : ""}</div>
@@ -394,6 +398,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
         <label>建议时长（秒）<input type="number" min="1" id="f-duration-${id}" value="${esc(s.duration ?? "")}"></label></div>
       <label>类型<select id="f-kind-${id}"><option value="visual" ${s.kind !== "talk" ? "selected" : ""}>画面</option><option value="talk" ${s.kind === "talk" ? "selected" : ""}>出镜口播</option></select></label>
       <label>口播要点（口播镜头才填，约 4 字/秒）<textarea id="f-talk-${id}" rows="2">${esc(s.talk || "")}</textarea></label>
+      <label>旁白提示（这个画面下想表达什么意思，一两个词或一句话；不是逐字稿，稿子拍完再写）<input type="text" id="f-hint-${id}" value="${esc(s.narr_hint || "")}"></label>
       <label>拍摄小贴士<input type="text" id="f-tips-${id}" value="${esc(s.tips || "")}"></label>
       <div class="row"><button class="primary" data-act="save-shot" data-id="${id}">保存</button>
         <button data-act="move-shot" data-id="${id}" data-d="-1" ${k === 0 ? "disabled" : ""}>上移</button>
@@ -406,16 +411,19 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
   // ---------- 旁白稿 ----------
   function linesBlock(c) {
     const ls = linesOf(c.id);
+    // 拍摄前不写旁白稿：镜头上只有「旁白提示」。稿子等拍完、看过素材再写（剪辑阶段），旧页面已有的稿子照常显示
+    if (!ls.length && !isEditing()) return "";
     const total = ls.filter(l => l.kind !== "live").reduce((a, l) => a + estOf(l), 0);
-    return `<div class="lines-head"><b>旁白稿</b>${ls.length ? `<span class="mono">约 ${Math.round(total)}s</span>` : ""}</div>
+    return `<div class="lines-head"><b>旁白稿</b><span class="muted" style="font-size:.8rem">拍完后对着素材写</span>${ls.length ? `<span class="mono">约 ${Math.round(total)}s</span>` : ""}</div>
       <ul class="lines">${ls.map((l, k) => lineCard(l, k, ls.length)).join("")}</ul>
-      <div class="row"><button data-act="add-line" data-ch="${esc(c.id)}" ${dis()}>＋ 加一句旁白</button></div>`;
+      ${isEditing() ? `<div class="row"><button data-act="add-line" data-ch="${esc(c.id)}" ${dis()}>＋ 加一句旁白</button></div>` : ""}`;
   }
 
   function lineHint(l) {
     const shots = (l.shots || []).map(id => S.shots[id]).filter(Boolean);
     if (l.kind === "live") return shots.length ? "" : "原声要关联一个口播或现场声镜头";
     if (l.kind === "visual") return "";
+    if (isEditing()) return "";                 // 拍完以后画面在「剪辑」视图里按素材配，这里不再拿计划时长来比
     if (!shots.length) return "还没关联镜头：这句话说的时候画面放什么？";
     const sd = shots.reduce((a, s) => a + (num(s.duration) || 0), 0);
     const est = estOf(l);
@@ -791,7 +799,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
     "save-shot": el => {
       const id = el.dataset.id, s = S.shots[id], patch = {};
       const next = { desc: val(`f-desc-${id}`).trim(), size: val(`f-size-${id}`).trim(), duration: num(val(`f-duration-${id}`)),
-        kind: val(`f-kind-${id}`), talk: val(`f-talk-${id}`).trim(), tips: val(`f-tips-${id}`).trim() };
+        kind: val(`f-kind-${id}`), talk: val(`f-talk-${id}`).trim(), tips: val(`f-tips-${id}`).trim(), narr_hint: val(`f-hint-${id}`).trim() };
       for (const k of USER_FIELDS) if ((next[k] ?? "") !== (s[k] ?? "")) patch[k] = next[k];
       if (Object.keys(patch).length) {
         patch.edited_by_user = [...new Set([...(s.edited_by_user || []), ...Object.keys(patch)])];

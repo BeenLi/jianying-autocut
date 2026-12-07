@@ -23,7 +23,9 @@
    - `tips`：时间、光线、机位、设备提示（"日落前 30 分钟""开慢动作""稳定器跟拍"）。
 4. **出镜口播**（`kind: "talk"`）：`talk` 写要点，不写逐字稿（照念会僵）。按约 4 字/秒估时长，
    要点估出来超过 `duration` 就拆成两个镜头或调长 `duration`。一条片子口播镜头别太多，一章最多一两个。
-5. 用户说了天数和设备，就按真实条件写：两天行程不要排出三个日出镜头；没有无人机就不写航拍。
+5. **旁白提示**（`narr_hint`，选了自己录旁白时写）：这个画面下想表达什么意思，一两个词或一句话（"比预想的早到了""下撤也要勇气"）。
+   它是提示词，不是台词：拍摄前不写旁白稿（`lines`），稿子等拍完、对着实际拍到的画面再写。不是每个镜头都要有，只给打算配旁白的镜头写。
+6. 用户说了天数和设备，就按真实条件写：两天行程不要排出三个日出镜头；没有无人机就不写航拍。
 
 ## 发布页面（A2）
 
@@ -32,7 +34,7 @@
 2. 用 `ArtifactData batch` 写入骨架（一次最多 50 条，多了分批）：
    - `plan/meta`：`{title, theme, intent, place, days, stage: "shooting"}`
    - `chapters/<ch1…>`：`{order, title, function, rhythm}`
-   - `shots/<S01…>`：`{chapter, order, kind, desc, size, duration, talk, tips, done: false, note: "", edited_by_user: []}`
+   - `shots/<S01…>`：`{chapter, order, kind, desc, size, duration, talk, narr_hint, tips, done: false, note: "", edited_by_user: []}`
 3. 把链接给用户：手机上登录 claude.ai 打开，拍完一个勾一个。
 4. 剪辑开始时把链接写进 `W/shoot_plan_url`（一行），之后重跑任何一步都从这里找。用户找不到链接时用
    `Artifact list` 帮他找。
@@ -43,12 +45,12 @@
 |---|---|---|---|
 | `plan/meta` | `title`, `theme`（本期主题）, `intent`, `place`, `days`, `stage`（`shooting` / `editing`）；剪辑时另有 `kind: "narration"`、`voice`（`record` / `live` / `none` / `tts`）、`opening: {style}`、`dropped: [{clip_id, reason}]`（试排没用上的素材）、`intro`、`outro`（效果对象） | ✓ | `title`, `theme`, `intent`；片头片尾确认 / 改 / 去掉 |
 | `chapters/<id>` | `order`, `title`, `function`, `rhythm` | 初稿 | 改名、改顺序、增删 |
-| `shots/<id>` | `chapter`, `order`, `kind`, `desc`, `size`, `duration`, `talk`, `tips`, `done`, `note`, `edited_by_user` | 初稿 | 勾选、备注、改描述、增删 |
+| `shots/<id>` | `chapter`, `order`, `kind`, `desc`, `size`, `duration`, `talk`, `narr_hint`（旁白提示：这个画面下想表达什么，不是台词）, `tips`, `done`, `note`, `edited_by_user` | 初稿 | 勾选、备注、改描述和旁白提示、增删 |
 | `clips/<clip_id>` | `thumbs: [{id, t}]`（asset id + 素材内秒数）, `desc`, `duration` | ✓ | 只读 |
 | `matches/<shot_id>` | `clip_id`, `at`, `start`, `end`, `confidence`（high/mid/low）, `reason`, `confirmed`, `by` | 建议 | 确认、改素材或秒数 |
 | `extras/<clip_id>` | `chapter`, `at`, `reason`, `accepted`（null / true / false） | 建议 | 采纳、拒绝 |
 | `requests/<id>` | `text`, `status`（new / done / not_found）, `reply`, `created` | `status`, `reply` | `text` |
-| `lines/<L01…>` | `chapter`, `order`, `kind`（`narr` 旁白 / `live` 这里放原声 / `visual` 这里只放画面）, `text`, `shots: [shot_id]`, `est_s`, `edited_by_user` | 旁白稿初稿 | 增删改、关联镜头 |
+| `lines/<L01…>` | `chapter`, `order`, `kind`（`narr` 旁白 / `live` 这里放原声 / `visual` 这里只放画面）, `text`, `shots: [shot_id]`, `est_s`, `edited_by_user` | 旁白稿初稿（**拍完以后才写**，拍摄前只有镜头上的 `narr_hint`） | 增删改、关联镜头 |
 | `nmatch/<id>` | `file`, `start`, `end`, `skip`, `skip_reason`, `visuals: [{clip_id, at}]`, `confidence`, `reason`, `confirmed`, `by`；稿外的转写句另有 `chapter`, `order`, `text`；`live` 句用 `clip_id` + `start/end`（素材内秒）；`visual` 句用 `dur` + `visuals`（点名）或 `pool` + `pins`（自动），试排结果 `picked`、`actual_dur`（只读）；旁白片的效果：`transition`、`effect`、`visuals[i].filter`（效果对象见 `narration.md`） | 剪辑时的建议 | 确认、换画面、改时间、跳过 / 恢复；效果逐个确认 / 改 / 去掉（写 `null`） |
 
 逐项列表（`plan/meta.kind: "narration"`）的写法和导出见 `narration.md`。`lines.est_s` 留空时页面按约 4 字/秒自己估；
