@@ -312,3 +312,21 @@ def test_build_refuses_stale_or_missing_overlay(tmp_path, monkeypatch):
     os.remove(ov["card"]["path"])
     with pytest.raises(SystemExit, match="视频不存在"):
         _draft(tmp_path, monkeypatch, W, ov, "--route", str(W / "route_overlay.json"))
+
+
+def test_tag_gives_each_draft_its_own_overlay_files(tmp_path, monkeypatch, capsys):
+    W = _work(tmp_path)
+    made = []
+
+    def fake_render(r, seq, work, fps=route.FPS, tag=""):
+        made.append(tag)
+        return {k: {"path": os.path.join(work, "derived", f"ov_{k}{'_' + tag if tag else ''}.mov"), "w": 1, "h": 1}
+                for k in ("card", "bar")}
+    monkeypatch.setattr(route, "render", fake_render)
+    monkeypatch.setattr(route.os.path, "getsize", lambda p: 0)
+    assert route.main(["--work", str(W)]) == 0 and route.main(["--work", str(W), "--tag", "v2"]) == 0
+    assert made == ["", "v2"]
+    a = json.loads((W / "route_overlay.json").read_text())
+    b = json.loads((W / "route_overlay_v2.json").read_text())
+    assert a["card"]["path"].endswith("ov_card.mov") and b["card"]["path"].endswith("ov_card_v2.mov")
+    assert route.main(["--work", str(W), "--tag", "a/b"]) == 1 and "--tag 只能用" in capsys.readouterr().err

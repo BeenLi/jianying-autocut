@@ -12,6 +12,8 @@
   uv run --script route.py --work W --preview 8.5           # 出一张第 8.5 公里的预览图 W/route_preview.png
   uv run --script route.py --work W                         # 渲染 W/derived/ov_card.mov、ov_bar.mov，写 W/route_overlay.json
   之后: build.py … --narration W/narration_track.json --route W/route_overlay.json
+  同一个素材目录要出第二个草稿时加 --tag v2：叠层存成 ov_card_v2.mov / ov_bar_v2.mov / route_overlay_v2.json，
+  不覆盖第一个草稿还在引用的文件
 
 配置 W/route.json（都可省）:
   {"gpx": "/abs/轨迹.gpx",            不写就用素材目录里唯一的那个 .gpx
@@ -352,7 +354,7 @@ def _render_one(job):
     _ROUTE.draw_bar(i).resize(BAR_OUT, Image.LANCZOS).save(f"{tmp}/bar_{i:05d}.png", compress_level=1)
 
 
-def render(route, seq, work, fps=FPS):
+def render(route, seq, work, fps=FPS, tag=""):
     """渲染两条带透明通道的 ProRes 4444 叠层。返回 {card: {path, w, h}, bar: {…}}。"""
     from multiprocessing import Pool
     tmp = os.path.join(work, "_ovframes")
@@ -370,7 +372,7 @@ def render(route, seq, work, fps=FPS):
             for v, c in runs:
                 f.write(f"file '{name}_{v:05d}.png'\nduration {c / fps:.6f}\n")
             f.write(f"file '{name}_{runs[-1][0]:05d}.png'\n")
-        path = os.path.join(work, "derived", f"ov_{name}.mov")
+        path = os.path.join(work, "derived", f"ov_{name}{'_' + tag if tag else ''}.mov")
         subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", f"{tmp}/{name}.txt",
                         "-vf", f"fps={fps},format=yuva444p10le", "-c:v", "prores_ks", "-profile:v", "4444", "-q:v", "18",
                         "-vendor", "apl0", "-t", f"{len(seq) / fps:.3f}", path], check=True)
@@ -385,8 +387,12 @@ def main(argv=None):
     ap.add_argument("--check", action="store_true", help="只读轨迹和配置，列出每个镜头的位置，不渲染")
     ap.add_argument("--preview", type=float, metavar="KM", help="出一张这个里程处的预览图 W/route_preview.png")
     ap.add_argument("--font", help="字体文件（默认冬青黑体）")
+    ap.add_argument("--tag", default="", help="文件名后缀：同一素材目录出第二个草稿时用，免得覆盖别的草稿在用的叠层")
     args = ap.parse_args(argv)
     W = args.work
+    if args.tag and not re.fullmatch(r"[\w-]+", args.tag):
+        print("--tag 只能用字母、数字、下划线和短横线", file=sys.stderr)
+        return 1
     try:
         cfg, gpx = load_config(W)
         pts, times = load_gpx(gpx, cfg.get("tz_hours", 8))
@@ -439,11 +445,11 @@ def main(argv=None):
         print("（--check，没渲染）")
         return 0
     try:
-        parts = render(route, seq, W)
+        parts = render(route, seq, W, tag=args.tag)
     except (ValueError, OSError, subprocess.CalledProcessError) as e:
         print(f"渲染失败（需要 ffmpeg）：{e}", file=sys.stderr)
         return 1
-    out = os.path.join(W, "route_overlay.json")
+    out = os.path.join(W, f"route_overlay{'_' + args.tag if args.tag else ''}.json")
     with open(out, "w", encoding="utf-8") as f:
         json.dump({"start": t_on, "dur": len(seq) / FPS, **parts,
                    "shots_sig": fx.shots_sig(shots, [inv[r["source"]]["clip_id"] for r in shots]),
