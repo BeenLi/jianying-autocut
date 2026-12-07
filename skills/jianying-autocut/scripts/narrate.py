@@ -2,31 +2,43 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""后期旁白：narration_plan.json → shots.csv + narration_track.json（画面跟着旁白剪）
+"""编排：narration_plan.json → shots.csv + narration_track.json（所有片子都走这一步，文件名沿用旁白片时期的叫法）
 
 用法:
-  uv run --script narrate.py --work W --draft [--script W/narration_script.json]   # 由转写生成初稿
-  uv run --script narrate.py --work W --dry-run                                    # 看时间线和配画面
+  uv run --script narrate.py --work W --draft [--script W/narration_script.json]   # 自己录旁白时：由转写生成初稿
+  uv run --script narrate.py --work W --dry-run                                    # 试排：每一项多长、配了哪些画面
   uv run --script narrate.py --work W                                              # 落地
   可调：--lead 0.3 --head 1.0 --tail 1.5 --pause-ratio 0.6 --pause-min 0.3 --pause-max 1.2 --file-gap 1.2
+        --seed 7 --min-score 0.2（只影响自动挑镜头的纯画面段）
+
+编排里的三种项（voice 决定能写哪几种：record 全部 / live 没有旁白句 / none 只有纯画面段 / tts 还没实现）：
+  line    旁白句：用户录的一句话，画面按 visuals 配，时长就是这句话
+  live    原声段：画面和声音都取素材的 [start, end]
+  visual  纯画面段：没有人声。visuals + dur（点名），或 pool [+ pins / dur / rhythm]（自动挑镜头）
+顶层可选：opening {style: fastcut | none}（快切开场整段放最前，BGM 从它之后起）、
+          bgm [{path, beatsync, from, anchor, gain, fade}]（beatsync 的歌：纯画面段的切点吸附拍点、段尾吸附小节线）
 
 时间线：
   同一文件里相邻的保留句合成一段连续音频（停顿里留着真实底噪）；停顿按比例压缩、夹在上下限之间，
   要缩短时从停顿中间剪掉一截。块的首尾向外扩到最近的静音（最多 0.3s），永不内缩，免得吃字。
-  live 段插在旁白之间、前后无间隔；跨文件留 file-gap；片头 head、片尾 tail 只有画面。
+  live 段、纯画面段插在旁白之间、前后无间隔；跨文件留 file-gap；片头 head、片尾 tail 只加在旁白句和原声段上。
+  卡点是排时间线时做的：纯画面段变长变短，后面的旁白、字幕一起顺延，不会错位。
 """
 import argparse
 import difflib
 import json
 import os
+import random
 import re
 import sys
 from contextlib import nullcontext
 from dataclasses import dataclass, fields
 
 import fx
-from common import US, load_json, split_sub
-from plan import MIN_SHOT, fmt, load_clips, pick_one, place_pin, write_shots
+from common import (ITEM_LABEL, OPENING_ITEM, OPENING_STYLES, US, VOICE_ITEMS, VOICES, load_json, split_sub,
+                    tts_message, voice_of)
+from plan import (GAP, MIN_KEEP_SCORE, MIN_SHOT, NO_LIMIT, RHYTHMS, _keep_best, _sort, fill, fmt, load_clips, pick_one,
+                  place_pin, place_pins, rhythm_reorder, shots_for_clip, write_shots)
 
 RESTART_WORDS = ("重来", "不对", "再来一遍")
 RETAKE_RATIO = 0.8       # 两句相似到这个程度，就当作同一句录了两遍
@@ -69,6 +81,109 @@ def _ratio(a, b):
 
 # ---------- 校验 ----------
 
+def _isnum(x):
+    return isinstance(x, (int, float)) and not isinstance(x, bool)
+
+
+def _check_visuals(iid, visuals, clip_durs):
+    """一项里 visuals 列表的错误（旁白句和点名写法的纯画面段共用）。"""
+    errs = []
+    for v in visuals:
+        cid = v.get("clip_id") if isinstance(v, dict) else None
+        for f in ("reuse", "mute"):
+            if isinstance(v, dict) and f in v and not isinstance(v[f], bool):
+                errs.append(f"{iid}：visuals 的 {f} 要写 true / false，现在是 {v[f]!r}")
+        if cid not in clip_durs:
+            errs.append(f"{iid}：素材 {cid} 不在 inventory 里")
+        elif v.get("at") is not None and not isinstance(v["at"], (int, float)):
+            errs.append(f"{iid}：素材 {cid} 的 at 要是秒数，现在是 {v['at']!r}")
+        elif v.get("at") is not None and not 0 <= float(v["at"]) <= clip_durs[cid]:
+            errs.append(f"{iid}：素材 {cid} 的 at={v['at']}s 超出素材长度 {clip_durs[cid]}s")
+    return errs
+
+
+def _check_visual_item(iid, it, clip_durs):
+    """纯画面段：点名（visuals + dur）或自动（pool，可带 pins / dur / rhythm）。"""
+    errs = []
+    vis, pool, dur = it.get("visuals"), it.get("pool"), it.get("dur")
+    if dur is not None and (not _isnum(dur) or dur * US < MIN_SHOT):
+        errs.append(f"{iid}：dur 要是不小于 {MIN_SHOT / US:g} 的秒数，现在是 {dur!r}")
+    if it.get("rhythm") is not None and it["rhythm"] not in RHYTHMS:
+        errs.append(f"{iid}：rhythm 只能是 {' / '.join(RHYTHMS)}，不是 {it['rhythm']!r}")
+    if bool(vis) == bool(pool):
+        errs.append(f"{iid}：纯画面段要么写 visuals + dur（点名画面），要么写 pool（自动挑镜头），二选一")
+    elif vis:
+        if not isinstance(vis, list):
+            return errs + [f"{iid}：visuals 应该是列表"]
+        if dur is None:
+            errs.append(f"{iid}：点名写法要写 dur（这一段多长，秒）")
+        if "pins" in it:
+            errs.append(f"{iid}：pins 只用于 pool 写法；点名写法在 visuals 里写 at")
+        errs += _check_visuals(iid, vis, clip_durs)
+    else:
+        if not isinstance(pool, list) or not all(isinstance(c, str) for c in pool):
+            return errs + [f"{iid}：pool 应该是素材编号的列表"]
+        for cid in pool:
+            if cid not in clip_durs:
+                errs.append(f"{iid}：素材 {cid} 不在 inventory 里")
+        pins = it.get("pins", [])
+        if not isinstance(pins, list):
+            return errs + [f"{iid}：pins 应该是列表"]
+        for p_ in pins:
+            cid = p_.get("clip_id") if isinstance(p_, dict) else None
+            if cid not in pool:
+                errs.append(f"{iid}：pin 的素材 {cid} 不在这一段的 pool 里")
+            elif cid in clip_durs and (not _isnum(p_.get("at")) or not 0 <= p_["at"] <= clip_durs[cid]):
+                errs.append(f"{iid}：pin {cid} 的 at 要是素材内的秒数（0–{clip_durs[cid]}），现在是 {p_.get('at')!r}")
+    return errs
+
+
+BGM_KEYS = {"path", "gain", "fade", "beatsync", "from", "anchor"}
+
+
+def _check_top(plan, chapters):
+    """顶层的 voice / opening / bgm。"""
+    errs = []
+    voice = plan.get("voice")
+    if voice is not None and voice not in VOICES:
+        errs.append(f"voice 只能是 {' / '.join(VOICES)}，不是 {voice!r}")
+    op = plan.get("opening")
+    if op is not None and (not isinstance(op, dict) or op.get("style") not in OPENING_STYLES):
+        got = op.get("style") if isinstance(op, dict) else op
+        errs.append(f"opening 要写成 {{\"style\": …}}，现在支持的风格：{' / '.join(OPENING_STYLES)}；不是 {got!r}")
+    bgm = plan.get("bgm")
+    if bgm is None:
+        return errs
+    if not isinstance(bgm, list) or not all(isinstance(b, dict) for b in bgm):
+        return errs + ["bgm 应该是列表，每首歌写成 {\"path\": …}"]
+    order = {c: k for k, c in enumerate(chapters)}
+    last = -1
+    for k, b in enumerate(bgm, 1):
+        w = f"bgm 第 {k} 首"
+        extra = sorted(set(b) - BGM_KEYS)
+        if extra:
+            errs.append(f"{w} 有不认识的键 {'、'.join(extra)}（只能写 {'、'.join(sorted(BGM_KEYS))}）")
+        if not isinstance(b.get("path"), str) or not b["path"]:
+            errs.append(f"{w} 缺 path")
+        elif b["path"].lower().endswith(".ncm"):
+            errs.append(f"{w} {b['path']} 是网易云加密格式，剪映放不了；换 mp3 / flac / m4a")
+        for f, lo in (("gain", 0), ("fade", 0), ("anchor", 0)):
+            if f in b and (not _isnum(b[f]) or b[f] < lo):
+                errs.append(f"{w} 的 {f} 要是不小于 {lo} 的数，现在是 {b[f]!r}")
+        if "beatsync" in b and not isinstance(b["beatsync"], bool):
+            errs.append(f"{w} 的 beatsync 要写 true / false")
+        if k > 1 and "from" not in b:
+            errs.append(f"{w} 要写 from（从哪一章开始换成这首）")
+        if "from" in b:
+            if b["from"] not in order:
+                errs.append(f"{w} 的 from={b['from']!r} 不是 chapters 里的章节 id")
+            elif order[b["from"]] <= last:
+                errs.append(f"{w} 的 from 要在前一首歌的章节之后")
+            else:
+                last = order[b["from"]]
+    return errs
+
+
 def validate(plan, clip_durs, file_durs, catalog=None):
     """返回 (errs, warns)。clip_durs：{clip_id: 秒}；file_durs：{fid: 秒}（只含磁盘上存在的文件）。
     有效果字段时才读效果目录（catalog 不给就读 assets/fx_catalog.json）。"""
@@ -80,7 +195,12 @@ def validate(plan, clip_durs, file_durs, catalog=None):
     for k, c in enumerate(chs, 1):
         if not isinstance(c, dict) or not c.get("id"):
             errs.append(f"chapters 第 {k} 项缺 id")
+        elif c.get("rhythm") is not None and c["rhythm"] not in RHYTHMS:
+            errs.append(f"章节 {c['id']} 的 rhythm 只能是 {' / '.join(RHYTHMS)}，不是 {c['rhythm']!r}")
     chapters = {c["id"] for c in chs if isinstance(c, dict) and c.get("id")}
+    errs += _check_top(plan, [c["id"] for c in chs if isinstance(c, dict) and c.get("id")])
+    voice = voice_of(plan)
+    allowed = VOICE_ITEMS.get(voice, tuple(ITEM_LABEL))
     seen = set()
     for k, it in enumerate(items, 1):
         if not isinstance(it, dict) or not it.get("id"):
@@ -94,6 +214,10 @@ def validate(plan, clip_durs, file_durs, catalog=None):
             errs.append(f"{iid}：章节 {it.get('chapter')} 没有在 chapters 里定义")
         if it.get("bgm") is not None and it["bgm"] not in BGM_MODES:
             errs.append(f"{iid}：bgm 只能是 up 或 drop，不是 {it['bgm']}")
+        if it.get("type") in ITEM_LABEL and it["type"] not in allowed and not it.get("skip"):
+            want = next(v for v in ("live", "record") if it["type"] in VOICE_ITEMS[v])
+            errs.append(f"{iid}：voice 是 {voice}（{VOICES[voice]}），不能有{ITEM_LABEL[it['type']]}；"
+                        f"要用它就把 voice 改成 {want}")
         try:
             start, end = float(it.get("start", 0)), float(it.get("end", 0))
         except (TypeError, ValueError):
@@ -111,17 +235,7 @@ def validate(plan, clip_durs, file_durs, catalog=None):
                 errs.append(f"{iid}：start {start} 不早于 end {end}")
             elif end > file_durs[fid] + 0.05:
                 errs.append(f"{iid}：end {end}s 超出旁白文件长度 {file_durs[fid]}s")
-            for v in it.get("visuals", []):
-                cid = v.get("clip_id") if isinstance(v, dict) else None
-                for f in ("reuse", "mute"):
-                    if isinstance(v, dict) and f in v and not isinstance(v[f], bool):
-                        errs.append(f"{iid}：visuals 的 {f} 要写 true / false，现在是 {v[f]!r}")
-                if cid not in clip_durs:
-                    errs.append(f"{iid}：素材 {cid} 不在 inventory 里")
-                elif v.get("at") is not None and not isinstance(v["at"], (int, float)):
-                    errs.append(f"{iid}：素材 {cid} 的 at 要是秒数，现在是 {v['at']!r}")
-                elif v.get("at") is not None and not 0 <= float(v["at"]) <= clip_durs[cid]:
-                    errs.append(f"{iid}：素材 {cid} 的 at={v['at']}s 超出素材长度 {clip_durs[cid]}s")
+            errs += _check_visuals(iid, it.get("visuals", []), clip_durs)
             if it.get("bgm") == "up":
                 warns.append(f"{iid}：旁白句上标 bgm: up 会盖住人声，已忽略")
         elif it.get("type") == "live":
@@ -130,8 +244,10 @@ def validate(plan, clip_durs, file_durs, catalog=None):
                 errs.append(f"{iid}：素材 {cid} 不在 inventory 里")
             elif not 0 <= start < end <= clip_durs[cid] + 0.05:
                 errs.append(f"{iid}：原声段 {start}–{end}s 超出素材 {cid}（{clip_durs[cid]}s）")
+        elif it.get("type") == "visual":
+            errs += _check_visual_item(iid, it, clip_durs)
         else:
-            errs.append(f"{iid}：type 只能是 line 或 live")
+            errs.append(f"{iid}：type 只能是 line、live 或 visual")
     if fx.has_fx(plan):
         try:
             e2, w2 = fx.validate_fx(plan, catalog or fx.load_catalog())
@@ -348,15 +464,22 @@ def _expand_end(e, sil, o, dur):
     return min(e + o, min(starts, default=dur), dur)
 
 
-def timeline(plan, silences, file_durs, opts):
+def timeline(plan, silences, file_durs, opts, origin=0, visual=None, on_item=None):
     """排旁白在成片里的位置。返回 {"audio": [...], "marks": [...], "total_us"}，全部整数微秒。
-    marks：line → {item, mouth_us, close_us}；live → {item, live: True, start_us, end_us}。"""
+    marks：line → {item, mouth_us, close_us}；live → {item, live: True, start_us, end_us}；
+    纯画面段 → {item, visual: True, start_us, end_us}。
+    origin：正片从成片的哪一刻开始（前面是快切开场）；visual(it, t0) → 这段纯画面从 t0 开始时有多长（微秒）；
+    on_item(it, t)：每个保留项开始排之前调用（BGM 换歌用）。"""
     o = opts
+    kept = [it for it in plan["items"] if not it.get("skip")]
+    # 片头 / 片尾的空白只给旁白和原声：纯画面段自己就是画面，开场后面的原声段也不用再往前借
+    head = _us(o.head) if kept and (kept[0]["type"] == "line" or (kept[0]["type"] == "live" and not origin)) else 0
+    tail = _us(o.tail) if kept and kept[-1]["type"] != "visual" else 0
     sil = {f: [(_us(a), _us(b)) for a, b in v] for f, v in silences.items()}
     durs = {f: _us(d) for f, d in file_durs.items()}
     fade, edge = _us(o.fade), _us(o.edge_max)
     audio, marks = [], []
-    cursor = _us(o.head)
+    cursor = origin + head
     seg = None            # 当前音频段：{fid, src_us, start_us}，结束于 prev 之后
     prev = None           # 上一个保留的 line（同块判断用）
     skipped_since = []    # prev 之后被 skip 的同文件句子
@@ -388,11 +511,13 @@ def timeline(plan, silences, file_durs, opts):
                     and _us(it["start"]) >= _us(prev["end"]):
                 skipped_since.append(it)
             continue
-        if it["type"] == "live":
+        if it["type"] in ("live", "visual"):
             close_block()
             prev, skipped_since = None, []
-            d = _us(it["end"]) - _us(it["start"])
-            marks.append({"item": it["id"], "live": True, "start_us": cursor, "end_us": cursor + d})
+            if on_item:
+                on_item(it, cursor)
+            d = _us(it["end"]) - _us(it["start"]) if it["type"] == "live" else visual(it, cursor)
+            marks.append({"item": it["id"], it["type"]: True, "start_us": cursor, "end_us": cursor + d})
             cursor += d
             last_kind = "live"
             continue
@@ -420,30 +545,37 @@ def timeline(plan, silences, file_durs, opts):
             src = _expand_start(s, sil.get(fid, []), edge)
             seg = {"fid": fid, "src_us": src, "start_us": cursor}
         mouth = seg["start_us"] + (s - seg["src_us"])
+        if on_item:      # 每一句都报：同一个录音文件里连着念的句子也可能跨章（换歌）
+            on_item(it, max(origin, mouth - _us(o.lead)))
         marks.append({"item": it["id"], "mouth_us": mouth, "close_us": mouth + (e - s)})
         prev, skipped_since, last_kind = it, [], "line"
     close_block()
-    return {"audio": audio, "marks": marks, "total_us": cursor + _us(o.tail)}
+    return {"audio": audio, "marks": marks, "total_us": cursor + tail}
 
 
 # ---------- 画面槽 ----------
 
-def slots(tl, plan, opts):
-    """每个保留项一个槽，首尾相接覆盖 [0, total_us)。line 的槽从「开口 − lead」开始（J-cut），
-    但不早于前一个 live 的结束；live 的槽就是它自己。第一个槽从 0 开始，最后一个到 total_us。"""
+def slots(tl, plan, opts, origin=0):
+    """每个保留项一个槽，首尾相接覆盖 [origin, total_us)。line 的槽从「开口 − lead」开始（J-cut），
+    但不早于前一个 live / 纯画面段的结束；live 和纯画面段的槽就是它自己。第一个槽从 origin 开始，最后一个到 total_us。
+    槽的 kind：line / live / visual。"""
     marks = tl["marks"]
+
+    def fixed(m):
+        return m.get("live") or m.get("visual")
     starts = []
     for k, m in enumerate(marks):
         if k == 0:
-            starts.append(0)
-        elif m.get("live"):
+            starts.append(origin)
+        elif fixed(m):
             starts.append(m["start_us"])
-        elif marks[k - 1].get("live"):
+        elif fixed(marks[k - 1]):
             starts.append(marks[k - 1]["end_us"])
         else:
             starts.append(max(m["mouth_us"] - round(opts.lead * US), starts[-1]))
     ends = starts[1:] + [tl["total_us"]]
-    return [{"item": m["item"], "start_us": a, "end_us": b, "live": bool(m.get("live"))}
+    return [{"item": m["item"], "start_us": a, "end_us": b, "live": bool(m.get("live")),
+             "kind": "live" if m.get("live") else "visual" if m.get("visual") else "line"}
             for m, a, b in zip(marks, starts, ends)]
 
 
@@ -552,16 +684,222 @@ def _extend(shot, extra, head=False):
     return ok
 
 
-def layout(plan, clips, speech, silences, file_durs, opts):
-    """narration_plan → (shots 行, narration_track, 报告)。不读写文件、不用随机数；会占用 clips 的 used。"""
-    tl = timeline(plan, silences, file_durs, opts)
-    sl = slots(tl, plan, opts)
+# ---------- 纯画面段：自动挑镜头、卡点 ----------
+
+AT_RESERVE = 3 * US       # 自动挑镜头时，给后面点名要用的那一刻（at）前后各留这么多（够一个 6s 的镜头）
+BAR = 4                   # 每小节拍数（和 beatsync.py 一致）
+SNAP_MIN = int(1.5 * US)  # 卡点后镜头至少这么长
+
+
+def _pick_auto(it, clips, rhythm, seed, min_score):
+    """自动写法的纯画面段：pin 先放；写了 dur 就按节奏凑满（凑不满报错），没写就每段素材只留最好的几个镜头。
+    返回 (成片顺序的镜头, 没用上的素材 [(clip_id, 原因)])。会占用 clips 的 used。"""
+    iid = it["id"]
+    rng = random.Random(f"{seed}:{iid}")
+    ids = list(dict.fromkeys(it["pool"]))
+    pool = {cid: clips[cid] for cid in ids if clips[cid].usable >= MIN_SHOT}
+    fixed = it.get("dur") is not None
+    quota = _us(it["dur"]) if fixed else NO_LIMIT
+    shots, left, k = place_pins(pool, quota, rng, it.get("pins", []), rhythm)
+    reasons = {}
+    if fixed:
+        more, left = fill(pool, left, rng, k, rhythm)
+        shots += more
+        if left > 0:
+            raise ValueError(f"{iid}：这段纯画面要 {it['dur']:g}s，pool 里的素材只凑得出 {(quota - left) / US:.1f}s，"
+                             f"还差 {left / US:.1f}s：往 pool 里加素材、把 dur 调短，或去掉 dur 让时长由留下的镜头决定"
+                             "（不会用慢放、定格或重复画面来凑）")
+    else:
+        pinned = {s["clip"].clip_id for s in shots}
+        for c in sorted(pool.values(), key=lambda c: (c.shot_time, c.name)):
+            if c.clip_id not in pinned:
+                got, k = _keep_best(c, shots_for_clip(c), min_score, rhythm, rng, k, reasons)
+                shots += got
+                if not got and c.used and "坏帧" in reasons.get(c.clip_id, ""):
+                    reasons[c.clip_id] = "别的项已经用了这段素材，剩下的地方放不下一个镜头"
+        if not shots:
+            why = "；".join(f"{c} {r}" for c, r in reasons.items()) or "素材都太短"
+            raise ValueError(f"{iid}：pool 里没有一段素材留得下来（{why}）：换素材，或给想要的瞬间加 pin")
+    used = {s["clip"].clip_id for s in shots}
+    dropped = [(cid, f"太短（可用不足 {MIN_SHOT // US}s）" if cid not in pool else
+                reasons.get(cid, "这一段的时长已经凑够" if fixed else "没有合适的窗口"))
+               for cid in ids if cid not in used]
+    shots = rhythm_reorder(_sort(shots))
+    for s in shots:
+        s["kind"] = "vis"
+    return shots, dropped
+
+
+def _pick_auto_all(plan, clips, seed, min_score):
+    """给所有自动写法的纯画面段挑镜头。用户明确指定的先占位（原声段的范围、带 at 的画面前后），
+    免得自动挑的镜头把后面点名要用的那一刻占走；挑完把占位撤掉。返回 ({item_id: 镜头}, 没用上的素材)。"""
+    kept = [it for it in plan["items"] if not it.get("skip")]
+    hold = []
+    for it in kept:
+        if it["type"] == "live" and it["clip_id"] in clips:
+            hold.append((clips[it["clip_id"]], (_us(it["start"]), _us(it["end"]))))
+        for v in it.get("visuals") or []:
+            if v.get("at") is not None and v["clip_id"] in clips:
+                at = _us(v["at"])
+                hold.append((clips[v["clip_id"]], (at - AT_RESERVE, at + AT_RESERVE)))
+    for c, span in hold:
+        c.used.append(span)
+    rhythm_of = {c["id"]: c.get("rhythm") for c in plan["chapters"]}
+    picks, dropped = {}, []
+    try:
+        for it in kept:
+            if it["type"] == "visual" and it.get("pool"):
+                rhythm = RHYTHMS[it.get("rhythm") or rhythm_of.get(it["chapter"]) or "normal"]
+                picks[it["id"]], d = _pick_auto(it, clips, rhythm, seed, min_score)
+                dropped += [(it["id"], cid, why) for cid, why in d]
+    finally:
+        for c, span in hold:
+            c.used.remove(span)
+        for c in clips.values():
+            c.gap = GAP             # _keep_best 为了把镜头隔开放大过间隔；后面卡点、配旁白句用回默认值
+    return picks, dropped
+
+
+def _snap_point(target, prev, grid, reach):
+    """grid 里离 target 最近、又不早于 prev + SNAP_MIN 的点；偏离超过 reach（歌放完了、拍点不够）就不吸附。"""
+    c = [g for g in grid if g >= prev + SNAP_MIN]
+    g = min(c, key=lambda x: abs(x - target)) if c else None
+    return g if g is not None and abs(g - target) <= reach else None
+
+
+def _beat_len(beats):
+    d = sorted(b - a for a, b in zip(beats, beats[1:]))
+    return d[len(d) // 2] if d else US // 2
+
+
+def _snap_durs(durs, t0, beats, bars):
+    """一段从 t0 开始、各镜头长 durs 的画面：内部切点吸附到拍点，段尾吸附到小节线。返回新的时长列表。
+    每个切点最多挪半拍（段尾最多半个小节）；吸附不上的保持原长。"""
+    beat = _beat_len(beats)
+    out, prev, target = [], t0, t0
+    for i, d in enumerate(durs):
+        target += d
+        last = i == len(durs) - 1
+        g = _snap_point(target, prev, bars if last else beats, beat * (BAR // 2 + 0.5) if last else beat)
+        out.append(g - prev if g is not None else d)
+        prev += out[-1]
+    return out
+
+
+def _snap_shots(shots, t0, beats, bars):
+    """自动挑的镜头卡点：逐个把出点挪到拍点上（镜头变长时先往后延，不行就入点往前挪）。返回没卡上的镜头数。"""
+    beat = _beat_len(beats)
+    prev, target, missed = t0, t0, 0
+    for i, sh in enumerate(shots):
+        target += sh["dur_us"]
+        last = i == len(shots) - 1
+        g = _snap_point(target, prev, bars if last else beats, beat * (BAR // 2 + 0.5) if last else beat)
+        delta = g - prev - sh["dur_us"] if g is not None else 0
+        if delta and not (_extend(sh, delta) or _extend(sh, delta, head=True)):
+            missed += 1               # 拍点用完（歌放完了）不算在这里：_Bgm.finish 会单独提醒歌不够长
+        prev += sh["dur_us"]
+    return missed
+
+
+class _Bgm:
+    """BGM 在成片里怎么铺：第一首从正片开头（快切开场之后）起，写了 from 的从那一章的第一项起；
+    beatsync 的歌从第一拍（或 anchor 最近的小节线）进，给纯画面段提供成片时间上的拍点。"""
+
+    def __init__(self, specs, songs, chapters, origin):
+        self.specs, self.songs, self.origin = specs or [], songs or {}, origin
+        self.order = {c["id"]: k for k, c in enumerate(chapters)}
+        self.spans, self.cur, self.nxt = [], None, 0
+
+    def enter(self, it, t):
+        while self.nxt < len(self.specs):
+            b = self.specs[self.nxt]
+            if b.get("from") is not None and self.order[it["chapter"]] < self.order[b["from"]]:
+                break
+            self._start(b, t if self.spans or b.get("from") is not None else self.origin)
+            self.nxt += 1
+
+    def _start(self, b, t):
+        if self.cur is not None:
+            self.cur["end_us"] = t
+        song = self.songs.get(b["path"]) if b.get("beatsync") else None
+        src, beats = _us(b.get("anchor", 0)), None
+        if song and song["beats"]:
+            bs = song["beats"]
+            src = min(bs[::BAR], key=lambda x: abs(x - src)) if "anchor" in b else bs[0]
+            beats = [x for x in bs if x >= src]
+        self.cur = {"path": os.path.expanduser(b["path"]), "start_us": t, "end_us": None, "src_us": src, "gain": b.get("gain", 0.2),
+                    "fade": b.get("fade", 1.5), "_beats": beats, "_dur": song["dur"] if song else None}
+        self.spans.append(self.cur)
+
+    def grid(self, t0):
+        """当前这首歌在成片时间上的 (拍点, 小节线)；这首歌不卡点（或还没开始放）返回 None。"""
+        c = self.cur
+        if c is None or not c["_beats"]:
+            return None
+        off = c["start_us"] - c["src_us"]
+        beats = [b + off for b in c["_beats"]]
+        return beats, beats[::BAR]
+
+    def song_time(self, t):
+        """成片 t 时刻放到了哪首歌的第几秒：(歌名, 歌内微秒)；没有 BGM 返回 None。"""
+        for c in reversed(self.spans):
+            if c["start_us"] <= t:
+                return os.path.basename(c["path"]), c["src_us"] + t - c["start_us"]
+        return None
+
+    def finish(self, total):
+        """(spans, warns)。spans：[{path, start_us, end_us, src_us, gain, fade}]，首尾相接铺到片尾。"""
+        if self.cur is not None:
+            self.cur["end_us"] = total
+        out, warns = [], []
+        for c in self.spans:
+            if c["end_us"] <= c["start_us"]:
+                continue
+            if c["_dur"] is not None and c["end_us"] - c["start_us"] > c["_dur"] - c["src_us"]:
+                t = c["start_us"] + c["_dur"] - c["src_us"]
+                warns.append(f"{os.path.basename(c['path'])} 不够长：{fmt(t)} 就放完了，之后是从头循环、切点不再卡拍。"
+                             "多给一首歌（bgm 里加一首并写 from），或少留些镜头")
+            out.append({k: v for k, v in c.items() if not k.startswith("_")})
+        for b in self.specs[self.nxt:]:
+            warns.append(f"{os.path.basename(b['path'])} 没用上：from={b.get('from')!r} 这一章没有保留的项")
+        return out, warns
+
+
+def layout(plan, clips, speech, silences, file_durs, opts, opening=None, songs=None, seed=7,
+           min_score=MIN_KEEP_SCORE):
+    """narration_plan → (shots 行, narration_track, 报告)。不读写文件；会占用 clips 的 used。
+    opening：快切开场那段素材（Clip），整段放在最前面；songs：{歌曲路径: {beats: [微秒], dur}}（卡点用）；
+    seed / min_score 只影响自动写法的纯画面段。"""
+    origin = opening.dur if opening is not None else 0
+    bgm = _Bgm(plan.get("bgm"), songs, plan["chapters"], origin)
+    picks, auto_dropped = _pick_auto_all(plan, clips, seed, min_score)
+    pieces_of, off_beat = {}, []
+
+    def visual(it, t0):
+        """排到这段纯画面时它有多长：有拍点就先卡点（自动挑的镜头直接改时长，点名的先定每块多长）。"""
+        grid = bgm.grid(t0)
+        if it.get("pool"):
+            if grid and _snap_shots(picks[it["id"]], t0, *grid):
+                off_beat.append(it["id"])
+            return sum(s["dur_us"] for s in picks[it["id"]])
+        L = _us(it["dur"])
+        n = max(1, min(len(it["visuals"]), L // MIN_SHOT))
+        ps = [L // n] * (n - 1) + [L - L // n * (n - 1)]
+        pieces_of[it["id"]] = _snap_durs(ps, t0, *grid) if grid else ps
+        return sum(pieces_of[it["id"]])
+
+    tl = timeline(plan, silences, file_durs, opts, origin, visual, bgm.enter)
+    sl = slots(tl, plan, opts, origin)
+    bgm_spans, bgm_warns = bgm.finish(tl["total_us"])
     items = {it["id"]: it for it in plan["items"]}
     marks = {m["item"]: m for m in tl["marks"]}
     chapters = plan["chapters"]
     ch_no = {c["id"]: k for k, c in enumerate(chapters, 1)}
     ch_title = {c["id"]: c.get("title", c["id"]) for c in chapters}
-    report = {"fallback": [], "unpaired": [], "skipped": [], "warns": [], "items": []}
+    report = {"fallback": [], "unpaired": [], "skipped": [], "warns": list(bgm_warns), "items": [],
+              "dropped": auto_dropped, "bgm": bgm_spans, "chapter_marks": []}
+    if off_beat:
+        report["warns"].append(f"{'、'.join(off_beat)}：有镜头没卡上拍（素材不够长，延不到拍点）")
     for it in plan["items"]:
         if it.get("skip"):
             report["skipped"].append((it["id"], it.get("skip_reason", "")))
@@ -571,7 +909,8 @@ def layout(plan, clips, speech, silences, file_durs, opts):
     for it in plan["items"]:
         if it.get("skip"):
             continue
-        ids = [it["clip_id"]] if it["type"] == "live" else [v["clip_id"] for v in it.get("visuals", [])]
+        ids = [it["clip_id"]] if it["type"] == "live" else \
+            [v["clip_id"] for v in it.get("visuals") or []] + list(it.get("pool") or [])
         pool.setdefault(it["chapter"], [])
         pool[it["chapter"]] += [c for c in ids if c in clips and c not in pool[it["chapter"]]]
 
@@ -597,13 +936,22 @@ def layout(plan, clips, speech, silences, file_durs, opts):
                      "item": it["id"], "vis": None}]
 
     # 2. 再按成片顺序给 line 铺画面
-    line_slots = [k for k, s in enumerate(sl) if not s["live"]]
+    line_slots = [k for k, s in enumerate(sl) if s["kind"] == "line"]
     prev_shot = None
+
+    def is_line(j):
+        """第 j 个槽是旁白句：它和前一个槽的分界可以挪一点（旁白的声音不动）。"""
+        return j < len(sl) and sl[j]["kind"] == "line"
     for k, s in enumerate(sl):
         if s["live"]:
             prev_shot = shots[k][-1]
             continue
         it = items[s["item"]]
+        if s["kind"] == "visual" and it.get("pool"):      # 自动挑好的镜头，时长在排时间线时已经定了
+            shots[k] = [dict(sh, item=it["id"], vis=None) for sh in picks[it["id"]]]
+            prev_shot = shots[k][-1]
+            continue
+        is_vis = s["kind"] == "visual"
         L = s["end_us"] - s["start_us"]
         vis = it.get("visuals", [])
 
@@ -615,26 +963,31 @@ def layout(plan, clips, speech, silences, file_durs, opts):
             return sh
         # 紧跟着的原声段用的素材：这一槽的最后一个镜头不能是它，否则同一素材前后相邻
         next_live = items[sl[k + 1]["item"]]["clip_id"] if k + 1 < len(sl) and sl[k + 1]["live"] else None
-        if prev_shot is not None and (L < MIN_SHOT or not vis):
+        if prev_shot is not None and not is_vis and (L < MIN_SHOT or not vis):
             if not vis:
                 report["unpaired"].append(it["id"])
-            # 原声段的画面就是用户给的那段声音，不能延长（会把范围外的原声以人声音量带进旁白）
-            if prev_shot["kind"] != "live" and prev_shot["clip"].clip_id != next_live:
+            # 原声段的画面就是用户给的那段声音，不能延长（会把范围外的原声以人声音量带进旁白）；纯画面段的镜头同理
+            if prev_shot["kind"] == "narr" and prev_shot["clip"].clip_id != next_live:
                 if _extend(prev_shot, L):
                     continue
                 # 素材只差不到 NUDGE_MAX 就到头（21.0s 的地图延续到 21.031s）：延长到头，零头挤给下一句
                 c = prev_shot["clip"]
                 short = prev_shot["in_us"] + prev_shot["dur_us"] + L - (c.dur - c.edge)
-                if 0 < short < NUDGE_MAX and k + 1 < len(sl) and not sl[k + 1]["live"] and _extend(prev_shot, L - short):
+                if 0 < short < NUDGE_MAX and is_line(k + 1) and _extend(prev_shot, L - short):
                     s["end_us"] -= short
                     sl[k + 1]["start_us"] -= short
                     continue
-        j = line_slots.index(k)
-        # 借来的画面不带原句的 at：那一刻是原句自己要用的，借用只取素材里还空着的地方
-        neighbours = [{"clip_id": v["clip_id"]} for jj in (j - 1, j + 1) if 0 <= jj < len(line_slots)
-                      for v in items[sl[line_slots[jj]]["item"]].get("visuals", [])]
-        n = max(1, min(len(vis), L // MIN_SHOT)) if vis else 1
-        pieces = [L // n] * (n - 1) + [L - L // n * (n - 1)]
+        # 借来的画面不带原句的 at：那一刻是原句自己要用的，借用只取素材里还空着的地方。
+        # 点名写法的纯画面段不借画面：凑不够就报错，由用户决定加素材还是调短
+        j = None if is_vis else line_slots.index(k)
+        neighbours = [] if is_vis else [
+            {"clip_id": v["clip_id"]} for jj in (j - 1, j + 1) if 0 <= jj < len(line_slots)
+            for v in items[sl[line_slots[jj]]["item"]].get("visuals", [])]
+        if is_vis:
+            pieces = list(pieces_of[it["id"]])
+        else:
+            n = max(1, min(len(vis), L // MIN_SHOT)) if vis else 1
+            pieces = [L // n] * (n - 1) + [L - L // n * (n - 1)]
         got = []
         for i, d in enumerate(pieces):
             remaining = d
@@ -646,11 +999,11 @@ def layout(plan, clips, speech, silences, file_durs, opts):
                 # reuse 画面可以紧挨着用同素材的原声段（但仍不和前一个镜头同素材）
                 soft = frozenset({next_live} - {last["clip"].clip_id if last else None}) if next_live else frozenset()
                 own = ([vis[i]] if i < len(vis) else []) + [v for v in vis if v is not (vis[i] if i < len(vis) else None)]
-                others = [clips[c] for c in pool.get(it["chapter"], []) if c not in avoid]
+                others = [] if is_vis else [clips[c] for c in pool.get(it["chapter"], []) if c not in avoid]
                 # 先找能整块盖住的；素材都比这块短时，放得下多少放多少，剩下的交给下一个候选。
                 # 本块指定的画面最优先，其次本句别的画面，最后才是借来的（相邻句的画面、本章出现过的素材）
                 tail = i == len(pieces) - 1
-                nudge_ok = tail and k + 1 < len(sl) and not sl[k + 1]["live"]
+                nudge_ok = tail and is_line(k + 1)
 
                 def place(rem, avoid=avoid, own=own, others=others, tail=tail, soft=soft, nudge_ok=nudge_ok):
                     p_ = (_place_any(own[:1], clips, avoid, rem, speech, False, soft=soft)
@@ -667,8 +1020,14 @@ def layout(plan, clips, speech, silences, file_durs, opts):
                     return p_ or _place_any(neighbours + [{"clip_id": c.clip_id} for c in pool_],
                                             clips, avoid, rem, speech, True, tail, soft, nudge_ok)
                 placed = place(remaining)
+                if placed is None and is_vis:      # 点名的画面只有这一段素材：和前一个镜头同素材也照用（用户点的）
+                    placed = place(remaining, avoid=set())
                 if placed is not None:
                     own_src(placed)
+                if placed is None and is_vis:
+                    raise ValueError(f"{it['id']}：这段纯画面要 {L / US:g}s，点名的画面只凑得出 {(L - sum(pieces[i:]) + d - remaining) / US:.1f}s"
+                                     "（素材不够长、有坏帧，或已经被别处用了）：多点几个画面、把 dur 调短，"
+                                     "或改成 pool 写法自动挑（不会用慢放、定格或重复画面来凑）")
                 if placed is None:
                     raise ValueError(f"章节 {it['chapter']}（{it['id']}）没有可用的素材来铺这句旁白："
                                      f"本句和相邻句的画面都被占用或不够 {MIN_SHOT / US:g}s，给这句多配一两个画面")
@@ -685,7 +1044,7 @@ def layout(plan, clips, speech, silences, file_durs, opts):
                     elif i + 1 < len(pieces):
                         pieces[i + 1] += remaining
                         remaining = 0
-                    elif remaining < NUDGE_MAX and k + 1 < len(sl) and not sl[k + 1]["live"]:
+                    elif remaining < NUDGE_MAX and is_line(k + 1):
                         # 微小零头（如 21.0s 的地图配 21.031s 的槽）：分界线提前，挤给下一句，不为它切一刀
                         s["end_us"] -= remaining
                         sl[k + 1]["start_us"] -= remaining
@@ -705,16 +1064,29 @@ def layout(plan, clips, speech, silences, file_durs, opts):
         if any(g["dur_us"] < MIN_SHOT for g in got):
             report["warns"].append(f"{it['id']}：有个镜头不到 {MIN_SHOT / US:g}s（本句和相邻句的素材都凑不出更长的），"
                                    "给这句多配一个画面，或在剪映里手动调")
+        if is_vis:
+            for g in got:
+                g["kind"] = "vis"
         shots[k] = got
         prev_shot = got[-1]
 
     # 3. 输出（srcs 与 rows 一一对应；slots 是零头挤过之后的最终槽，fx 按它们算）
     rows, t = [], 0
     report["srcs"], report["slots"] = [], [dict(s) for s in sl]
+    if opening is not None:      # 快切开场：整段素材放在最前面，不属于任何一项
+        rows.append({"idx": 1, "chapter": 0, "chapter_title": "开场", "chapter_function": "opening", "kind": "opening",
+                     "name": opening.name, "source": opening.path, "in_s": 0.0, "dur_s": round(origin / US, 3),
+                     "start_s": 0.0, "in_us": 0, "dur_us": origin, "start_us": 0, "score": 0, "mute": ""})
+        report["srcs"].append({"item": OPENING_ITEM, "vis": None, "clip_id": opening.clip_id})
+        t = origin
+    seen_ch = set()
     for k, s in enumerate(sl):
         it = items[s["item"]]
+        if it["chapter"] not in seen_ch:
+            seen_ch.add(it["chapter"])
+            report["chapter_marks"].append((ch_title[it["chapter"]], s["start_us"], bgm.song_time(s["start_us"])))
         report["items"].append({"item": it["id"], "start_us": s["start_us"], "end_us": s["end_us"],
-                                "text": it.get("text", it.get("reason", "")), "live": s["live"],
+                                "text": it.get("text", it.get("reason", "")), "live": s["live"], "kind": s["kind"],
                                 "shots": [(sh["clip"].clip_id, sh["in_us"], sh["dur_us"],
                                            {f: True for f in ("reuse", "mute") if sh.get(f)})
                                           for sh in shots.get(k, [])]})
@@ -729,9 +1101,17 @@ def layout(plan, clips, speech, silences, file_durs, opts):
             t += sh["dur_us"]
     track = {"audio": [dict(a, file=plan["files"][a["fid"]]) for a in tl["audio"]],
              "subs": [], "speech": [], "live": [], "bgm": [], "total_us": tl["total_us"]}
+    if plan.get("voice") is not None:
+        track["voice"] = plan["voice"]
+    if opening is not None:
+        track["opening"] = {"clip_id": opening.clip_id, "dur_us": origin}
+    if plan.get("bgm"):
+        track["bgm_spans"] = bgm_spans
     for s in sl:
         it, m = items[s["item"]], marks[s["item"]]
-        if s["live"]:
+        if s["kind"] == "visual":
+            pass                      # 没有人声，也没有字幕
+        elif s["live"]:
             src0 = round(it["start"] * US) - (m["start_us"] - s["start_us"])
             track["live"].append({"start_us": s["start_us"], "dur_us": s["end_us"] - s["start_us"],
                                   "clip_id": it["clip_id"], "src_us": src0})
@@ -747,7 +1127,7 @@ def layout(plan, clips, speech, silences, file_durs, opts):
         if mode == "up" and s["live"] and any(a + d > s["start_us"] and a < s["end_us"] for a, d in track["speech"]):
             report["warns"].append(f"{it['id']}：原声段里有人说话，标 bgm: up 会把人声盖住，已忽略")
             mode = None
-        if mode == "drop" or (mode == "up" and s["live"]):
+        if mode == "drop" or (mode == "up" and s["kind"] != "line"):
             track["bgm"].append({"start_us": s["start_us"], "dur_us": s["end_us"] - s["start_us"], "mode": mode})
     return rows, track, report
 
@@ -781,9 +1161,18 @@ def note_at(notes, cid, t_s):
 
 def _print_report(plan, rows, track, report, notes, fx_notes=None):
     items = {it["id"]: it for it in plan["items"]}
-    print(f"成片 {fmt(track['total_us'])}，{len(rows)} 个镜头，旁白 {len(track['audio'])} 段，原声段 {len(track['live'])} 个")
+    n_vis = sum(e.get("kind") == "visual" for e in report["items"])
+    print(f"成片 {fmt(track['total_us'])}，{len(rows)} 个镜头，旁白 {len(track['audio'])} 段，原声段 {len(track['live'])} 个"
+          + (f"，纯画面段 {n_vis} 个" if n_vis else ""))
+    if track.get("opening"):
+        print(f"  {fmt(0)}–{fmt(track['opening']['dur_us'])} 快切开场 {track['opening']['clip_id']}（自带音乐，BGM 从它结束后起）")
     for e in report["items"]:
-        tag = "原声" if e["live"] else "旁白"
+        tag = "原声" if e["live"] else "画面" if e.get("kind") == "visual" else "旁白"
+        if e.get("kind") == "visual":
+            it = items[e["item"]]
+            how = "自动挑" if it.get("pool") else "点名"
+            want = f"，要 {it['dur']:g}s" if it.get("dur") is not None else ""
+            e = dict(e, text=f"{how}，实际 {(e['end_us'] - e['start_us']) / US:.1f}s{want}")
         print(f"  {fmt(e['start_us'])}–{fmt(e['end_us'])} {e['item']} {tag}「{e['text'][:24]}」")
         if not e["live"] and not e["shots"]:
             print("      （延续上一镜头）")
@@ -794,6 +1183,14 @@ def _print_report(plan, rows, track, report, notes, fx_notes=None):
             print(f"      ⤷ {x}")
     for iid, why in report["skipped"]:
         print(f"  跳过 {iid}「{items[iid].get('text', '')[:20]}」：{why}")
+    for iid, cid, why in report.get("dropped", []):
+        print(f"  没用上 {cid}（{iid}）：{why}  {note_at(notes, cid, 0)[:30]}")
+    for b in report.get("bgm", []):
+        print(f"  BGM {fmt(b['start_us'])}–{fmt(b['end_us'])} {os.path.basename(b['path'])}（从歌内 {b['src_us'] / US:.1f}s 进）")
+    if report.get("bgm"):
+        for title, t, st in report.get("chapter_marks", []):
+            if st:
+                print(f"    {fmt(t)} 进入「{title}」时，{st[0]} 放到 {st[1] / US:.1f}s")
     for iid, cid in report["fallback"]:
         print(f"  ⚠ {iid} 没配到你指定的画面，用了 {cid}")
     if report["unpaired"]:
@@ -805,6 +1202,54 @@ def _print_report(plan, rows, track, report, notes, fx_notes=None):
         print(f"  会员：{'、'.join(vip)}")
 
 
+def _needs_narration(plan_path):
+    """这份编排要不要旁白转写：还没有编排、读不了、或里面有旁白句时要。"""
+    try:
+        with open(plan_path, encoding="utf-8") as f:
+            plan = json.load(f)
+        return any(it.get("type") == "line" for it in plan["items"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return True
+
+
+def find_opening(work, plan, clips):
+    """编排选了快切开场时，找到 opening.py --register 登记的那段素材（orientation.json 里标着 opening）。
+    没选返回 None；选了但找不到抛 ValueError。opening 里写了 clip 就用它。"""
+    op = plan.get("opening") or {}
+    if op.get("style", "none") == "none":
+        return None
+    cid = op.get("clip")
+    if cid is None:
+        orient = load_json(os.path.join(work, "orientation.json"), default={}, kind=dict).get("clips", {})
+        marked = [c for c, d in orient.items() if isinstance(d, dict) and d.get("opening")]
+        cid = marked[-1] if marked else None
+    if cid is None or cid not in clips:
+        raise ValueError("opening 选了 fastcut，但还没有登记好的快切开场：先按 references/opening.md 跑 "
+                         "opening.py --work W --res 2160 --register（不想要开场就把 style 改成 none）")
+    return clips[cid]
+
+
+def load_songs(work, plan):
+    """编排里要卡点的歌 → {路径: {beats: [微秒], dur: 微秒}}，读自 beatsync.py --analyze 写的 bgm_analysis.json。
+    歌曲文件不存在、或要卡点的歌还没分析过，抛 ValueError。"""
+    songs = {}
+    known = {s["path"]: s for s in load_json(os.path.join(work, "bgm_analysis.json"), default=[], kind=list)
+             if isinstance(s, dict) and s.get("beats_s")}
+    for b in plan.get("bgm") or []:
+        path = os.path.expanduser(b["path"])
+        if not os.path.exists(path):
+            raise ValueError(f"找不到 BGM 文件 {b['path']}")
+        if not b.get("beatsync"):
+            continue
+        s = known.get(b["path"]) or known.get(path)
+        if s is None:
+            need = " ".join(f"--song '{x['path']}'" for x in plan["bgm"] if x.get("beatsync"))
+            raise ValueError(f"{os.path.basename(path)} 要卡点，但还没分析过拍点：先跑 "
+                             f"beatsync.py --work {work} {need} --analyze")
+        songs[b["path"]] = {"beats": [_us(x) for x in s["beats_s"]], "dur": _us(s["dur_s"])}
+    return songs
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--work", required=True)
@@ -812,16 +1257,24 @@ def main(argv=None):
     ap.add_argument("--script", help="旁白稿 [{id, text}]（--draft 时用来对齐、挑重录）")
     ap.add_argument("--force", action="store_true", help="--draft 时覆盖已有的 narration_plan.json")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--seed", type=int, default=7, help="自动挑镜头的纯画面段：换个数能换一版镜头时长")
+    ap.add_argument("--min-score", type=float, default=MIN_KEEP_SCORE,
+                    help="自动挑镜头的纯画面段：没写 dur 时，低于此分的素材整段不要")
     for f in fields(Opts):
         if f.name not in ("edge_max", "fade"):
             ap.add_argument("--" + f.name.replace("_", "-"), type=float, default=f.default)
     args = ap.parse_args(argv)
     W = args.work
+    plan_path = os.path.join(W, "narration_plan.json")
     speech_vo = _load(os.path.join(W, "narration_speech.json"))
-    if speech_vo is None:
+    if speech_vo is None and not args.draft and not os.path.exists(plan_path):
+        print(f"{plan_path} 不存在：先写编排（格式见 references/narration.md）；自己录旁白的片子先跑 "
+              "transcribe.py --narration 和 narrate.py --draft", file=sys.stderr)
+        return 1
+    if speech_vo is None and (args.draft or _needs_narration(plan_path)):
         print(f"{W}/narration_speech.json 不存在：先跑 transcribe.py --narration", file=sys.stderr)
         return 1
-    plan_path = os.path.join(W, "narration_plan.json")
+    speech_vo = speech_vo or {}        # 只用原声 / 不配人声的片子没有旁白文件
     if args.draft:
         if os.path.exists(plan_path) and not args.force:
             print(f"{plan_path} 已存在；要重新生成加 --force", file=sys.stderr)
@@ -837,7 +1290,10 @@ def main(argv=None):
         print(f"{plan_path} 不存在：先跑 --draft", file=sys.stderr)
         return 1
     clips, _ = load_clips(W)
-    file_durs = {fid: speech_vo["durations"][fid] for fid, p in plan.get("files", {}).items()
+    if not isinstance(plan, dict):
+        print(f"{plan_path} 的最外层应该是对象 {{…}}", file=sys.stderr)
+        return 1
+    file_durs = {fid: speech_vo["durations"][fid] for fid, p in (plan.get("files") or {}).items()
                  if os.path.exists(p) and fid in speech_vo.get("durations", {})}
     catalog = None
     if fx.has_fx(plan):    # 只读一次，校验和计算共用；读坏了交给 validate 报错
@@ -849,10 +1305,16 @@ def main(argv=None):
     if errs:
         print("narration_plan.json 有问题：\n  " + "\n  ".join(errs), file=sys.stderr)
         return 1
+    if voice_of(plan) == "tts":
+        print(tts_message(), file=sys.stderr)
+        return 2
     opts = Opts(**{f.name: getattr(args, f.name) for f in fields(Opts) if hasattr(args, f.name)})
     speech = _load(os.path.join(W, "speech.json"), {})
     try:
-        rows, track, report = layout(plan, clips, speech, speech_vo.get("silences", {}), file_durs, opts)
+        opening = find_opening(W, plan, clips)
+        songs = load_songs(W, plan)
+        rows, track, report = layout(plan, clips, speech, speech_vo.get("silences", {}), file_durs, opts,
+                                     opening, songs, args.seed, args.min_score)
     except ValueError as e:
         print(str(e), file=sys.stderr)
         return 1

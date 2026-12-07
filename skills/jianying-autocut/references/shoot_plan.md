@@ -1,11 +1,14 @@
-# 拍摄脚本页面（模式 A 写脚本，模式 B 对素材）
+# 拍摄脚本页面（拍摄前写脚本，拍完对素材、确认编排）
 
 拍摄脚本放在一个 Claude Artifact 页面里：用户在页面上看、勾选、确认，你用 `ArtifactData` 读写页面的数据库。
-剪辑流程本身只认本地文件：进入 4c 时把数据库导出成 `W/shoot_plan.json` 和 `W/matches.json`，再跑 `match.py`。
+剪辑流程本身只认本地文件：确认后把数据库导出成 `W/narration_plan.json`（导出规则见 `narration.md`「和页面打通」），再跑 `narrate.py`。
+
+所有新片子的「剪辑」视图都是逐项列表（`plan/meta.kind: "narration"`，用 `lines` / `nmatch`）。下面「匹配」「导出并生成故事」两节讲的镜头对照表
+（`matches` / `extras` → `match.py` → `story_plan.json`）是旧流程，旧页面还能照常打开和导出；新片子里，镜头对到的素材直接写成各项的画面建议（见「新流程：镜头对到项上」）。
 
 页面模板：`assets/shoot_plan_page.html`（相对本 skill 目录）。
 
-## 写骨架（模式 A 的 A1，或把用户口述的故事整理成骨架）
+## 写骨架（拍摄前的 A1，或把用户口述的故事整理成骨架）
 
 借 `vendor/video-script-refs/creative-editing-playbook.md` 的导演方法，按出发前的视角收窄：
 
@@ -31,24 +34,24 @@
    - `chapters/<ch1…>`：`{order, title, function, rhythm}`
    - `shots/<S01…>`：`{chapter, order, kind, desc, size, duration, talk, tips, done: false, note: "", edited_by_user: []}`
 3. 把链接给用户：手机上登录 claude.ai 打开，拍完一个勾一个。
-4. 模式 B 开始时把链接写进 `W/shoot_plan_url`（一行），之后重跑任何一步都从这里找。用户找不到链接时用
+4. 剪辑开始时把链接写进 `W/shoot_plan_url`（一行），之后重跑任何一步都从这里找。用户找不到链接时用
    `Artifact list` 帮他找。
 
 ## 数据库结构
 
 | 路径 | 字段 | 你写 | 用户在页面上写 |
 |---|---|---|---|
-| `plan/meta` | `title`, `theme`（本期主题）, `intent`, `place`, `days`, `stage`（`shooting` / `editing`）；旁白片另有 `kind: "narration"`、`intro`、`outro`（效果对象） | ✓ | `title`, `theme`, `intent`；片头片尾确认 / 改 / 去掉 |
+| `plan/meta` | `title`, `theme`（本期主题）, `intent`, `place`, `days`, `stage`（`shooting` / `editing`）；剪辑时另有 `kind: "narration"`、`voice`（`record` / `live` / `none` / `tts`）、`opening: {style}`、`dropped: [{clip_id, reason}]`（试排没用上的素材）、`intro`、`outro`（效果对象） | ✓ | `title`, `theme`, `intent`；片头片尾确认 / 改 / 去掉 |
 | `chapters/<id>` | `order`, `title`, `function`, `rhythm` | 初稿 | 改名、改顺序、增删 |
 | `shots/<id>` | `chapter`, `order`, `kind`, `desc`, `size`, `duration`, `talk`, `tips`, `done`, `note`, `edited_by_user` | 初稿 | 勾选、备注、改描述、增删 |
 | `clips/<clip_id>` | `thumbs: [{id, t}]`（asset id + 素材内秒数）, `desc`, `duration` | ✓ | 只读 |
 | `matches/<shot_id>` | `clip_id`, `at`, `start`, `end`, `confidence`（high/mid/low）, `reason`, `confirmed`, `by` | 建议 | 确认、改素材或秒数 |
 | `extras/<clip_id>` | `chapter`, `at`, `reason`, `accepted`（null / true / false） | 建议 | 采纳、拒绝 |
 | `requests/<id>` | `text`, `status`（new / done / not_found）, `reply`, `created` | `status`, `reply` | `text` |
-| `lines/<L01…>` | `chapter`, `order`, `kind`（`narr` 旁白 / `live` 这里放原声）, `text`, `shots: [shot_id]`, `est_s`, `edited_by_user` | 旁白稿初稿 | 增删改、关联镜头 |
-| `nmatch/<id>` | `file`, `start`, `end`, `skip`, `skip_reason`, `visuals: [{clip_id, at}]`, `confidence`, `reason`, `confirmed`, `by`；稿外的转写句另有 `chapter`, `order`, `text`；`live` 句用 `clip_id` + `start/end`（素材内秒）；旁白片的效果：`transition`、`effect`、`visuals[i].filter`（效果对象见 `narration.md`） | 剪辑时的建议 | 确认、换画面、改时间、跳过 / 恢复；效果逐个确认 / 改 / 去掉（写 `null`） |
+| `lines/<L01…>` | `chapter`, `order`, `kind`（`narr` 旁白 / `live` 这里放原声 / `visual` 这里只放画面）, `text`, `shots: [shot_id]`, `est_s`, `edited_by_user` | 旁白稿初稿 | 增删改、关联镜头 |
+| `nmatch/<id>` | `file`, `start`, `end`, `skip`, `skip_reason`, `visuals: [{clip_id, at}]`, `confidence`, `reason`, `confirmed`, `by`；稿外的转写句另有 `chapter`, `order`, `text`；`live` 句用 `clip_id` + `start/end`（素材内秒）；`visual` 句用 `dur` + `visuals`（点名）或 `pool` + `pins`（自动），试排结果 `picked`、`actual_dur`（只读）；旁白片的效果：`transition`、`effect`、`visuals[i].filter`（效果对象见 `narration.md`） | 剪辑时的建议 | 确认、换画面、改时间、跳过 / 恢复；效果逐个确认 / 改 / 去掉（写 `null`） |
 
-旁白片（`plan/meta.kind: "narration"`）的写法和导出见 `narration.md`。`lines.est_s` 留空时页面按约 4 字/秒自己估；
+逐项列表（`plan/meta.kind: "narration"`）的写法和导出见 `narration.md`。`lines.est_s` 留空时页面按约 4 字/秒自己估；
 用户改了 `text` 页面会把 `est_s` 清空。
 
 ### 不覆盖用户的改动
@@ -61,7 +64,19 @@
 
 章的顺序决定成片里章节的顺序（钩子章总在最前）；同一章内的镜头在成片里按拍摄时间排，页面上调镜头顺序只改脚本本身。
 
-## 匹配（模式 B 的 4a）
+## 新流程：镜头对到项上
+
+拍完回来，页面上有勾过的 `shots`。你按 `scene_notes.json`（画面）和 `speech.json`（口播）给每个镜头找素材，方法同下面「匹配」的第 2 步，但结果不写 `matches`，而是：
+
+- 口播镜头（`kind: talk`）→ 一个原声段：`lines/<id>`（`kind: "live"`，`shots: [镜头 id]`）+ `nmatch/<id>`（`clip_id`、整句的 `start/end`）。
+- 画面镜头 → 它所在章的纯画面段：对上的那一刻写成 `visuals[i].at`（点名）或 `pins`（自动），`lines.shots` 关联这些镜头。
+- 计划外的好素材：放进对应章纯画面段的 `pool`，值得留的瞬间加 `pins`，在 `reason` 里说明。
+- 漏拍的镜头：页面的拍摄视图里它没有勾；在回复里列出来，并说明成片里用什么顶上（或这一拍就没有了）。
+- 缩略图：出现在各项里的素材照「匹配」第 4 步上传，写 `clips/<clip_id>`。
+
+然后按 SKILL.md「第 5–7 步」试排、请用户确认、导出。
+
+## 匹配（旧流程的 4a）
 
 前提：第 1–3 步跑完，有 `scene_notes.json`、`speech.json`、`thumbs/`。
 

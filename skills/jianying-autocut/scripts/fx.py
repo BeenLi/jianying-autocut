@@ -102,6 +102,8 @@ def validate_fx(plan, catalog):
         if k in plan:
             errs += _check(k, plan[k], k, catalog)
     first = next((it for it in plan.get("items", []) if isinstance(it, dict) and not it.get("skip")), None)
+    if isinstance(plan.get("opening"), dict) and plan["opening"].get("style") == "fastcut":
+        first = None      # 前面有快切开场：第一项可以写转场（从开场切进来）
     n_tr = n_fx = 0
     for it in plan.get("items", []):
         if not isinstance(it, dict):
@@ -208,6 +210,9 @@ def compute_fx(plan, rows, srcs, slots, catalog):
         for kind, r in (("intro", 0), ("outro", len(rows) - 1)):
             a = plan.get(kind)
             if not a:
+                continue
+            if kind == "intro" and srcs[0]["item"] == "__opening__":
+                warns.append(f"片头 {a['type']} 忽略：最前面是快切开场，它自己带开头")
                 continue
             e = catalog[kind][a["type"]]
             d, lim = round(e["dur"] * US), int(rows[r]["dur_us"]) // (2 if both else 1)

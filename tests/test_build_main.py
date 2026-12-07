@@ -58,7 +58,7 @@ def test_replace_keeps_old_draft_when_inputs_missing(tmp_path, monkeypatch):
 
 def test_build_happy_path_verifies(tmp_path, monkeypatch):
     drafts, work, _ = _setup(tmp_path)
-    _run(monkeypatch, "--work", str(work), "--name", "新草稿", "--drafts-dir", str(drafts), "--titles")
+    _run(monkeypatch, "--work", str(work), "--name", "新草稿", "--drafts-dir", str(drafts))
     d = json.load(open(drafts / "新草稿" / "draft_info.json"))
     assert d["new_version"] == "164.0.0" and d["duration"] == 5000000
 
@@ -532,3 +532,10 @@ def test_build_reports_fx_summary(tmp_path, monkeypatch, capsys):
     _fx_build(tmp_path, monkeypatch)
     out = capsys.readouterr().out
     assert "✓ 效果逐个对上" in out and "转场 1 个、特效 1 个、滤镜 1 个、片头片尾动画 2 个" in out
+
+
+def test_titles_flag_is_gone(tmp_path, monkeypatch):
+    drafts, work, old = _setup(tmp_path)
+    with pytest.raises(SystemExit):
+        _run(monkeypatch, "--work", str(work), "--name", "新草稿", "--drafts-dir", str(drafts), "--titles")
+    assert (old / "keep.txt").exists()

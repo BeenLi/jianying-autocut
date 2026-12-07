@@ -4,8 +4,8 @@
 
 <p align="center">
   <b>Turn a folder of travel / vlog footage into a story-ordered rough-cut draft that JianYing Pro (剪映专业版) opens directly.</b><br>
-  AI first understands the footage, then picks shots to a story and builds a JianYing draft with chapter titles, subtitles, voice-over and BGM. All you do is polish and export in JianYing.<br>
-  Let Claude write the story, plan a shooting script before you go and cut to it afterwards, or record a voice-over first and let the pictures follow it.
+  AI first understands the footage, then picks shots to a story and builds a JianYing draft with subtitles, voice-over and BGM. All you do is polish and export in JianYing.<br>
+  Let Claude write the story, or plan a shooting script before you go and cut to it afterwards; for the voice, use live sound only, record your own narration, or go without a voice and just play BGM.
 </p>
 
 <p align="center">
@@ -29,111 +29,125 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ---
 
-## Three ways to use it
+## One flow, two choices
 
-| Your situation | What you do | Where the story comes from | What sets the pace |
-|:--|:--|:--|:--|
-| Footage shot, no story in mind | Hand the folder to Claude | Claude writes one after reviewing the footage | Long/short shot rhythm (beat sync optional) |
-| Not shot yet, or shot with your own story | Write a **shooting script** first (or tell Claude the story); cut to it afterwards | Your script; Claude matches footage to each shot | Long/short shot rhythm (beat sync optional) |
-| You want a narrated vlog | Record the **voice-over** first (the script can hold a narration draft) | Your voice-over; Claude picks footage for each sentence | The voice-over |
+Every film goes through the same flow: the story is confirmed on a page and the pictures are laid out the same way. Before starting you settle two things:
 
-All three share steps 1–3 (inventory, frame scoring, understanding the footage) and the final build step; they differ in how the story and shots are decided in between.
+| Choice | Options | Notes |
+|:--|:--|:--|
+| **Voice** | Live sound only (default) | All speech comes from the footage: talking to camera, conversations on location |
+| | Your own narration | Record a voice-over first (the script can hold a narration draft); pictures follow each sentence |
+| | No voice | Pictures, ambient sound and BGM only |
+| | AI voice-over | 🚧 The option exists but is not implemented; choosing it reports "not supported yet" |
+| **Opening** | Fast-cut opening | An opening that cuts faster and faster, with its own music and title, placed first; the BGM starts only after it ends |
+| | No opening | The film starts on its first shot |
+| | More opening styles | 🚧 Planned (placeholder) |
+
+Where the story comes from is separate from those choices: Claude can write it after reviewing the footage, you can write a **shooting script** before you go and cut to it, or you can simply tell Claude the story.
+
+The cut is laid out item by item, and there are only three kinds of item:
+
+| Item | What it is | What sets its length |
+|:--|:--|:--|
+| Live segment | Picture and sound both from the footage (someone speaking, location sound worth hearing) | How long the line is |
+| Visual segment | Pictures with no voice. Name the shots you want, or hand over a pile of clips and let it pick | You, or the shots that are kept; with BGM the cuts land on beats |
+| Narration line | One sentence of your voice-over, with pictures following it (only with "your own narration") | How long the sentence is |
 
 ## Workflow
 
 <p align="center">
-  <img alt="jianying-autocut workflow: footage → inventory and scoring → Claude describes frames from contact sheets, local Whisper transcribes speech → Claude writes the story → shot planning and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.png" width="100%">
+  <img alt="jianying-autocut workflow: footage → inventory and scoring → Claude describes frames from contact sheets, local Whisper transcribes speech → Claude writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.png" width="100%">
 </p>
 
 | Step | What happens | Output (under `_autocut/`) |
 |:--|:--|:--|
-| **0&nbsp;Request**<br><sub>you</sub> | Footage folder, this episode's theme (one word, e.g. "training hike"), one-line background, BGM or not | — |
-| **1&nbsp;Inventory**<br><sub>`probe.py`</sub> | Duration, resolution, capture time, silent stretches; clip IDs stay stable per file | `inventory.csv` |
-| **2&nbsp;Frame scoring**<br><sub>`frames.py`</sub> | Key frame every 8 s, blur and exposure checks, contact sheets | `frames.csv` `contact/` |
-| **3&nbsp;Understand footage**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude reads the contact sheets to write scene notes and check orientation; local Whisper transcribes speech at no extra charge | `footage_brief.md`, `orientation.json` |
-| **4&nbsp;Write the story**<br><sub>Claude · `match.py`</sub> | Hook / setup / turn / climax / ending; drops unrelated footage; optional parallel montage. With a shooting script, Claude matches footage to shots instead and you confirm on the page | `story_plan.json` |
-| **4.5&nbsp;Fast-cut opening**<br><sub>Claude · `opening.py`</sub> | Optional: Claude picks scenery / the genre's highlight (the hard going, for a hike) / story / surprise moments into a beat sheet: a line of live sound to open, cuts that get faster and faster, a black beat, then the title, with original music; the rendered clip is registered as footage and placed at the very start of the film | `opening/*_快切开场_*.mp4` |
-| **5&nbsp;Shot plan**<br><sub>`plan.py`</sub> | Keeps only key segments and lists what it drops, picks shots with a long/short rhythm, avoids bad frames, snaps to silence; dry-run first | `shots.csv` |
-| **5.5&nbsp;Beat sync**<br><sub>`beatsync.py`</sub> | Optional: snaps cuts to beats and chapter changes to bars, can align the climax with a high-energy section of the song | `shots.csv`, `bgm_plan.json` |
-| **6&nbsp;Build draft**<br><sub>`build.py`</sub> | Main video track + chapter titles + subtitles + voice-over + BGM, read back and self-checked after writing | JianYing draft |
-| **6.5&nbsp;Cover**<br><sub>Claude · `cover.py`</sub> | Optional: Claude picks a hero frame and thumbnails and distils a title from the story; once you confirm, they are composed into a Xiaohongshu cover (4:3 for landscape films, 3:4 for portrait) | `封面/*.png` |
-| **6.6&nbsp;Hashtags**<br><sub>Claude</sub> | Optional: 10 Xiaohongshu hashtags from the episode's theme, places and story highlights, on one line ready to paste | — |
-| **7&nbsp;Polish and export**<br><sub>you</sub> | Color, transitions, subtitles and export in JianYing | Final video |
+| **0&nbsp;Brief**<br><sub>you</sub> | Sort your footage yourself first; then the footage folder, the episode's theme (one word), a one-line background, which voice, fast-cut opening or not, BGM or not | — |
+| **1&nbsp;Inventory**<br><sub>`probe.py`</sub> | Length, resolution, capture time, silences; clip ids stay stable per file | `inventory.csv` |
+| **2&nbsp;Sample and score**<br><sub>`frames.py`</sub> | A key frame every 8 seconds, blur and exposure checks, contact sheets | `frames.csv` `contact/` |
+| **3&nbsp;Understand the footage**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude writes scene notes from the contact sheets and checks orientation; local Whisper transcribes speech at no extra cost | `footage_brief.md`, `orientation.json` |
+| **4&nbsp;Write the story**<br><sub>Claude</sub> | Hook / setup / turn / climax / ending, written as an item-by-item arrangement and published to a page. With a shooting script, Claude matches footage to the planned shots instead | The page (Claude Artifact) |
+| **4.5&nbsp;Fast-cut opening**<br><sub>Claude · `opening.py`</sub> | If you chose it: Claude picks scenery / genre highlights / story / surprises into a beat sheet; opens on a line of live sound, cuts faster and faster, lands the title after a black beat, with original music | `opening/*_快切开场_*.mp4` |
+| **5&nbsp;Trial layout**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze`</sub> | Picks shots, avoids bad frames, snaps to beats and works out how long each item is; the picked shots and the unused clips are written back to the page | — |
+| **6&nbsp;Confirm**<br><sub>you</sub> | Confirm pictures, lengths, transitions and effects item by item on the page; changes trigger another trial layout | — |
+| **7&nbsp;Build draft**<br><sub>`narrate.py` · `build.py`</sub> | Main video track + subtitles + voice-over + BGM + transitions and effects, read back and self-checked after writing | `shots.csv`, JianYing draft |
+| **7.5&nbsp;Cover**<br><sub>Claude · `cover.py`</sub> | Optional: Claude picks a hero image and thumbnails and distils a title from the story; once you confirm, it composes a Xiaohongshu cover (4:3 for landscape films, 3:4 for portrait) | `封面/*.png` |
+| **7.6&nbsp;Hashtags**<br><sub>Claude</sub> | Optional: 10 Xiaohongshu hashtags from the episode's theme, places and story highlights, on one line ready to paste | — |
+| **8&nbsp;Polish and export**<br><sub>you</sub> | Color, subtitle edits and export in JianYing | Final video |
 
+You confirm twice in total: the brief at step 0, and the page at step 6.
 
 ### Shooting script: write it before you go, cut to it afterwards
 
 1. **Before shooting**: tell Claude where you are going, for how long and what the story is. It writes a shooting script:
-   chapters, a shot list (shot size, length, tips), talking-to-camera points, and a narration draft per chapter if you want a
-   voice-over film. The script is published as a Claude Artifact page only you can open.
+   chapters, a shot list (shot size, length, tips), talking-to-camera points, and a narration draft per chapter if you will
+   record your own narration. The script is published as a Claude Artifact page only you can open.
 2. **On location**: open the page on your phone, tick each shot as you get it and jot notes; add, edit or remove shots on the spot.
-3. **After shooting**: steps 1–3 run as usual, and step 4 does not invent a story: Claude matches footage to each planned shot.
-   Switch the same page to "剪辑" (edit) to see each match (with thumbnails), the shots you missed and good unplanned footage;
-   confirm, swap footage, accept or reject, or ask for more ("add the bit where we got lost") and Claude goes looking.
-   Once you are done, `match.py` writes `story_plan.json` and the rest runs as usual.
+3. **After shooting**: steps 1–3 run as usual, and step 4 does not invent a story: Claude matches footage to each planned shot
+   and writes the matches in as the suggested pictures for each item. Switch the same page to "剪辑" (edit) to confirm item by
+   item, swap pictures and change lengths; missed shots are flagged.
 
-No script, just a story you told Claude? It turns that into the same page for you to confirm.
+No script, just a story you told Claude, or a story Claude wrote? You confirm it on the same kind of page.
 
-### Voice-over films: record first, pictures follow
+### Your own narration
 
 1. **Record**: one long take (slips and retakes are fine) or one file per chapter. If the script has a narration draft, the page's
    "录音稿" (recording script) view works as a teleprompter.
 2. **Transcribe and draft**: `transcribe.py --narration` transcribes sentence by sentence (with word timings) and
    `narrate.py --draft` builds a first draft: only the last take of a repeated sentence is kept, and with a narration draft the
    transcript is aligned to it sentence by sentence, so slips and chatter are skipped by default.
-3. **Pick footage**: Claude chooses footage for each sentence and drops in live sound where it matters (talking to camera,
-   cheering, waves); the voice-over pauses there. With the page, confirm, swap footage, fix timings or skip sentences in its edit view.
+3. **Pick footage**: Claude chooses footage for each sentence, drops in live sound where it matters and visual segments where
+   nobody speaks; the voice-over pauses there.
 4. **Lay out the timeline**: `narrate.py` sets every shot's length from the voice-over and cuts the picture 0.3 s before each
    sentence starts (J-cut); pauses are shortened in proportion, cut in the middle so the room tone survives; the same clip never
-   appears twice in a row. Run `--dry-run` first.
-5. **Mix**: `build.py --narration` adds a voice-over track. Speech from each recording source is normalised to -16 LUFS, the
-   footage's own sound sits underneath, and the music holds one steady ducked level for the whole film, rising only in long gaps
-   or where you mark `up` and dropping out where you mark `drop`. Every sentence is checked to be at least 12 LU above the music.
+   appears twice in a row.
+5. **Mix**: speech from each recording source is normalised to -16 LUFS, the footage's own sound sits underneath, and the music
+   holds one steady ducked level for the whole film, rising only in long gaps without speech. Every sentence is checked to be
+   at least 12 LU above the music.
 
 Full rules in [`references/narration.md`](skills/jianying-autocut/references/narration.md) (Chinese).
 
 ## Features
 
+Main features:
+
 | Feature | Status | Notes |
 |---|---|---|
-| Inventory footage, sort by capture time | ✅ | ffprobe; falls back to pymediainfo without it |
-| Detect blurry / too dark / overexposed frames | ✅ | Laplacian variance compared with the clip's own median, so indoor or foggy clips are not thrown out wholesale |
-| Orientation detection | ✅ | Claude checks the contact sheets: clips upside down throughout are rotated 180°; dangling, shaky or mostly tilted clips are dropped; the odd tilted frame is avoided |
-| Footage understanding | ✅ | Frames sampled at fixed intervals and at scene changes, scene notes by Claude, speech transcribed by local Whisper |
-| Story structure | ✅ | Cold-open hook, setup, turn, climax, ending; must-have moments (pins) are always included |
-| Shooting-script page | ✅ | A Claude Artifact page that works on a phone: chapters, shot list, talking points, narration draft; tick, note, add, edit, remove; Claude never overwrites your edits |
-| Cut to your own story | ✅ | Footage matched to shots automatically (from scene notes and speech), confirmed on the page; missed shots reported, good unplanned footage suggested |
-| Drop unrelated footage | ✅ | `story.py --exclude c001-c010,…` |
-| Parallel montage | ✅ | Two threads in one chapter (e.g. "the two of us" × "our parents") cut alternately, ending on the thread you choose |
-| Long/short shot rhythm | ✅ | Roughly chronological within a chapter, locally reordered to avoid back-to-back long shots or three short shots in a row |
-| Condensed footage, no length limit | ✅ | Keeps key segments by default, so the kept segments set the length; `--target` sets an exact length instead |
-| Chapter titles | ✅ | 3 seconds of text at the start of each chapter |
-| BGM | ✅ | Several tracks allowed; looped if shorter than the video, trimmed if longer, faded in and out |
-| Speech subtitles | ✅ | Claude picks the meaningful lines and adds bottom subtitles on a dark box; the BGM ducks while people talk. For full captions use JianYing's "智能字幕" |
-| Recorded narration | ✅ | Footage picked per sentence, live sound in the gaps, J-cuts; retakes and slips skipped automatically; subtitles from the voice-over |
-| Speech / music loudness balance | ✅ | Measured with ffmpeg: speech normalised to -16 LUFS, one ducked music level for the whole film; sentences the music would bury are listed |
-| Xiaohongshu cover | ✅ | Hero image + title + subtitle + up to 3 thumbnails (each with an optional one-character stamp); frames are grabbed at full resolution from the footage the film uses, or you can supply photos |
-| Fast-cut opening | ✅ | One beat sheet drives both the cuts and the original music: 2 beats → 1 → ½ → ¼, getting faster, with whip pans, white flashes, zoom punches and spin zooms, then a black beat and a light flare into the title; can open on a line of live sound (with subtitles); portrait clips are cropped to a chosen band; always real speed, with checks for frozen frames and true peak |
-| Xiaohongshu hashtags | ✅ | Claude picks 10 tags from the theme, places, highlights and who was there |
-| AI voice-over (TTS) | ❌ | Not done |
-| Transitions, color, speed ramps, filters | ❌ | Left to JianYing |
-| Automatic export | ❌ | JianYing 7+ hides its export controls, so export is manual |
+| First-draft story script | ✅ | Tell it the episode's theme, the background and how you want the story told; it writes a complete first draft (chapters, shots, talking points and narration) and publishes it as a page for you to keep editing |
+| Story structure suggestions | ✅ (you decide) | The opening hook, the contrasts and turns in the middle, the lift at the end: the agent works these out from the footage and proposes them, often from an angle you hadn't thought of; how the story is finally told is still settled by talking it through with you |
+| BGM matching | ✅ | Picks songs from your local music library to fit the footage and the story: tempo, lyrics and the story behind the song; cuts in segments without speech land on beats, and the music ducks while people talk |
+| Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
+| ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
+| Xiaohongshu cover | ✅ | Hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos |
+
+Also:
+
+| Feature | Status | Notes |
+|---|---|---|
+| Sort your footage before you start | You do it | Before handing over to the agent, go through the footage folder yourself and move out what you know you won't use; start once everything left might be used |
+| Footage understanding | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically |
+| Condensed footage | ✅ | Hand over a pile of clips and let it pick: only the best few shots of each clip are kept and poor-quality clips are dropped, so the kept shots set the length; or say how long the segment should be |
+| Four voice options | ✅ | Live sound only, your own narration (footage picked per sentence; retakes and slips skipped automatically), or no voice with BGM only; speech and music are balanced by measured loudness |
+| Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles |
+| Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you confirm each one on the page |
+| Xiaohongshu hashtags | ✅ | 10 picked from the episode's theme |
+| AI voice-over (TTS) | 🚧 option reserved | Not implemented yet; choosing it reports clearly that it is unsupported |
+| Color, speed ramps, export | ❌ | Left to JianYing |
 
 ## Input and output
 
 **Input**
 
 - Footage folder: `.mp4` `.mov` `.m4v` `.mkv` `.avi` `.mts` `.m2ts` `.mxf` (subfolders are scanned recursively)
-- A one-line background (helps with understanding the footage and reduces transcription errors); a target length (e.g. `5:00`) only if you want a fixed one
+- The episode's theme and a one-line background (helps with understanding the footage and reduces transcription errors); which voice, and whether you want the fast-cut opening
 - BGM (optional): local `.mp3` / `.flac` / `.m4a` (NetEase Cloud Music `.ncm` files are encrypted and cannot be used)
-- Voice-over recordings (voice-over films): `.m4a` `.mp3` `.wav` `.aac` `.flac`, one file or a folder (sorted by file name)
+- Voice-over recordings (when you record your own narration): `.m4a` `.mp3` `.wav` `.aac` `.flac`, one file or a folder (sorted by file name)
 - Shooting script (optional): ask Claude for one before you go, keep the link and hand it back when you edit
 
 **Output**: a JianYing Pro draft in JianYing's "Global settings → Draft location" (default `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<draft name>/`)
 
 | File | Contents |
 |---|---|
-| `draft_info.json` | Draft body (plaintext JSON, version matching the local JianYing, `164.0.0` for 11.6): main video track, chapter-title text track, subtitle track (optional), voice-over audio track (voice-over films), BGM audio track |
+| `draft_info.json` | Draft body (plaintext JSON, version matching the local JianYing, `164.0.0` for 11.6): main video track, subtitle track (optional), voice-over audio track (with your own narration), BGM audio track, effect track (optional) |
 | `draft_meta_info.json` | Draft metadata |
 
 Footage is **not copied** into the draft; only absolute paths are recorded, so don't move or rename footage after building. JianYing encrypts these files itself the first time it opens them.
@@ -147,7 +161,7 @@ All intermediate files live in `<footage folder>/_autocut/`, and every step can 
 | macOS | The draft encryption library only supports Windows, so this project writes plaintext drafts that JianYing for macOS encrypts on first open |
 | JianYing Pro 11.6 (VideoFusion-macOS) | The version number is read from the local install each time, so JianYing upgrades need no code changes, but rerun the self-check after upgrading |
 | Python ≥ 3.10 + [uv](https://docs.astral.sh/uv/) | Each script declares its dependencies in its header (PEP 723) and `uv run --script` installs them on first run: numpy, pillow, pymediainfo, pyJianYingDraft (pinned at commit `69cee12`) |
-| ffmpeg / ffprobe | `brew install ffmpeg` recommended (needs `h264_videotoolbox` and `silencedetect`; voice-over films also use `ebur128` for loudness) |
+| ffmpeg / ffprobe | `brew install ffmpeg` recommended (needs `h264_videotoolbox` and `silencedetect`; loudness is measured with `ebur128`) |
 | About 500 MB of disk space | Local Whisper small model, downloaded on the first transcription |
 | Claude Code (or another coding agent that reads Agent Skills) | Orchestrates the steps and writes the story script |
 | A claude.ai account (optional) | The shooting-script page is a Claude Artifact; open it on your phone signed in to claude.ai. Without it, edit the JSON directly |
@@ -179,7 +193,7 @@ The skills CLI copies only the `skills/jianying-autocut/` folder (skill instruct
 Then tell Claude Code:
 
 ```text
-Cut the ~/Videos/my-trip folder into a travel vlog, keeping only the key segments. Background: a two-day hike. Use ~/Music/xxx.mp3 as BGM.
+Cut the ~/Videos/my-trip folder into a travel vlog with live sound only and a fast-cut opening. Background: a two-day hike. Use ~/Music/xxx.mp3 as BGM.
 I'm going to Gouqi Island for two days next week. Write me a shooting script.
 I'm back; the footage is in ~/Videos/gouqi. Cut it to the shooting script.
 My voice-over is in ~/Voice/gouqi/ and the footage in ~/Videos/gouqi. Cut it to the voice-over, with ~/Music/xxx.mp3 as BGM.
@@ -194,30 +208,27 @@ uv run --script $S/transcribe.py --work $W --context "two-day hike" --language e
 # Claude reads the $W/contact/ sheets, writes $W/scene_notes.json, and checks orientation
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
-# Claude writes $W/story_plan.json (format in skills/jianying-autocut/references/story_plan.md)
-uv run --script $S/story.py --work $W --check --exclude c001-c010
-uv run --script $S/plan.py --work $W --dry-run     # add --target 5:00 for a fixed length
-uv run --script $S/plan.py --work $W
-# Fully quit JianYing with ⌘Q
-uv run --script $S/build.py --work $W --name my-trip-rough-cut --titles --bgm ~/Music/xxx.mp3
-# Optional: fast-cut opening (Claude writes $W/opening_plan.json, see references/opening.md); after the story, before the shot plan
+# Claude writes $W/narration_plan.json (format in skills/jianying-autocut/references/narration.md), or publishes it as a page for you to confirm
+# Optional: fast-cut opening (Claude writes $W/opening_plan.json, see references/opening.md)
 uv run --script $S/opening.py --work $W --check                # check in/out points, print the timeline
 uv run --script $S/opening.py --work $W                        # 1080p preview
-uv run --script $S/opening.py --work $W --res 2160 --register   # 4K clip, registered as footage to pin into the hook chapter
+uv run --script $S/opening.py --work $W --res 2160 --register   # 4K clip, registered; the arrangement says "opening": {"style": "fastcut"}
+# Optional: analyse the beats of a song to sync to; the arrangement says "bgm": [{"path": "…", "beatsync": true}]
+uv run --script $S/beatsync.py --work $W --song ~/Music/xxx.mp3 --analyze
+uv run --script $S/narrate.py --work $W --dry-run     # trial layout: length of each item, shots picked, clips left unused
+uv run --script $S/narrate.py --work $W
+# Fully quit JianYing with ⌘Q
+uv run --script $S/build.py --work $W --name my-trip-rough-cut --narration $W/narration_track.json --subs $W/subtitles.json
 # Optional: Xiaohongshu cover (images are written as clip@seconds or a file path)
 uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
 
-For a voice-over film, replace everything after step 3 with:
+With your own narration, two extra steps come before the arrangement is written:
 
 ```bash
 uv run --script $S/transcribe.py --work $W --narration ~/Voice/my-trip/ --context "two-day hike"
 uv run --script $S/narrate.py --work $W --draft          # add --script $W/narration_script.json if you have a narration draft
-# Claude picks footage for each sentence in $W/narration_plan.json (format in skills/jianying-autocut/references/narration.md)
-uv run --script $S/narrate.py --work $W --dry-run        # feels rushed? add --pause-ratio 0.8
-uv run --script $S/narrate.py --work $W
-# Fully quit JianYing with ⌘Q
-uv run --script $S/build.py --work $W --name my-voiceover-cut --titles --narration $W/narration_track.json --bgm ~/Music/xxx.mp3
+# Claude picks footage for each sentence of the draft; feels rushed? add --pause-ratio 0.8 to the trial layout
 ```
 
 Run the tests: `./run_tests.sh`
@@ -228,17 +239,19 @@ Run the tests: `./run_tests.sh`
 - **JianYing must be fully quit (⌘Q) while the draft is written**, or it overwrites the draft when it exits.
 - macOS + JianYing Pro only; CapCut is untested.
 - Claude reads contact sheets (one frame every 8 seconds by default), so it misses action between frames; `frames.py --every 4` samples more densely.
-- Claude cannot hear: speech comes from Whisper, and it cannot judge ambient sound or the mood of music; loudness in voice-over films is an ffmpeg measurement, not a judgement of how it sounds.
-- Cut points only snap to silence, so talking-to-camera clips are occasionally cut mid-sentence.
+- Claude cannot hear: speech comes from Whisper, and it cannot judge ambient sound or the mood of music; loudness is an ffmpeg measurement, not a judgement of how it sounds.
+- Speech is only safe from cuts when it is written as a live segment; automatically picked visual segments don't look at whether anyone is talking.
 - Orientation is sampled one frame every 8 seconds, so frames between samples can be missed.
 - When several devices were used and their clocks weren't in sync, sorting by capture time goes wrong; fix capture times yourself first.
 - When a chapter's footage is very fragmented (all short shots), rhythm adjustment can't avoid three short shots in a row.
-- In voice-over films, whether JianYing 11.6 honours volumes above 100% written in the draft is not yet verified; the report lists those places, so listen to them once.
+- Whether JianYing 11.6 honours volumes above 100% written in the draft is not yet verified; the report lists those places, so listen to them once.
 - Sentence boundaries come from Whisper and can be off by 0.2–0.5 s; the scripts only widen them, never narrow them, but you may still need to fix a timing on the page.
-- Voice-over films are not beat-synced: the voice-over sets the length, and `beatsync.py` refuses to run.
+- Beat sync only moves visual segments, which have no voice: the length of a narration line or a live segment is set by the line itself. To land a chapter exactly on the chorus you adjust the visual segment before it yourself; the script only reports how many seconds you are off.
+- The BGM always fades out when the film ends; the cut is not adjusted to finish on the song's own ending.
+- A song shorter than the stretch it covers is not an error: it loops from where it entered, with a warning, and cuts after the loop point are no longer on the beat. Add another song to stay beat-synced throughout.
+- AI voice-over is not implemented yet. On the page you cannot drop a single automatically picked shot (add a must-have moment instead, or say so in the chat).
 - The shooting-script page needs a network connection and a claude.ai sign-in; shot order on the page only affects the script, and shots within a chapter are still ordered by capture time in the cut.
-- The fast-cut opening carries its own music. In beat-synced films the first BGM track still starts at chapter 1, so move the BGM start past the opening in JianYing (voice-over films use `"bgm": "drop"` instead).
-- Drafts contain video / text (chapter titles, subtitles) / voice-over / BGM tracks; transitions, color and effects are done in JianYing.
+- Drafts contain video / subtitle / voice-over / BGM / effect tracks, plus transitions, filters and animations on segments; no chapter-title text is added, and color is done in JianYing.
 
 ## Repository layout
 
@@ -246,7 +259,7 @@ Run the tests: `./run_tests.sh`
 skills/jianying-autocut/                The skill itself (what npx skills / the plugin installs)
   SKILL.md                              Instructions for the agent (skill entry point)
   scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · cover · common
-  references/                           Story-writing guide (story_plan.md), shooting-script page (shoot_plan.md), voice-over films (narration.md), fast-cut opening (opening.md), field-tested pitfalls (pitfalls.md)
+  references/                           How to think about the story (story_plan.md), shooting-script page (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), field-tested pitfalls (pitfalls.md)
   assets/                               Shooting-script page template (shoot_plan_page.html)
   vendor/video-script-refs/             Vendored directing-method docs from video-script (MIT, see Acknowledgements)
 .claude-plugin/marketplace.json         Claude Code plugin manifest

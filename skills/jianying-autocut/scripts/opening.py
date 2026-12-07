@@ -599,7 +599,9 @@ def main():
         write_csv(os.path.join(W, "inventory.csv"), inv_rows, list(inv_rows[0].keys()))
         op = os.path.join(W, "orientation.json")
         o = load_json(op, default={"clips": {}}, kind=dict)
-        o.setdefault("clips", {}).setdefault(cid, {})["graphic"] = True
+        for d in o.setdefault("clips", {}).values():       # 只认最新登记的这一段开场
+            d.pop("opening", None)
+        o["clips"].setdefault(cid, {}).update(graphic=True, opening=True)
         with open(op, "w", encoding="utf-8") as f:
             json.dump(o, f, ensure_ascii=False, indent=1)
         sp = os.path.join(W, "scene_notes.json")
@@ -607,8 +609,8 @@ def main():
         notes[cid] = [{"start": 0, "end": round(total, 3), "description": "快切开场成片（自带音乐和标题，整段用）"}]
         with open(sp, "w", encoding="utf-8") as f:
             json.dump(notes, f, ensure_ascii=False, indent=1)
-        print(f"  已登记为素材 {cid}（图形素材，整段可取）：在 story_plan.json 的钩子章 pin {cid} 0–{total:.2f}s，"
-              "它自带音乐，这一段的 BGM 要让开")
+        print(f"  已登记为素材 {cid}（{total:.2f}s，图形素材）：在 narration_plan.json 顶层写 "
+              "\"opening\": {\"style\": \"fastcut\"}，narrate.py 会把它整段放在最前面，BGM 从它结束后才开始")
 
 
 if __name__ == "__main__":

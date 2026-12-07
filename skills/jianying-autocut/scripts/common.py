@@ -15,6 +15,31 @@ DRAFTS_DIR = os.path.expanduser(
     "~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft")
 
 
+# 一条片子的「声音」选哪种，决定编排里允许出现哪几种项（narrate.py 校验、页面说明都从这里来）
+VOICES = {"record": "自己录旁白", "live": "只用原声", "none": "不配人声，只放 BGM", "tts": "AI 配音"}
+VOICES_READY = ("record", "live", "none")          # tts 只留了选项，还没实现
+VOICE_ITEMS = {"record": ("line", "live", "visual"), "live": ("live", "visual"), "none": ("visual",),
+               "tts": ("line", "live", "visual")}
+ITEM_LABEL = {"line": "旁白句", "live": "原声段", "visual": "纯画面段"}
+# 开场风格：以后加新风格就加在这里
+OPENING_STYLES = {"fastcut": "快切开场（opening.py）", "none": "不要开场"}
+OPENING_ITEM = "__opening__"                         # 开场在 shots / srcs 里占的「项」id
+
+
+def voice_of(plan):
+    """编排用的是哪种声音。不写 voice 时：有旁白句就是 record，否则 live（旧文件不用改）。"""
+    v = plan.get("voice")
+    if v is not None:
+        return v
+    items = plan.get("items", [])
+    return "record" if any(isinstance(it, dict) and it.get("type") == "line" for it in items) else "live"
+
+
+def tts_message():
+    ready = " / ".join(f"{k}（{VOICES[k]}）" for k in VOICES_READY)
+    return f"AI 配音（voice: tts）还不支持：这个选项只是先留着。现在能选 {ready}"
+
+
 def have(cmd):
     return shutil.which(cmd) is not None
 

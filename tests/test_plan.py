@@ -172,27 +172,12 @@ def test_rhythm_reorder_keeps_good_order():
     assert [s["i"] for s in rhythm_reorder(shots)] == [0, 1, 2, 3, 4]
 
 
-def _thread(rows):
-    return ["a" if r["name"] in ("c001.mp4", "c003.mp4") else "b" for r in rows]
-
-
-def test_intercut_alternates_threads(tmp_path):
-    ch = dict(_ch("x", ["c001", "c002", "c003", "c004"]),
-              intercut={"a": ["c001", "c003"], "b": ["c002", "c004"], "end_on": "a"})
-    w = _work(tmp_path, [("c001", 90, 0), ("c002", 90, 0), ("c003", 90, 0), ("c004", 90, 0)], [ch])
-    rows, _, short = plan(w, 80 * US, seed=2)
-    th = _thread(rows)
-    assert short == 0 and sum(r["dur_us"] for r in rows) == 80 * US
-    assert all(x != y for x, y in zip(th, th[1:]))          # 两条线严格交替
-    assert th[-1] == "a"                                     # 落在指定的线上
-
-
-def test_intercut_end_on_b(tmp_path):
-    ch = dict(_ch("x", ["c001", "c002", "c003", "c004"]),
-              intercut={"a": ["c002", "c004"], "b": ["c001", "c003"], "end_on": "b"})   # 最晚的素材在 a 线
-    w = _work(tmp_path, [("c001", 90, 0), ("c002", 90, 0), ("c003", 90, 0), ("c004", 90, 0)], [ch])
-    rows, _, _ = plan(w, 80 * US, seed=2)
-    assert rows[-1]["name"] in ("c001.mp4", "c003.mp4")
+def test_intercut_in_old_story_plan_is_refused(tmp_path):
+    import pytest
+    ch = dict(_ch("x", ["c001", "c002"]), intercut={"a": ["c001"], "b": ["c002"], "end_on": "a"})
+    w = _work(tmp_path, [("c001", 90, 0), ("c002", 90, 0)], [ch])
+    with pytest.raises(SystemExit, match="intercut"):
+        plan(w, 40 * US, seed=2)
 
 
 # ---------- 精简模式（不限时长）：只留关键片段，时长由留下的片段决定 ----------

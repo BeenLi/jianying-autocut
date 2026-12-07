@@ -21,7 +21,6 @@
   pins   先放：以该瞬间为中心取一个镜头，避开坏帧
   挑选   其余镜头在章内素材里找得分最高、不含坏帧的窗口；同素材复用降权、区间不重叠
   静音   入点 1.5s 内有静音段就把镜头整体挪过去，少切在半句话上（不再判断有没有人说话）
-  交替   章节带 intercut 时做平行蒙太奇：两条线（a / b）轮流出镜头，各线内按拍摄时间，最后落在 end_on
   顺序   hook 章放最前（冷开场），其余按 story_plan 顺序；章内大体按拍摄时间，
          镜头最多挪 2 位来避免连续长镜头 / 三连短镜头；每章最后一个镜头不动
 所有时间内部都是整数微秒；挑不满的章节把差额外溢给有余量的章节，总长一微秒都不差。
@@ -374,47 +373,6 @@ def fill(pool, remaining, rng, k=0, rhythm=RHYTHM):
     return shots, remaining
 
 
-def fill_intercut(pool, intercut, remaining, rng, k=0, shots_so_far=()):
-    """平行蒙太奇：两条线轮流各出一个镜头；最后一个镜头落在 end_on 那条线。
-    某条线挑不出来就由另一条线补上。返回 (shots, 差额)。"""
-    lines = {t: [pool[c] for c in intercut.get(t, []) if c in pool] for t in ("a", "b")}
-    end_on = intercut.get("end_on", "a")
-    count = {t: sum(s["clip"].clip_id in intercut.get(t, []) for s in shots_so_far) for t in ("a", "b")}
-    turn = "a" if count["a"] <= count["b"] else "b"
-    shots = []
-    while remaining > 0 and (lines["a"] or lines["b"]):
-        kind, d = _next_len(rng, k, remaining)
-        k += 1
-        if d == remaining:
-            turn = end_on                 # 最后一个镜头
-        shot = pick_one(lines[turn], d, kind) or pick_one(lines["b" if turn == "a" else "a"], d, kind)
-        if shot is None:
-            break
-        shots.append(shot)
-        remaining -= shot["dur_us"]
-        turn = "b" if turn == "a" else "a"
-    return shots, remaining
-
-
-def interleave(shots, intercut):
-    """两条线各自按拍摄时间排，再交替拼起来，最后一个落在 end_on（数量允许时）。"""
-    a_ids = set(intercut.get("a", []))
-    a = _sort([s for s in shots if s["clip"].clip_id in a_ids])
-    b = _sort([s for s in shots if s["clip"].clip_id not in a_ids])
-    end_on = intercut.get("end_on", "a")
-    if len(a) == len(b):
-        first, second = (b, a) if end_on == "a" else (a, b)
-    else:
-        first, second = (a, b) if len(a) > len(b) else (b, a)
-    out = []
-    for i in range(max(len(first), len(second))):
-        if i < len(first):
-            out.append(first[i])
-        if i < len(second):
-            out.append(second[i])
-    return out
-
-
 def plan_chapter(pool, quota, rng, pins=()):
     shots, remaining, k = place_pins(pool, quota, rng, pins)
     more, remaining = fill(pool, remaining, rng, k)
@@ -462,7 +420,7 @@ def rhythm_reorder(shots, budget=20000):
 def spill_order(chapters):
     """差额外溢的顺序：普通章节按剩余空闲素材从多到少；hook 排最后（冷开场要保持短）。"""
     return sorted(range(len(chapters)),
-                  key=lambda i: (chapters[i]["function"] == "hook" or bool(chapters[i].get("intercut")),
+                  key=lambda i: (chapters[i]["function"] == "hook",
                                  -sum(c.longest_free() for c in chapters[i]["pool"].values())))
 
 
@@ -474,7 +432,11 @@ def load_story(work):
     """inventory + story_plan → (clips, chapters)。"""
     clips, _ = load_clips(work)
     story = load_json(os.path.join(work, "story_plan.json"), kind=dict)
-    # pool=all 指「故事里出现过的全部素材」：被 --exclude 剔掉、没进任何章节的素材绝不回来
+    old = [ch.get("id") for ch in story["chapters"] if ch.get("intercut")]
+    if old:
+        raise SystemExit(f"story_plan.json 的章节 {'、'.join(map(str, old))} 写了 intercut：平行蒙太奇已经去掉了，"
+                         "把这个字段删掉再跑")
+    # pool=all 指「故事里出现过的全部素材」：没进任何章节的素材绝不回来
     in_story = [c for c in clips if any(c in ch.get("clip_ids", []) for ch in story["chapters"])]
     chapters = []
     for no, ch in enumerate(story["chapters"], 1):
@@ -482,7 +444,7 @@ def load_story(work):
         ids = [c for c in listed if clips[c].usable >= MIN_SHOT]
         pool_ids = in_story if ch.get("pool") == "all" else ids
         chapters.append({"no": no, "title": ch.get("title", ch["id"]), "function": ch.get("function", ""),
-                         "share": ch.get("share"), "pins": ch.get("pins", []), "intercut": ch.get("intercut"),
+                         "share": ch.get("share"), "pins": ch.get("pins", []),
                          "rhythm": RHYTHMS.get(ch.get("rhythm"), RHYTHM), "rhythm_name": ch.get("rhythm"), "listed": listed, "own": ids,
                          "pool": {c: clips[c] for c in pool_ids if clips[c].usable >= MIN_SHOT},
                          "good_us": sum(clips[c].good_usable for c in pool_ids)})
@@ -496,10 +458,7 @@ def assemble(chapters, plans):
     rows, t, summary = [], 0, []
     for i in order:
         ch = chapters[i]
-        if ch["intercut"]:
-            shots = interleave(plans[i], ch["intercut"])         # 平行蒙太奇：两条线交替
-        else:
-            shots = rhythm_reorder(_sort(plans[i]))               # 大体按拍摄时间，局部调整保长短交替
+        shots = rhythm_reorder(_sort(plans[i]))                   # 大体按拍摄时间，局部调整保长短交替
         summary.append({"title": ch["title"], "function": ch["function"], "clips": len(ch["pool"]),
                         "good_us": ch["good_us"], "got_us": sum(s["dur_us"] for s in shots), "shots": shots})
         for s in shots:
@@ -523,10 +482,7 @@ def plan(work, target_us, seed=7):
     placed = [place_pins(ch["pool"], q, rng, ch["pins"], ch["rhythm"]) for ch, q in zip(chapters, quotas)]
     plans, short_of = [], 0
     for ch, (shots, left, k) in zip(chapters, placed):
-        if ch["intercut"]:
-            more, left = fill_intercut(ch["pool"], ch["intercut"], left, rng, k, shots)
-        else:
-            more, left = fill(ch["pool"], left, rng, k, ch["rhythm"])
+        more, left = fill(ch["pool"], left, rng, k, ch["rhythm"])
         plans.append(shots + more)
         short_of += left
     # good_us 只是估算：差额外溢给剩余空闲素材最多的章节，保证总长仍然精确

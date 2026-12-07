@@ -1,26 +1,44 @@
-# 旁白片：先录旁白，画面跟着剪
+# 编排：`narration_plan.json`（所有片子都用它）
 
-用户先录好旁白（一个文件或一章一个文件），你按每句话的内容配画面，旁白的间隙里可以插原声（出镜口播、现场声）。
-节奏和时长由旁白决定，不走 `story_plan.json` / `plan.py`，也不卡点。
+成片是一项一项按顺序排出来的。三种项：**旁白句**（用户录的一句话，画面跟着它）、**原声段**（画面和声音都来自素材）、
+**纯画面段**（没有人声，时长自己给或由留下的镜头决定）。文件名沿用了旁白片时期的叫法，没有旁白的片子也写在这里。
+`narrate.py` 读它，排出 `shots.csv` 和 `narration_track.json`，`build.py --narration` 生成草稿。
+
+顶层三个选择（都可省，省了就是以前的行为）：
+
+| 字段 | 取值 | 说明 |
+|---|---|---|
+| `voice` | `record` / `live` / `none` / `tts` | 声音选哪种，决定能写哪几种项（见下表）。不写时：有旁白句就是 `record`，否则 `live` |
+| `opening` | `{"style": "fastcut"}` / `{"style": "none"}` | 快切开场接不接在最前面，见 `opening.md`。写了别的风格会报错并列出支持的 |
+| `bgm` | `[{path, beatsync?, from?, anchor?, gain?, fade?}]` | BGM 怎么铺、卡不卡点，见「BGM 与卡点」 |
+
+| `voice` | 旁白句 | 原声段 | 纯画面段 | 需要旁白文件 |
+|---|---|---|---|---|
+| `record` 自己录旁白 | ✓ | ✓ | ✓ | 要：录音 + `narration_speech.json` |
+| `live` 只用原声 | ✗ | ✓ | ✓ | 不要 |
+| `none` 不配人声 | ✗ | ✗ | ✓ | 不要 |
+| `tts` AI 配音 | — | — | — | **还没实现**：`narrate.py` 校验通过后报「还不支持」并以退出码 2 退出 |
+
+写了这种声音不允许的项会报错，并说明该把 `voice` 改成哪种。
 
 ## 流程
 
 | 步 | 做什么 | 产出 |
 |---|---|---|
 | 0–3 | 素材照常盘点、抽帧、转写、写 `scene_notes.json` | `inventory.csv`、`frames.csv`、`speech.json`、`scene_notes.json` |
-| N1 | `transcribe.py --work W --narration <旁白文件或目录> --context "<背景>"` | `narration_speech.json`（逐句、逐字时间、静音段；**不过滤重复句**，重复的是重录） |
-| N2 | `narrate.py --work W --draft [--script W/narration_script.json]` | `narration_plan.json` 初稿：每句一个 `line`，重录 / 口误默认 `skip` |
-| N3 | **你来配画面**：按句子内容和 `scene_notes` 给每个 `line` 写 `visuals`，需要原声的地方插 `live`，按故事需要标 `bgm` | 改好的 `narration_plan.json`（或页面上的 `nmatch`） |
-| N3.5 | 配完画面后**提效果建议**：转场、画面特效、滤镜、片头 / 片尾（见「转场与特效」），每条写 `reason` | `nmatch` / `plan/meta` 里的效果对象（待确认） |
-| N4 | 有页面时发给用户确认（见下），确认后导出成 `narration_plan.json` | — |
-| N5 | `narrate.py --work W --dry-run` 给用户看 → 去掉 `--dry-run` | `shots.csv`、`narration_track.json` |
-| N6 | 确认剪映已 ⌘Q 退出 → `build.py --work W --name <草稿名> --narration W/narration_track.json [--bgm 歌.mp3] [--subs W/subtitles.json]` | 剪映草稿 + 自检 + 响度报告 |
+| N1（只有 `record`） | `transcribe.py --work W --narration <旁白文件或目录> --context "<背景>"` | `narration_speech.json`（逐句、逐字时间、静音段；**不过滤重复句**，重复的是重录） |
+| N2（只有 `record`） | `narrate.py --work W --draft [--script W/narration_script.json]` | `narration_plan.json` 初稿：每句一个 `line`，重录 / 口误默认 `skip` |
+| N3 | **你来编排**：有人说话的地方写原声段，没人声的地方写纯画面段，旁白句配 `visuals`；按故事需要标 `bgm` | `narration_plan.json`（或页面上的 `lines` / `nmatch`） |
+| N3.5 | 编排完**提效果建议**：转场、画面特效、滤镜、片头 / 片尾（见「转场与特效」），每条写 `reason` | `nmatch` / `plan/meta` 里的效果对象（待确认） |
+| N4 | 试排：`narrate.py --work W --dry-run`，把结果写回页面，用户在页面上确认（见「和页面打通」） | — |
+| N5 | 导出已确认的编排 → `narrate.py --work W` | `shots.csv`、`narration_track.json` |
+| N6 | 确认剪映已 ⌘Q 退出 → `build.py --work W --name <草稿名> --narration W/narration_track.json [--subs W/subtitles.json]` | 剪映草稿 + 自检 + 响度报告 |
 
-BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要上网查每首歌表达的情感和创作背景，和所配章节的心境对照后再建议。
+BGM 怎么挑见 SKILL.md「节奏和 BGM」第 1 条：除了节奏和能量，还要上网查每首歌表达的情感和创作背景，和所配章节的心境对照后再建议。
 
-旁白片默认不加 `--titles`：旁白和字幕已经交代了章节，章节标题文字反而多余（用户实测后要求去掉）。
+成片里不加章节标题文字（用户实测后要求去掉，`build.py --titles` 已经删除）。
 
-`--script`：有旁白稿时（模式 A 页面的 `lines`），按成片顺序导出要念的句子（不含 `kind: "live"`）：
+`--script`：有旁白稿时（页面的 `lines`），按成片顺序导出要念的句子（只要 `kind: "narr"` 的，不含原声和纯画面）：
 `[{"id": "L01", "text": "…", "chapter": "ch1", "chapter_title": "出发"}]`（`chapter` / `chapter_title` 可省）。转写会和稿子逐句对齐：
 同一句录了几遍取最后一遍，对不上稿子的句子（口误、闲聊）默认跳过，稿子里没录到的句子在初稿的 `missing_script` 里列出。
 对上的句子 `id`、`text`、`chapter` 都用稿子的（和页面一一对应）；转写和稿子差得多时 `note` 里留着转写原文，
@@ -33,9 +51,16 @@ BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要�
 ## `narration_plan.json`
 
 ```json
-{"files": {"n1": "/abs/旁白/01_开场.m4a"},
- "chapters": [{"id": "ch1", "title": "出发"}],
+{"voice": "record",
+ "opening": {"style": "fastcut"},
+ "bgm": [{"path": "/abs/歌.mp3", "beatsync": true}],
+ "files": {"n1": "/abs/旁白/01_开场.m4a"},
+ "chapters": [{"id": "ch1", "title": "出发", "rhythm": "normal"}],
  "items": [
+  {"id": "P01", "type": "visual", "chapter": "ch1", "dur": 12,
+   "visuals": [{"clip_id": "c001", "at": 8.0}, {"clip_id": "c002"}]},
+  {"id": "P02", "type": "visual", "chapter": "ch1",
+   "pool": ["c010", "c011", "c012", "c013"], "pins": [{"clip_id": "c012", "at": 31}]},
   {"id": "L01", "type": "line", "chapter": "ch1", "file": "n1", "start": 0.4, "end": 5.2,
    "text": "凌晨四点，我们从山脚出发。", "visuals": [{"clip_id": "c003", "at": 12.0}, {"clip_id": "c004"}]},
   {"id": "L02", "type": "line", "chapter": "ch1", "file": "n1", "start": 6.0, "end": 8.1,
@@ -46,16 +71,28 @@ BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要�
 
 | 字段 | 说明 |
 |---|---|
-| `items` 顺序 | 就是成片顺序；`chapter` 只是标签（章节标题用） |
+| `items` 顺序 | 就是成片顺序；`chapter` 是标签，也决定换歌的位置（`bgm[].from`）和自动挑镜头的默认节奏（`chapters[].rhythm`） |
+| `visual`（点名） | `visuals` + `dur`：按顺序平分 `dur`，`at` 是必须出现的那一刻；写法和旁白句的 `visuals` 一样（`mute`、`filter` 也可用）。只用你点的画面，凑不够 `dur` 就报错 |
+| `visual`（自动） | `pool`：素材范围；`pins: [{clip_id, at}]`：必须出现的瞬间；`rhythm`：`slow / normal / fast / montage`（不写用章节的，再不写是 `normal`）。不写 `dur`：每段素材只留最好的几个镜头，画质低于 `--min-score` 的整段不要，时长是结果；写了 `dur`：按节奏凑到这个时长，凑不够报错 |
+| `visual.dur` | 不卡点时精确；卡点时段尾落在小节线上，实际时长和 `dur` 最多差半个小节，`--dry-run` 写出实际值 |
 | `line.start/end` | 旁白文件内秒，来自转写；句头句尾被切时手动放宽 |
 | `line.visuals` | 按顺序平分这句的画面时长。`at` = 素材里必须出现的那一刻；不写 `at` 就取得分最高的窗口。空列表 = 延续上一个镜头 |
 | `visuals[i].reuse` | `true`：这段素材已被原声段或别的句子用过也照样用（呼应、闪回、首尾同一个码头）。只放开「已被占用」和「紧跟的原声段是同一素材」两条；仍不和前一个镜头同素材，同一素材的几个 reuse 镜头彼此不重叠 |
 | `visuals[i].mute` | `true`：这个镜头的垫底原声静音（素材里有别人说话、刺耳的风噪），优先于 `--volume` |
 | `live` | 画面和声音都来自这段素材，旁白在这里暂停。`start` 比原声句子早 0.4s、`end` 晚 0.3s，让环境声先进来 |
 | `skip` | 不进成片，但留着，用户可以恢复 |
-| `bgm` | `"drop"`：这一项期间 BGM 淡出（揭晓前的留白、让现场声呼吸）；`"up"`：这一项期间 BGM 不压低（只对没有人声的 `live` 有效，比如纯画面的高潮；原声段里有人说话时会被忽略并提示）。**只在故事确实需要的地方建议，写明理由，让用户确认** |
+| `bgm`（写在项上） | `"drop"`：这一项期间 BGM 淡出（揭晓前的留白、让现场声呼吸）；`"up"`：这一项期间 BGM 不压低（只对没有人声的 `live` 有效；原声段里有人说话时会被忽略并提示。纯画面段不用写，BGM 在没人声超过 4 秒的地方自己会升起）。**只在故事确实需要的地方建议，写明理由，让用户确认** |
 | `pause_after` | 这句后面的停顿秒数，覆盖自动压缩 |
 | `transition` / `effect` / `visuals[i].filter` / 顶层 `intro` / `outro` | 效果，见下一节 |
+
+### 纯画面段怎么写
+
+- 知道要哪几个画面（一个地图动画、两个空镜）：点名写法。一共多长自己给，按画面数平分。
+- 一堆同类素材（上山路上拍的十几条）：自动写法，把素材范围列进 `pool`，值得留的瞬间写成 `pins`，其余交给脚本按画质和节奏挑。
+- 不用慢放、定格或重复画面凑时长。脚本报「还差 N 秒」时：加素材、把 `dur` 调短，或去掉 `dur`。
+- 占位顺序：原声段的范围、带 `at` 的画面前后各 3 秒先留出来，自动挑的镜头不会占走它们。
+- 纯画面段的环境声是 0.6（没有 BGM 时 1.0），不是旁白下面那种垫底音量；点名的画面可以单独 `mute`。
+- 片头片尾的空白（`--head` / `--tail`）只加在旁白句和原声段上；片子以纯画面段开头或结尾时不加。
 
 ### 配画面怎么想
 
@@ -99,12 +136,34 @@ BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要�
 - **会员项**可以用（用户是会员），效果相当时优先免费的，换账号也不会出问题。
 - 用户在页面上去掉过的效果（值是 `null`）**不要再建议**，除非用户在对话里明确要。
 
+## BGM 与卡点
+
+```json
+"bgm": [{"path": "/abs/白天.mp3", "beatsync": true, "gain": 0.2},
+        {"path": "/abs/夜路.mp3", "from": "ch8", "anchor": 31.5}]
+```
+
+| 键 | 含义 |
+|---|---|
+| `path` | 歌曲文件（mp3 / flac / m4a；`.ncm` 不行） |
+| `from` | 第 2 首起必写：从哪一章的第一项开始换成这首。第一首不写就从正片开头起（有快切开场时从开场结束处起）；写了就从那一章才开始有 BGM |
+| `beatsync` | `true`：这首歌放着的时候，纯画面段的切点吸附到拍点、段尾吸附到小节线。要先跑 `beatsync.py --work W --song … --analyze`（拍点存在 `bgm_analysis.json`） |
+| `anchor` | 歌内秒：从歌的这一刻进（卡点的歌会吸附到最近的小节线）。卡点的歌不写时从第一拍进，跳过前奏的空白；不卡点的歌不写时从头放 |
+| `gain` / `fade` | 基础音量（默认 0.2）、首尾淡入淡出秒数（默认 1.5） |
+
+- 卡点只动纯画面段：每个切点最多挪一拍，镜头至少 1.5 秒；镜头要变长时先往后延，不行就把入点往前挪，都不行就保持原长并报「有镜头没卡上拍」。
+  段长变了，后面的旁白、字幕、画面一起顺延，不会错位。旁白句和原声段的时长不变。
+- 歌比它要铺的那一段短：放完从进歌的位置循环，并报 `⚠ 歌不够长`，之后的切点不再卡拍。再加一首歌，或少留镜头。
+- `--dry-run` 列出每首歌铺在哪、每章开始时歌放到第几秒。想让某一章对到歌的某个段落，调它前面纯画面段的 `dur` 后重跑。
+- 写了顶层 `bgm` 就不要再给 `build.py --bgm`；没写时 `build.py --bgm 歌.mp3` 照旧可用（不卡点，几首歌按歌长比例分），有开场时同样从开场之后铺起。
+
 ## 时间线规则（`narrate.py`）
 
 - 同一文件里相邻的保留句连成一段音频，停顿里留着真实底噪；停顿按 ×0.6 压缩、夹在 0.3–1.2s，要缩短时从停顿中间剪。
 - 块首尾向外扩到最近的静音（最多 0.3s），永不内缩，免得吃字。
 - 画面比开口早 0.3s 切（J-cut）；`live` 之后的第一句不提前（不切进原声）。
-- 跨文件留 1.2s；片头 1s、片尾 1.5s 只有画面。
+- 跨文件留 1.2s；片头 1s、片尾 1.5s 只有画面（以纯画面段开头 / 结尾时不加；有快切开场时，开场后面紧跟旁白句才留 1s）。
+- 纯画面段前后没有间隔：前一句旁白的画面到它开始为止，它结束后下一句的画面直接接上。
 
 都可以调：`--lead`、`--head`、`--tail`、`--pause-ratio`、`--pause-min`、`--pause-max`、`--file-gap`。
 用户觉得节奏太赶就加大 `--pause-ratio`（0.8）；太拖就减小（0.4）。
@@ -115,8 +174,10 @@ BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要�
 |---|---|
 | 旁白 | 先用两遍 loudnorm 给每个文件生成 WAV 副本（`W/旁白_归一化/<文件名>.wav`，-16 LUFS、真峰值 ≤ -1.5 dBTP），剪映里引用副本、音量 1.0；原文件不动。一个文件一个处理，不逐句拉平 |
 | 旁白下的原声 | 垫底：比人声低 18 LU，最多 15% |
+| 纯画面段 | 环境声 0.6（没有 BGM 时 1.0）；`mute` 的画面 0 |
+| 快切开场 | 1.0，不处理（渲染时已做到 -16 LUFS） |
 | 原声段（`live`） | 视频原声直接调音量（线性），人声拉到 -19 LUFS：比旁白轻 3 dB，听起来像在现场；偏响的也调低到 -19，几段原声一样响。现场吵也照样提（底噪跟着变大，报告里提醒）；真峰值封顶 -1 dBTP |
-| BGM | 每首歌先按实测拉到同一响度；默认停在压低档，**全片一个压低比例**（保证人声比 BGM 高 ≥ 12 LU）；只在 ≥ 4s 没有人声的空隙或 `bgm: up` 处升起（升 0.8s、压 0.3s），`bgm: drop` 处淡出 |
+| BGM | 从快切开场结束处铺起（没有开场就从头）；每首歌先按实测拉到同一响度；有人声的片子默认停在压低档，**全片一个压低比例**（保证人声比 BGM 高 ≥ 12 LU）；只在 ≥ 4s 没有人声的空隙（纯画面段通常就是）或 `bgm: up` 处升起（升 0.8s、压 0.3s），`bgm: drop` 处淡出 |
 
 报告里的提示：
 
@@ -130,18 +191,22 @@ BGM 怎么挑见 SKILL.md「精剪」第 1 条：除了节奏和能量，还要�
 | `mm:ss 人声只比 BGM 高 N LU` | 这首歌那一段太响：`--bgm 歌.mp3:0.15` 整首调低，不要逐句调 |
 | `测响度失败 / 测 BGM 响度失败` | 装好 ffmpeg，或检查那个文件能不能正常播放；旁白片的音量全靠实测，测不了就不生成草稿 |
 
-响度结果和归一化副本的记录缓存在 `W/loudness.json`，旁白重录覆盖、或副本被删掉后会自动重新生成。`beatsync.py` 遇到旁白片会拒跑：旁白锁死了时长，不能按节拍伸缩镜头。
+响度结果和归一化副本的记录缓存在 `W/loudness.json`，旁白重录覆盖、或副本被删掉后会自动重新生成。`beatsync.py` 的事后卡点遇到编排过的素材会拒跑（卡点已经并进 `narrate.py`），`--analyze` 照常可用。
 
-## 和拍摄脚本页面打通
+## 和页面打通
 
 页面的 db 结构见 `shoot_plan.md` 的 `lines` / `nmatch`。
 
-- **拍摄前（模式 A）**：每章写 `lines`（旁白稿，完整句子，约 4 字/秒），`kind: "live"` 的句子表示"这里放原声"并关联口播镜头。页面上有"录音稿"视图当提词器，用户一章录一个文件最省事；开始对照录音以后（nmatch 有内容），没录到的句子在录音稿里标黄「待录」，顶部显示「已录 x/y」。剪辑视图里画面留空并确认的句子显示「延续上一镜头」，带出它实际延续的画面。
+- **所有片子的剪辑视图都是逐项列表**：`plan/meta` 写 `kind: "narration"`、`voice`、`opening`（页面顶部只读显示；`voice` 不是 `record` 时不显示录音稿和录音进度）。
+- **纯画面段**：`lines/<id>` 的 `kind` 写 `"visual"`，`text` 写这一段要讲什么（不进字幕）；`nmatch/<id>` 写 `dur`、`visuals`（点名）或 `pool` + `pins`（自动）、`reason`、`confirmed: false`、`by: "claude"`。
+  试排后把结果写回去：自动写法的段写 `picked: [{clip_id, at, dur}]`（每个挑中的镜头：入点秒数和时长，取自 `--dry-run` 的输出）和 `actual_dur`，
+  没用上的素材写 `plan/meta.dropped: [{clip_id, reason}]`。用户在页面上改时长、增删必选瞬间时，页面会把该项的 `confirmed` 清掉，等你重新试排后再确认。
+- **拍摄前**：每章写 `lines`（旁白稿，完整句子，约 4 字/秒），`kind: "live"` 的句子表示"这里放原声"并关联口播镜头。页面上有"录音稿"视图当提词器，用户一章录一个文件最省事；开始对照录音以后（nmatch 有内容），没录到的句子在录音稿里标黄「待录」，顶部显示「已录 x/y」。剪辑视图里画面留空并确认的句子显示「延续上一镜头」，带出它实际延续的画面。
 - **剪辑时**：`plan/meta.kind` 改成 `"narration"`，`stage` 改成 `"editing"`；转写、`--draft` 之后，把每句写进 `nmatch/<line_id>`（稿外的转写句用新 id，自带 `chapter`、`order`、`text`），给出 `visuals` 建议。用户在页面上确认、换画面、改时间、标跳过 / 恢复。
 - **效果建议**：写进 `nmatch/<id>.transition` / `.effect`、`visuals[i].filter`、`plan/meta.intro` / `.outro`，每个效果对象是
   `{type, dur?, intensity?, reason, vip, confirmed: false, by: "claude"}`（`vip` 按目录填）。转场、特效、片头片尾用 `update` 只写那一个字段；
   滤镜要整个 `visuals` 数组一起写，先读最新的数组再改。值是 `null` 的字段是用户去掉的，不要覆盖。
-- **导出**：`ArtifactData list` 读出 `chapters`、`lines`、`nmatch`，再读 `plan/meta`（分页返回：有 `next` 就继续读，读完再写），按章节 `order`、句子 `order` 排成 `items`：`line` 取 `nmatch` 的 `file/start/end/skip/visuals`（`visuals` 里页面勾的 `reuse` / `mute` 原样带上），文字用稿子（`lines.text`）；`kind: "live"` 的句子展开成 `live` 项（素材和区间取自它的 `nmatch`）。效果按白名单导出，**只导出 `confirmed === true` 的**：
+- **导出**：`ArtifactData list` 读出 `chapters`、`lines`、`nmatch`，再读 `plan/meta`（分页返回：有 `next` 就继续读，读完再写），按章节 `order`、句子 `order` 排成 `items`：`line` 取 `nmatch` 的 `file/start/end/skip/visuals`（`visuals` 里页面勾的 `reuse` / `mute` 原样带上），文字用稿子（`lines.text`）；`kind: "live"` 的句子展开成 `live` 项（素材和区间取自它的 `nmatch`）；`kind: "visual"` 的展开成 `visual` 项（`dur`、`visuals` 或 `pool` + `pins`、`rhythm` 取自它的 `nmatch`，`dur` 是 `null` 就不写；`picked`、`actual_dur` 不导出）。`plan/meta` 的 `voice`、`opening` 写到顶层，`dropped` 不导出；`bgm` 由你在导出时写。效果按白名单导出，**只导出 `confirmed === true` 的**：
 
   | 效果 | 导出的键 |
   |---|---|
