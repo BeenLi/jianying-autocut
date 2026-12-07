@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图，顶上是时间轴（出发前 · 拍摄 → 拍完 · 看懂素材 → 剪辑 · 你确认 → 发布）：先拍摄，拍出来的就是素材文件夹，拍得越多能讲的故事越多（可选：出发前 Agent 写拍摄脚本.md，你拍一个勾一个，勾过的脚本交给写故事）；输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Agent 看联系表写画面描述，本地 Whisper 转写语音，Agent 把故事写成一项一项的编排（选了快切开场时另做一段开场；自己录旁白时你照着旁白稿.md 录音，录音转写后对回编排），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认（改了就读回、重新试排，直到全部确认）后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Agent 只看联系表缩略图。</desc>
+      <desc id="workflow-desc">泳道图，顶上是时间轴：拍摄前你给出主题、背景和选项，可选让 Agent 写拍摄脚本.md；拍摄中是重点，拍得越多能讲的故事越多，拍出来的就是素材文件夹，按脚本拍一个勾一个；拍摄后本地脚本盘点、抽帧打分，Agent 看联系表写画面描述、本地 Whisper 转写语音，Agent 写故事（勾过的拍摄脚本也交给它），可选写旁白稿.md 让你录旁白、做快切开场，本地脚本试排卡点，你在剪辑确认.md 里确认（改了就读回、重新试排），最后生成带字幕的剪映草稿，另出小红书封面和话题标签。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -82,19 +82,16 @@
       <line x1="40" y1="616" x2="1256" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
       <line x1="136" y1="40" x2="136" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
 
-      <!-- 时间轴：从出发前到发布，分界线对齐各阶段的框 -->
+      <!-- 时间轴：拍摄前 → 拍摄中 → 拍摄后，分界线对齐各阶段的框 -->
       <line x1="140" y1="30" x2="1250" y2="30" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
       <text x="40" y="34" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em">TIME</text>
-      <text x="220" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">出发前 · 拍摄</text>
-      <text x="460" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍完 · 看懂素材</text>
-      <text x="860" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪辑 · 你确认</text>
-      <text x="1178" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">发布</text>
+      <text x="220" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄前</text>
+      <text x="380" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄中</text>
+      <text x="858" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄后 · 剪辑和发布</text>
       <line x1="300" y1="26" x2="300" y2="34" stroke="#4f5d75" stroke-width="1"/>
       <line x1="300" y1="40" x2="300" y2="616" stroke="rgba(45,49,66,0.16)" stroke-width="1" stroke-dasharray="2 4"/>
-      <line x1="620" y1="26" x2="620" y2="34" stroke="#4f5d75" stroke-width="1"/>
-      <line x1="620" y1="40" x2="620" y2="616" stroke="rgba(45,49,66,0.16)" stroke-width="1" stroke-dasharray="2 4"/>
-      <line x1="1100" y1="26" x2="1100" y2="34" stroke="#4f5d75" stroke-width="1"/>
-      <line x1="1100" y1="40" x2="1100" y2="616" stroke="rgba(45,49,66,0.16)" stroke-width="1" stroke-dasharray="2 4"/>
+      <line x1="460" y1="26" x2="460" y2="34" stroke="#4f5d75" stroke-width="1"/>
+      <line x1="460" y1="40" x2="460" y2="616" stroke="rgba(45,49,66,0.16)" stroke-width="1" stroke-dasharray="2 4"/>
 
       <!-- Lane labels (Han: 12px sans 500, no tracking) -->
       <text x="56" y="116" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">你</text>
@@ -103,14 +100,14 @@
       <text x="56" y="548" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">本地 Whisper</text>
 
       <!-- Arrows (drawn first) -->
-      <!-- a. 素材 → 盘点 -->
-      <path d="M 380,174 V 372" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- a. 拍摄（素材文件夹）→ 盘点 -->
+      <path d="M 416,156 V 392 Q 416,400 424,400 H 470" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- b. 盘点 → 语音转写（音轨） -->
-      <path d="M 380,428 V 536 Q 380,544 388,544 H 472" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 540,428 V 514" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- c. 语音转写 → 写故事（speech.json） -->
       <path d="M 608,544 H 668 Q 676,544 676,536 V 284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- d. 盘点 → 看懂画面（联系表） -->
-      <path d="M 448,392 H 532 Q 540,392 540,384 V 284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 540,372 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- d2. 看懂画面 → 写故事 -->
       <line x1="608" y1="256" x2="630" y2="256" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- e. 写故事 → 试排 -->
@@ -130,11 +127,15 @@
       <text x="684" y="199" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NARRATION</text>
       <rect x="722" y="178" width="60" height="12" rx="2" fill="#f5f5f5"/>
       <text x="752" y="187" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">AUDIO</text>
-      <!-- e4. 拍摄 → 输入（素材文件夹）；勾过的拍摄脚本.md → 写故事（可选） -->
+      <!-- e4. 拍摄前：输入 → 拍摄；（可选）输入 → 写拍摄脚本 → 拍摄；拍摄中勾过的脚本 → 写故事 -->
       <line x1="288" y1="112" x2="310" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <path d="M 448,160 H 640 Q 648,160 648,168 V 226" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-      <rect x="500" y="154" width="88" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="544" y="163" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">SCRIPT · OPT</text>
+      <line x1="220" y1="174" x2="220" y2="226" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <path d="M 288,256 H 322 Q 330,256 330,248 V 158" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <path d="M 448,148 H 640 Q 648,148 648,156 V 226" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <rect x="500" y="142" width="88" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="544" y="151" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">SCRIPT · OPT</text>
+      <rect x="388" y="310" width="56" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="416" y="319" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">FOOTAGE</text>
       <!-- r. 反馈：你在剪辑确认.md 里改了 → 读回 → 重新试排，直到全部确认 -->
       <path d="M 970,140 V 324 Q 970,332 962,332 H 908 Q 900,332 900,340 V 370" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
       <rect x="902" y="306" width="64" height="12" rx="2" fill="#f5f5f5"/>
@@ -143,8 +144,8 @@
       <line x1="1180" y1="372" x2="1180" y2="174" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
 
       <!-- Arrow labels (opaque masks, 8px gap from strokes) -->
-      <rect x="408" y="524" width="44" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="430" y="533" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">AUDIO</text>
+      <rect x="548" y="466" width="44" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="570" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">AUDIO</text>
 
       <rect x="616" y="524" width="44" height="12" rx="2" fill="#f5f5f5"/>
       <text x="638" y="533" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">SPEECH</text>
@@ -165,33 +166,38 @@
       <text x="1220" y="257" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">DRAFT 164</text>
 
       <!-- Steps -->
-      <!-- 你：输入 -->
-      <rect x="312" y="50" width="136" height="124" rx="6" fill="#f5f5f5"/>
-      <rect x="312" y="50" width="136" height="124" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="380" y="72" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">输入</text>
-      <text x="380" y="96" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">素材文件夹</text>
-      <text x="380" y="114" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">主题 · 背景 · 选项</text>
-      <text x="380" y="132" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">BGM（可选）</text>
-      <text x="380" y="150" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">旁白录音 · GPX（可选）</text>
+      <!-- 拍摄前 · 你：输入 -->
+      <rect x="152" y="50" width="136" height="124" rx="6" fill="#f5f5f5"/>
+      <rect x="152" y="50" width="136" height="124" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="220" y="72" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">输入</text>
+      <text x="220" y="100" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">本期主题 · 背景</text>
+      <text x="220" y="120" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">声音 · 开场等选项</text>
+      <text x="220" y="140" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">BGM · GPX（可选）</text>
 
-      <!-- 你：拍摄（重点：拍得越多，能讲的故事越多；拍摄脚本可选），拍出来的就是素材文件夹 -->
-      <rect x="152" y="68" width="136" height="88" rx="6" fill="#f5f5f5"/>
-      <rect x="152" y="68" width="136" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-      <text x="220" y="92" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄 · 重点</text>
-      <text x="220" y="116" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍得越多，故事越多</text>
-      <text x="220" y="134" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄脚本.md（可选）</text>
+      <!-- 拍摄前 · Agent：写拍摄脚本（可选） -->
+      <rect x="152" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="152" y="228" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 3"/>
+      <text x="220" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">写拍摄脚本</text>
+      <text x="220" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">拍摄脚本.md · optional</text>
+
+      <!-- 拍摄中 · 你：拍摄（重点：拍得越多，能讲的故事越多），拍出来的就是素材文件夹 -->
+      <rect x="312" y="68" width="136" height="88" rx="6" fill="#f5f5f5"/>
+      <rect x="312" y="68" width="136" height="88" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="380" y="92" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄 · 重点</text>
+      <text x="380" y="116" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍得越多，故事越多</text>
+      <text x="380" y="134" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">素材文件夹 · 勾脚本</text>
+
+      <!-- 拍摄后 · 本地脚本：盘点 · 抽帧打分 -->
+      <rect x="472" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="472" y="372" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="540" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">盘点 · 抽帧打分</text>
+      <text x="540" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">probe.py · frames.py</text>
 
       <!-- 你：录旁白（可选，自己录旁白时） -->
       <rect x="632" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="632" y="84" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 3"/>
       <text x="700" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">录旁白</text>
       <text x="700" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">旁白稿.md · optional</text>
-
-      <!-- 本地脚本：盘点 · 抽帧打分 -->
-      <rect x="312" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
-      <rect x="312" y="372" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="380" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">盘点 · 抽帧打分</text>
-      <text x="380" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">probe.py · frames.py</text>
 
       <!-- Whisper：语音转写 -->
       <rect x="472" y="516" width="136" height="56" rx="6" fill="#f5f5f5"/>
