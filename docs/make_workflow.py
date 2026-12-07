@@ -23,8 +23,8 @@ EN_HTML = os.path.join(DOCS, "workflow.en.html")
 # Arrow labels (class="lbl"): English is mono capitals, like a tag on the line.
 LABELS = {
     "旁白稿": "SCRIPT", "音轨": "AUDIO", "素材": "FOOTAGE", "改了重排": "REVISE",
-    "转写": "SPEECH", "联系表": "CONTACT SHEETS", "编排项": "ITEMS", "试排结果": "DRY-RUN",
-    "满意": "APPROVE", "预览": "PREVIEW", "意见": "NOTES", "段落": "ENERGY", "拍点": "BEATS", "剪映草稿": "DRAFT",
+    "转写": "SPEECH", "联系表": "CONTACT SHEETS", "编排项": "ITEMS",
+    "段落": "ENERGY", "拍点": "BEATS", "剪映草稿": "DRAFT",
 }
 # Small captions (class="cap").
 CAPS = {"时间": "TIME", "图例": "LEGEND"}
@@ -40,14 +40,15 @@ TEXT = {
     "剪辑思路 · 故事核心": "Edit ideas · story core", "补不补解说 · 开场 · BGM": "Narration · intro · BGM",
     "拍摄脚本（可选）": "Shooting script (optional)",
     "拍摄 · 重点": "Shoot · the key step", "拍得越多，故事越多": "Film more, tell more",
-    "录旁白": "Record narration", "看开场": "Check the opening", "1080p 预览": "1080p preview", "满意再出 4K": "4K once you like it", "打磨": "Polish",
-    "输出": "Output", "剪映草稿": "JianYing draft", "小红书封面 · 话题标签": "RedNote cover · tags",
+    "录旁白": "Record narration", "打磨": "Polish",
+    "剪辑确认.md 逐项看": "Go through 剪辑确认.md", "剪映里看成片 · 开场": "Watch it in JianYing", "提意见，改到满意": "Revise until you like it",
+    "发布": "Publish", "剪映里再加自己的东西": "Add your own touches", "或直接导出成片": "or export as is", "小红书 · B 站": "RedNote · Bilibili",
     # Agent / scripts / Whisper lanes
     "写拍摄脚本": "Shooting script", "盘点 · 抽帧打分": "Inventory · scoring",
     "语音转写": "Transcribe speech", "看懂画面": "Read the frames", "写故事 · 选 BGM": "Story · pick BGM", "听歌 · 拍点": "Analyze songs",
     "快切开场": "Fast-cut opening", "试排 · 卡点": "Trial cut · beats", "生成草稿": "Build the draft",
     # legend
-    "步骤": "Step", "核心环节": "Core step", "最终产物": "Final output", "你在每一步的判断": "Your judgement",
+    "步骤": "Step", "核心环节": "Core step", "你在每一步的判断": "Your judgement",
     "数据 / 交接": "Data / handoff", "可选": "Optional", "改动反馈": "Revision loop",
     "原片和音频不离开本机；Agent 只看联系表缩略图":
         "Video and audio stay local; the agent sees only thumbnails",
@@ -71,10 +72,12 @@ DESC = (
     "an opening and BGM. Local scripts take inventory and score frames, the agent reads contact sheets and local "
     "Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections "
     "and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's "
-    "pace and mood; optionally the agent writes a narration script (旁白稿.md) for you "
-    "to record and a fast-cut opening (a 1080p preview for you to check, revised from your notes, rendered in 4K once you like it), local scripts do a trial cut with beat sync, and you and the agent polish "
-    "it in 剪辑确认.md or in chat, fixing arrangement mistakes and story drift and re-running the trial until you "
-    "are happy. Finally it builds a JianYing draft with subtitles, plus a Xiaohongshu cover and hashtags."
+    "pace and mood; optionally the agent writes a narration script (旁白稿.md) for you to record and makes a "
+    "fast-cut opening. Local scripts do a trial cut with beat sync and build the JianYing draft. You and the agent "
+    "polish it: you go through 剪辑确认.md and watch the cut and the opening in JianYing, give notes, and the agent "
+    "fixes arrangement mistakes and story drift, re-runs the trial and rebuilds until you are happy. Finally you "
+    "publish: add your own touches in JianYing, or export as is to Xiaohongshu or Bilibili, with a cover and "
+    "hashtags from the agent."
 )
 
 SANS = "'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif"
