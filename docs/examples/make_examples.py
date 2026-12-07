@@ -17,7 +17,7 @@ os.makedirs(os.path.join(OUT, "thumbs"), exist_ok=True)
 # ---------- 拍摄脚本 ----------
 shoot = {
     "meta": {"title": "武功山两天一夜", "theme": "第一次背帐篷上山", "intent": "累到想放弃，最后看到云海",
-             "place": "江西 武功山", "days": 2, "voice": "record", "opening": {"style": "fastcut"}},
+             "voice": "record", "opening": {"style": "fastcut"}},
     "chapters": [
         {"id": "ch1", "title": "出发", "function": "hook", "rhythm": "fast"},
         {"id": "ch2", "title": "爬升", "function": "turn", "rhythm": "normal"},

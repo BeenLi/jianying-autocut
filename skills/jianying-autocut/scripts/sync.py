@@ -219,7 +219,7 @@ class Unparsed(Exception):
 def shoot_to_md(plan):
     meta = plan.get("meta", {})
     out = [f"# {meta.get('title') or '拍摄脚本'}", ""]
-    for label, key in (("本期主题", "theme"), ("意图", "intent"), ("地点", "place"), ("天数", "days")):
+    for label, key in (("本期主题", "theme"), ("意图", "intent")):
         if meta.get(key) not in (None, ""):
             out.append(f"- {label}：{meta[key]}")
     if meta.get("voice"):
@@ -253,7 +253,7 @@ def md_to_shoot(md, plan):
     meta = dict(plan.get("meta", {}))
     chapters, shots, changes, bad = [], [], [], []
     cur_ch = cur = None
-    top = {"本期主题": "theme", "意图": "intent", "地点": "place", "天数": "days"}
+    top = {"本期主题": "theme", "意图": "intent"}
     for n, raw in enumerate(md.splitlines(), 1):
         line = raw.rstrip()
         if not line.strip() or line.startswith(">"):
@@ -325,13 +325,14 @@ def md_to_shoot(md, plan):
         m2 = re.match(r"^- ([^：:]+)[：:]\s*(.*)$", line)
         if m2 and cur_ch is None and m2.group(1).strip() in top:
             key, val = top[m2.group(1).strip()], m2.group(2).strip()
-            val = int(val) if key == "days" and val.isdigit() else val
             if val != meta.get(key):
                 changes.append(f"{m2.group(1).strip()}改成「{val}」")
                 meta[key] = val
             continue
         if m2 and cur_ch is None and m2.group(1).strip() in ("声音", "开场"):
             continue                                        # 只读：在对话里改
+        if m2 and cur_ch is None and m2.group(1).strip() in ("地点", "天数"):
+            continue                                        # 旧文件里的：已经包含在主题、背景和故事里，不再读
         bad.append((n, raw, "不是章节标题、镜头，也不是镜头下面的 旁白提示 / 口播要点 / 贴士 / 备注"))
     if bad:
         raise Unparsed(bad)

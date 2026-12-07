@@ -34,6 +34,16 @@ def test_shoot_md_layout_has_hints_but_no_script():
     assert "旁白稿" not in md and "L01" not in md            # 拍摄前没有旁白稿
 
 
+def test_shoot_md_has_no_place_or_days():
+    """地点、天数已经包含在主题、背景和故事里，拍摄脚本顶上不再列；旧文件里留着的这两行读回时忽略，不报错。"""
+    plan = _shoot()
+    md = shoot_to_md(plan)
+    assert "地点" not in md and "天数" not in md
+    old = md.replace("- 意图：走完毕业线\n", "- 意图：走完毕业线\n- 地点：杭州\n- 天数：2\n")
+    new, changes = md_to_shoot(old, plan)
+    assert changes == [] and new["meta"]["days"] == 1
+
+
 def test_shoot_roundtrip_is_identity():
     plan = _shoot()
     md = shoot_to_md(plan)
