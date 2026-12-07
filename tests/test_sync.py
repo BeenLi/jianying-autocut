@@ -359,7 +359,7 @@ def test_main_md_dir_is_remembered_and_thumbs_are_relative(tmp_path):
     vault = tmp_path / "vault" / "vlog"
     assert sync.main(["--work", str(W), "--md-dir", str(vault), "--thumbs"]) == 0
     md = (vault / "剪辑确认.md").read_text(encoding="utf-8")
-    assert "![c003 0:12](../../_autocut/thumbs/c003_0011.50.jpg)" in md
+    assert "![c003 0:12](thumbs/c003_0011.50.jpg)" in md and (vault / "thumbs" / "c003_0011.50.jpg").exists()   # 素材目录以外：复制过去
     plan = json.loads((W / "narration_plan.json").read_text())
     assert md_to_edit(md, plan) == (plan, [])                  # 图片行不影响读回
     assert sync.main(["--work", str(W)]) == 0 and not (tmp_path / "剪辑确认.md").exists()   # 记住了放哪
@@ -589,3 +589,22 @@ def test_main_reads_names_from_inventory(tmp_path):
     assert sync.main(["--work", str(W)]) == 0
     got = {it["id"]: it for it in json.loads((W / "narration_plan.json").read_text())["items"]}
     assert got["P01"]["visuals"] == [{"clip_id": "c003", "at": 40}]
+
+
+def test_thumbnails_are_copied_next_to_markdown_outside_footage_folder(tmp_path):
+    W = _work(tmp_path, shoot=False)
+    (W / "thumbs").mkdir()
+    (W / "thumbs" / "c003_0011.50.jpg").write_bytes(b"jpg")
+    vault = tmp_path / "vault"
+    (vault / ".obsidian").mkdir(parents=True)
+    (vault / ".obsidian" / "app.json").write_text(json.dumps({"attachmentFolderPath": "./00_assets"}))
+    notes = vault / "999 Vlog" / "trip"
+    assert sync.main(["--work", str(W), "--md-dir", str(notes)]) == 0
+    md = (notes / "剪辑确认.md").read_text(encoding="utf-8")
+    assert "![c003 0:12](00_assets/c003_0011.50.jpg)" in md
+    assert (notes / "00_assets" / "c003_0011.50.jpg").read_bytes() == b"jpg"
+    assert not (notes / "00_assets" / "c010_0004.00.jpg").exists()            # 只复制用到的
+    other = tmp_path / "plain"                                                 # 不是 Obsidian 库：放 thumbs
+    assert sync.main(["--work", str(W), "--md-dir", str(other)]) == 0
+    assert "![c003 0:12](thumbs/c003_0011.50.jpg)" in (other / "剪辑确认.md").read_text(encoding="utf-8")
+    assert sync.assets_dir(str(W), str(tmp_path)) is None                       # 素材目录里：直接引用，不复制
