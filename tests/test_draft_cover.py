@@ -58,6 +58,7 @@ def test_set_cover_degrades_quietly(tmp_path, monkeypatch):
     W, draft = _work(tmp_path, str(tmp_path / "broken.mp4"))
     (tmp_path / "broken.mp4").write_bytes(b"0")
     assert "没有这个草稿目录" in draft_cover.set_cover(str(tmp_path / "nope"), str(W))
+    monkeypatch.setattr(draft_cover, "have", lambda c: True)      # CI 上没有 ffmpeg：这一条查的是图不存在
     assert "封面图不存在" in draft_cover.set_cover(str(draft), str(W), image=str(tmp_path / "x.png"))
     monkeypatch.setattr(draft_cover, "have", lambda c: False)
     assert "没有 ffmpeg" in draft_cover.set_cover(str(draft), str(W))
