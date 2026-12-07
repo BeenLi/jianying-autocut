@@ -87,7 +87,7 @@ You confirm twice in total: the brief at step 0, and the page at step 6.
 | Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles; your own narration comes with subtitles |
 | ↳ Lyric subtitles over BGM-only shots | 🚧 Planned | Shots with no voice, only music, get the song's lyrics as subtitles |
 | Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you confirm each one on the page |
-| ↳ Picture-in-picture | 🚧 Planned | The skill itself cannot build a picture-in-picture track yet |
+| ↳ Picture-in-picture (route tracker) | 🚧 To be merged in | Already done for one film: a small map in the top-right corner updates distance and climb shot by shot, with an elevation progress bar along the bottom. For now it is a set of scripts written for that film, not yet part of the skill |
 | Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
 | ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
 | Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos; hashtags: 10 picked from the episode's theme |
