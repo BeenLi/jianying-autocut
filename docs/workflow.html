@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图：用户提供素材与需求，本地脚本盘点打分，Claude 看联系表写画面描述，本地 Whisper 转写语音，Claude 把故事写成一项一项的编排（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。原片和音频不离开本机，Claude 只看联系表缩略图。</desc>
+      <desc id="workflow-desc">泳道图：输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Claude 看联系表写画面描述，本地 Whisper 转写语音，Claude 把故事写成一项一项的编排（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Claude 只看联系表缩略图。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -108,8 +108,8 @@
       <!-- e2. 写故事 → 快切开场（可选） → 试排 -->
       <line x1="768" y1="256" x2="790" y2="256" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
       <line x1="860" y1="284" x2="860" y2="370" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-      <!-- h. 生成草稿 → 剪映草稿 -->
-      <line x1="1180" y1="372" x2="1180" y2="140" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- h. 生成草稿 → 输出 -->
+      <line x1="1180" y1="372" x2="1180" y2="174" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
 
       <!-- Arrow labels (opaque masks, 8px gap from strokes) -->
       <rect x="408" y="524" width="44" height="12" rx="2" fill="#f5f5f5"/>
@@ -134,11 +134,14 @@
       <text x="1220" y="257" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">DRAFT 164</text>
 
       <!-- Steps -->
-      <!-- 你：素材 + 需求 -->
-      <rect x="152" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
-      <rect x="152" y="84" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="220" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">素材 + 需求</text>
-      <text x="220" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">clips · voice · opening</text>
+      <!-- 你：输入 -->
+      <rect x="152" y="50" width="136" height="124" rx="6" fill="#f5f5f5"/>
+      <rect x="152" y="50" width="136" height="124" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="220" y="72" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">输入</text>
+      <text x="220" y="96" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">素材文件夹</text>
+      <text x="220" y="114" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">主题 · 背景 · 选项</text>
+      <text x="220" y="132" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">BGM（可选）</text>
+      <text x="220" y="150" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">旁白录音 · GPX（可选）</text>
 
       <!-- 本地脚本：盘点 · 抽帧打分 -->
       <rect x="312" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
@@ -188,11 +191,13 @@
       <text x="1180" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">生成草稿</text>
       <text x="1180" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narrate.py · build.py</text>
 
-      <!-- 你：剪映草稿（焦点） -->
-      <rect x="1112" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
-      <rect x="1112" y="84" width="136" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-      <text x="1180" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映草稿</text>
-      <text x="1180" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">open · edit · export</text>
+      <!-- 你：输出（焦点） -->
+      <rect x="1112" y="50" width="136" height="124" rx="6" fill="#f5f5f5"/>
+      <rect x="1112" y="50" width="136" height="124" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="1180" y="72" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">输出</text>
+      <text x="1180" y="96" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映草稿</text>
+      <text x="1180" y="114" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪辑确认.md</text>
+      <text x="1180" y="132" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">小红书封面 · 话题标签</text>
 
       <!-- Legend -->
       <line x1="40" y1="640" x2="1256" y2="640" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>

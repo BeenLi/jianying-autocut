@@ -29,26 +29,6 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ---
 
-## One flow, a few options
-
-Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: story, voice and opening are settled before you start, and each segment picks its kind when the cut is laid out.
-
-| Option | Choices | Notes |
-|:--|:--|:--|
-| **Story** | Claude writes it | Claude writes the story after reviewing the footage |
-| | Shooting script | Write a shooting script before you go (`拍摄脚本.md`) and cut to it afterwards |
-| | You tell it | You describe the story and Claude cuts to it |
-| **Voice** | Live sound only (default) | All speech comes from the footage: talking to camera, conversations on location |
-| | Your own narration | Write and record a voice-over after shooting; pictures follow each sentence |
-| | No voice | Pictures, ambient sound and BGM only |
-| | AI voice-over | 🚧 The option exists but is not implemented; choosing it reports "not supported yet" |
-| **Opening** | Fast-cut opening | An opening that cuts faster and faster, with its own music and title, placed first; the BGM starts only after it ends |
-| | No opening | The film starts on its first shot |
-| | More opening styles | 🚧 Planned (placeholder) |
-| **Segments** (one kind per segment, mixed freely) | Live segment | Picture and sound both from the footage (someone speaking, location sound worth hearing); as long as the line |
-| | Visual segment | Pictures with no voice: name the shots you want, or hand over a pile of clips and let it pick; you set the length or the kept shots do, and with BGM the cuts land on beats |
-| | Narration line | One sentence of your voice-over with pictures following it (only with "your own narration"); as long as the sentence |
-
 ## Workflow
 
 <p align="center">
@@ -74,24 +54,7 @@ You confirm twice in total: the brief at step 0, and the Markdown file at step 6
 
 **Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with two Markdown files generated for people: `拍摄脚本.md` (take it with you, tick each shot, jot notes) and `剪辑确认.md` (confirm item by item). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
 
-## Features
-
-| Feature | Status | Notes |
-|---|---|---|
-| First-draft story script | ✅ | Tell it the episode's theme, the background and how you want the story told; it writes a complete first draft (chapters, shots, talking points and narration hints) and generates a Markdown file for you to keep editing |
-| Story structure suggestions | ✅ (you decide) | The opening hook, the contrasts and turns in the middle, the lift at the end: the agent works these out from the footage and proposes them, often from an angle you hadn't thought of; how the story is finally told is still settled by talking it through with you |
-| Understand and condense footage | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically. Hand over a pile of clips and let it pick: only the best few shots of each clip are kept and poor-quality clips are dropped |
-| BGM matching | ✅ | Picks songs from your local music library to fit the footage and the story: tempo, lyrics and the story behind the song; cuts in segments without speech land on beats, and the music ducks while people talk |
-| Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles; your own narration comes with subtitles |
-| ↳ Lyric subtitles over BGM-only shots | 🚧 Planned | Shots with no voice, only music, get the song's lyrics as subtitles |
-| Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you tick each one in the Markdown file to confirm it |
-| Picture-in-picture: route tracker | ✅ | With a GPX track from your watch or app: a small map in the top-right corner updates distance, climb and elapsed time shot by shot, and an elevation progress bar with waypoints runs along the bottom. Landscape films only |
-| Picture-in-picture: two clips in one frame | ✅ | Footage from two times or places shown together: a left/right or top/bottom split (you can choose which part of each clip is kept), or one clip shrunk into a small window in a corner |
-| Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
-| ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
-| Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos; hashtags: 10 picked from the episode's theme |
-
-## Input and output
+### Input and output
 
 **Input**
 
@@ -112,6 +75,43 @@ You confirm twice in total: the brief at step 0, and the Markdown file at step 6
 Footage is **not copied** into the draft; only absolute paths are recorded, so don't move or rename footage after building. JianYing encrypts these files itself the first time it opens them.
 
 All intermediate files live in `<footage folder>/_autocut/`, and every step can be rerun on its own.
+
+## Options
+
+Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: story, voice and opening are settled before you start, and each segment picks its kind when the cut is laid out.
+
+| Option | Choices | Notes |
+|:--|:--|:--|
+| **Story** | Claude writes it | Claude writes the story after reviewing the footage |
+| | Shooting script | Write a shooting script before you go (`拍摄脚本.md`) and cut to it afterwards |
+| | You tell it | You describe the story and Claude cuts to it |
+| **Voice** | Live sound only (default) | All speech comes from the footage: talking to camera, conversations on location |
+| | Your own narration | Write and record a voice-over after shooting; pictures follow each sentence |
+| | No voice | Pictures, ambient sound and BGM only |
+| | AI voice-over | 🚧 The option exists but is not implemented; choosing it reports "not supported yet" |
+| **Opening** | Fast-cut opening | An opening that cuts faster and faster, with its own music and title, placed first; the BGM starts only after it ends |
+| | No opening | The film starts on its first shot |
+| | More opening styles | 🚧 Planned (placeholder) |
+| **Segments** (one kind per segment, mixed freely) | Live segment | Picture and sound both from the footage (someone speaking, location sound worth hearing); as long as the line |
+| | Visual segment | Pictures with no voice: name the shots you want, or hand over a pile of clips and let it pick; you set the length or the kept shots do, and with BGM the cuts land on beats |
+| | Narration line | One sentence of your voice-over with pictures following it (only with "your own narration"); as long as the sentence |
+
+## Features
+
+| Feature | Status | Notes |
+|---|---|---|
+| First-draft story script | ✅ | Tell it the episode's theme, the background and how you want the story told; it writes a complete first draft (chapters, shots, talking points and narration hints) and generates a Markdown file for you to keep editing |
+| Story structure suggestions | ✅ (you decide) | The opening hook, the contrasts and turns in the middle, the lift at the end: the agent works these out from the footage and proposes them, often from an angle you hadn't thought of; how the story is finally told is still settled by talking it through with you |
+| Understand and condense footage | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically. Hand over a pile of clips and let it pick: only the best few shots of each clip are kept and poor-quality clips are dropped |
+| BGM matching | ✅ | Picks songs from your local music library to fit the footage and the story: tempo, lyrics and the story behind the song; cuts in segments without speech land on beats, and the music ducks while people talk |
+| Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles; your own narration comes with subtitles |
+| ↳ Lyric subtitles over BGM-only shots | 🚧 Planned | Shots with no voice, only music, get the song's lyrics as subtitles |
+| Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you tick each one in the Markdown file to confirm it |
+| Picture-in-picture: route tracker | ✅ | With a GPX track from your watch or app: a small map in the top-right corner updates distance, climb and elapsed time shot by shot, and an elevation progress bar with waypoints runs along the bottom. Landscape films only |
+| Picture-in-picture: two clips in one frame | ✅ | Footage from two times or places shown together: a left/right or top/bottom split (you can choose which part of each clip is kept), or one clip shrunk into a small window in a corner |
+| Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
+| ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
+| Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos; hashtags: 10 picked from the episode's theme |
 
 ## Requirements
 
