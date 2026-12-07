@@ -28,7 +28,7 @@
       padding: 3rem 2rem;
     }
 
-    .frame { max-width: 1320px; width: 100%; }
+    .frame { max-width: 1480px; width: 100%; }
 
     .eyebrow {
       font-family: var(--font-mono);
@@ -51,7 +51,7 @@
     }
 
     .diagram-container { overflow-x: auto; }
-    svg { width: 100%; min-width: 1280px; display: block; }
+    svg { width: 100%; min-width: 1440px; display: block; }
   </style>
 </head>
 <body>
@@ -60,9 +60,9 @@
     <h1>从素材文件夹到剪映草稿</h1>
 
     <div class="diagram-container">
-    <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
+    <svg viewBox="0 0 1440 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图，「你」这一行整行高亮，表示人在每个阶段的判断；顶上是时间轴：拍摄前你想好本期主题、背景和想讲的故事，可选让 Agent 写拍摄脚本.md；拍摄中是重点，拍得越多能讲的故事越多，拍出素材文件夹（GPX 轨迹也放在里面），拍的时候想勾就勾；拍摄后你定调：按自己对素材的理解告诉 Agent：哪些好玩的瞬间值得放进去、自己的剪辑思路和故事核心，再定要不要补后期解说（自己录或 AI）、开场、BGM，连同拍摄脚本交给 Agent；本地脚本盘点、抽帧打分，Agent 看联系表写画面描述、本地 Whisper 转写语音，Agent 写故事；本地脚本听歌，分析 BGM 的能量段落和拍点，Agent 查歌在表达什么，按故事的节奏和情绪选歌、定每章用哪段，可选写旁白稿.md 让你录旁白、做快切开场，本地脚本试排卡点、生成剪映草稿；你和 Agent 一起打磨：在剪辑确认.md 里逐项看，也在剪映里看成片和快切开场，提意见，Agent 修正编排的错误和故事表达的偏差，重新试排、重新生成，直到满意；最后发布：在剪映里再加自己的东西，或直接导出成片发到小红书、B 站，另有 Agent 出的小红书封面和话题标签。</desc>
+      <desc id="workflow-desc">泳道图，「你」这一行整行高亮，表示人在每个阶段的判断；顶上是时间轴：拍摄前你想好本期主题、背景和想讲的故事，可选让 Agent 写拍摄脚本.md；拍摄中是重点，拍得越多能讲的故事越多，拍出素材文件夹（GPX 轨迹也放在里面），拍的时候想勾就勾；拍摄后你定调：按自己对素材的理解告诉 Agent：哪些好玩的瞬间值得放进去、自己的剪辑思路和故事核心，再定要不要补后期解说（自己录或 AI）、开场、BGM，连同拍摄脚本交给 Agent；本地脚本盘点、抽帧打分，Agent 看联系表写画面描述、本地 Whisper 转写语音，Agent 写故事；本地脚本听歌，分析 BGM 的能量段落和拍点，Agent 查歌在表达什么，按故事的节奏和情绪选歌、定每章用哪段，可选写旁白稿.md 让你录旁白、做快切开场，本地脚本试排卡点，出剪辑确认.md 给你逐项确认（画面、时长、效果），改了就读回、重新试排；确认后生成剪映草稿，你在剪映里看成片和快切开场打磨，有意见就回到确认那一轮，直到满意；最后发布：在剪映里再加自己的东西，或直接导出成片发到小红书、B 站，另有 Agent 出的小红书封面和话题标签。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -75,14 +75,14 @@
       <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
 
       <!-- Lane dividers -->
-      <line x1="40" y1="40" x2="1256" y2="40" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-      <line x1="40" y1="184" x2="1256" y2="184" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
-      <line x1="40" y1="328" x2="1256" y2="328" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
-      <line x1="40" y1="616" x2="1256" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="40" y1="40" x2="1416" y2="40" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="40" y1="184" x2="1416" y2="184" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+      <line x1="40" y1="328" x2="1416" y2="328" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+      <line x1="40" y1="616" x2="1416" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
       <line x1="136" y1="40" x2="136" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
 
       <!-- 时间轴：拍摄前 → 拍摄中 → 拍摄后，分界线对齐各阶段的框 -->
-      <line x1="140" y1="30" x2="1250" y2="30" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
+      <line x1="140" y1="30" x2="1410" y2="30" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
       <text x="40" y="34" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" class="cap">时间</text>
       <text x="220" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄前</text>
       <text x="380" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄中</text>
@@ -93,7 +93,7 @@
       <line x1="460" y1="40" x2="460" y2="616" stroke="rgba(45,49,66,0.16)" stroke-width="1" stroke-dasharray="2 4"/>
 
       <!-- 「你」整行：人在每个阶段注入判断 -->
-      <rect x="40" y="40" width="1216" height="144" fill="rgba(58,110,165,0.07)"/>
+      <rect x="40" y="40" width="1376" height="144" fill="rgba(58,110,165,0.07)"/>
 
       <!-- Lane labels (Han: 12px sans 500, no tracking) -->
       <text x="56" y="116" fill="#3a6ea5" font-size="14" font-weight="700" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">你</text>
@@ -128,11 +128,14 @@
       <path d="M 288,256 H 322 Q 330,256 330,248 V 170" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
       <line x1="448" y1="98" x2="470" y2="98" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
       <path d="M 608,98 H 612 Q 620,98 620,106 V 232 Q 620,240 628,240 H 630" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <!-- f. 试排 → 生成草稿；草稿 → 打磨（在剪映里看成片，含快切开场）；打磨满意 → 发布 -->
-      <line x1="928" y1="400" x2="950" y2="400" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <line x1="1020" y1="372" x2="1020" y2="170" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <line x1="1088" y1="112" x2="1110" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <!-- r. 反馈：你在剪辑确认.md 里或看了剪映里的成片提意见 → 改编排 → 重新试排、重新生成，直到满意 -->
+      <!-- f. 试排 → 剪辑确认.md 给你逐项确认；确认后 → 生成草稿；草稿 → 打磨（在剪映里看成片，含快切开场）；满意 → 发布 -->
+      <path d="M 928,400 H 988 Q 996,400 996,392 V 170" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 1044,168 V 392 Q 1044,400 1052,400 H 1110" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="1180" y1="372" x2="1180" y2="170" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="1248" y1="112" x2="1270" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- r2. 看了成片有意见 → 回到逐项确认那一轮（改编排、重新试排） -->
+      <line x1="1112" y1="140" x2="1090" y2="140" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
+      <!-- r. 反馈：逐项确认时改了 → 读回 → 重新试排，直到全部确认 -->
       <path d="M 964,168 V 320 Q 964,328 956,328 H 908 Q 900,328 900,336 V 370" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
 
 
@@ -149,8 +152,12 @@
       <text class="lbl" x="724" y="331" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">编排项</text>
       <rect class="lbl" x="909" y="322" width="46" height="12" rx="2" fill="#f5f5f5"/>
       <text class="lbl" x="932" y="331" fill="#bf4520" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">改了重排</text>
-      <rect class="lbl" x="997" y="322" width="46" height="12" rx="2" fill="#f5f5f5"/>
-      <text class="lbl" x="1020" y="331" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映草稿</text>
+      <rect class="lbl" x="978" y="322" width="37" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="996" y="331" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">确认稿</text>
+      <rect class="lbl" x="1030" y="322" width="28" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="1044" y="331" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">确认</text>
+      <rect class="lbl" x="1157" y="322" width="46" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="1180" y="331" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映草稿</text>
       <rect class="lbl" x="526" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
       <text class="lbl" x="540" y="475" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">音轨</text>
       <rect class="lbl" x="638" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
@@ -235,30 +242,38 @@
       <text x="860" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">试排 · 卡点</text>
       <text x="860" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narrate.py --dry-run</text>
 
-      <!-- 你：打磨（剪辑确认.md 逐项看，在剪映里看成片和快切开场，提意见直到满意） -->
+      <!-- 你：逐项确认（剪辑确认.md：每一项的画面、时长、效果，勾选或直接跟 Agent 说） -->
       <rect x="952" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
       <rect x="952" y="56" width="136" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="1020" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">打磨</text>
-      <text x="1020" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪辑确认.md 逐项看</text>
-      <text x="1020" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映里看成片 · 开场</text>
-      <text x="1020" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">提意见，改到满意</text>
+      <text x="1020" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">逐项确认</text>
+      <text x="1020" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪辑确认.md</text>
+      <text x="1020" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">画面 · 时长 · 效果</text>
+      <text x="1020" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">勾选，或直接说</text>
 
       <!-- 本地脚本：生成草稿 -->
-      <rect x="952" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
-      <rect x="952" y="372" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="1020" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">生成草稿</text>
-      <text x="1020" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narrate.py · build.py</text>
+      <rect x="1112" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="1112" y="372" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1180" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">生成草稿</text>
+      <text x="1180" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narrate.py · build.py</text>
+
+      <!-- 你：打磨（在剪映里看成片和快切开场，提意见直到满意） -->
+      <rect x="1112" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
+      <rect x="1112" y="56" width="136" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1180" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">打磨</text>
+      <text x="1180" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映里看成片</text>
+      <text x="1180" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">含快切开场</text>
+      <text x="1180" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">提意见，改到满意</text>
 
       <!-- 你：发布（在剪映里加自己的东西，或直接导出发到平台） -->
-      <rect x="1112" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
-      <rect x="1112" y="56" width="136" height="112" rx="6" fill="rgba(46,125,90,0.10)" stroke="#2e7d5a" stroke-width="1"/>
-      <text x="1180" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">发布</text>
-      <text x="1180" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映里再加自己的东西</text>
-      <text x="1180" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">或直接导出成片</text>
-      <text x="1180" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">小红书 · B 站</text>
+      <rect x="1272" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
+      <rect x="1272" y="56" width="136" height="112" rx="6" fill="rgba(46,125,90,0.10)" stroke="#2e7d5a" stroke-width="1"/>
+      <text x="1340" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">发布</text>
+      <text x="1340" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映里再加自己的东西</text>
+      <text x="1340" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">或直接导出成片</text>
+      <text x="1340" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">小红书 · B 站</text>
 
       <!-- Legend -->
-      <line x1="40" y1="640" x2="1256" y2="640" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <line x1="40" y1="640" x2="1416" y2="640" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
       <text x="40" y="660" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" class="cap">图例</text>
 
       <rect x="40" y="676" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>

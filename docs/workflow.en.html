@@ -28,7 +28,7 @@
       padding: 3rem 2rem;
     }
 
-    .frame { max-width: 1320px; width: 100%; }
+    .frame { max-width: 1480px; width: 100%; }
 
     .eyebrow {
       font-family: var(--font-mono);
@@ -51,7 +51,7 @@
     }
 
     .diagram-container { overflow-x: auto; }
-    svg { width: 100%; min-width: 1280px; display: block; }
+    svg { width: 100%; min-width: 1440px; display: block; }
   </style>
 </head>
 <body>
@@ -60,9 +60,9 @@
     <h1>From a footage folder to a JianYing draft</h1>
 
     <div class="diagram-container">
-    <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
+    <svg viewBox="0 0 1440 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut workflow</title>
-      <desc id="workflow-desc">Swimlane diagram. The whole You lane is highlighted: it is your judgement at every stage. A timeline runs along the top. Before the shoot you decide the theme, the background and the story, and can ask the agent for a shooting script (拍摄脚本.md). During the shoot, the key step, more footage means more stories; you come back with a footage folder (GPX tracks go in it too) and tick shots if you like. After the shoot you set the tone: from your own sense of the footage you tell the agent which moments are worth keeping, your editing ideas and the core of the story, and whether to add narration (your own or AI), an opening and BGM. Local scripts take inventory and score frames, the agent reads contact sheets and local Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's pace and mood; optionally the agent writes a narration script (旁白稿.md) for you to record and makes a fast-cut opening. Local scripts do a trial cut with beat sync and build the JianYing draft. You and the agent polish it: you go through 剪辑确认.md and watch the cut and the opening in JianYing, give notes, and the agent fixes arrangement mistakes and story drift, re-runs the trial and rebuilds until you are happy. Finally you publish: add your own touches in JianYing, or export as is to Xiaohongshu or Bilibili, with a cover and hashtags from the agent.</desc>
+      <desc id="workflow-desc">Swimlane diagram. The whole You lane is highlighted: it is your judgement at every stage. A timeline runs along the top. Before the shoot you decide the theme, the background and the story, and can ask the agent for a shooting script (拍摄脚本.md). During the shoot, the key step, more footage means more stories; you come back with a footage folder (GPX tracks go in it too) and tick shots if you like. After the shoot you set the tone: from your own sense of the footage you tell the agent which moments are worth keeping, your editing ideas and the core of the story, and whether to add narration (your own or AI), an opening and BGM. Local scripts take inventory and score frames, the agent reads contact sheets and local Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's pace and mood; optionally the agent writes a narration script (旁白稿.md) for you to record and makes a fast-cut opening. Local scripts do a trial cut with beat sync and write 剪辑确认.md, which you go through item by item (shots, lengths, effects); edits are read back and the trial re-run. Once you approve, the JianYing draft is built and you polish it by watching the cut and the opening in JianYing; notes go back to the review round until you are happy. Finally you publish: add your own touches in JianYing, or export as is to Xiaohongshu or Bilibili, with a cover and hashtags from the agent.</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -74,13 +74,13 @@
       <rect width="100%" height="100%" fill="#f5f5f5"/>
       <rect width="100%" height="100%" fill="url(#dots)" opacity="0.55"/>
 
-      <line x1="40" y1="40" x2="1256" y2="40" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
-      <line x1="40" y1="184" x2="1256" y2="184" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
-      <line x1="40" y1="328" x2="1256" y2="328" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
-      <line x1="40" y1="616" x2="1256" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="40" y1="40" x2="1416" y2="40" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
+      <line x1="40" y1="184" x2="1416" y2="184" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+      <line x1="40" y1="328" x2="1416" y2="328" stroke="rgba(45,49,66,0.10)" stroke-width="1"/>
+      <line x1="40" y1="616" x2="1416" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
       <line x1="136" y1="40" x2="136" y2="616" stroke="rgba(45,49,66,0.22)" stroke-width="1"/>
 
-      <line x1="140" y1="30" x2="1250" y2="30" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
+      <line x1="140" y1="30" x2="1410" y2="30" stroke="#4f5d75" stroke-width="1" marker-end="url(#arrow)"/>
       <text x="40" y="34" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em" class="cap">TIME</text>
       <text x="220" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Before the shoot</text>
       <text x="380" y="22" fill="#2d3142" font-size="11" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">During the shoot</text>
@@ -90,7 +90,7 @@
       <line x1="460" y1="26" x2="460" y2="34" stroke="#4f5d75" stroke-width="1"/>
       <line x1="460" y1="40" x2="460" y2="616" stroke="rgba(45,49,66,0.16)" stroke-width="1" stroke-dasharray="2 4"/>
 
-      <rect x="40" y="40" width="1216" height="144" fill="rgba(58,110,165,0.07)"/>
+      <rect x="40" y="40" width="1376" height="144" fill="rgba(58,110,165,0.07)"/>
 
       <text x="56" y="116" fill="#3a6ea5" font-size="14" font-weight="700" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">You</text>
       <text x="56" y="260" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Agent</text>
@@ -113,9 +113,11 @@
       <path d="M 288,256 H 322 Q 330,256 330,248 V 170" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
       <line x1="448" y1="98" x2="470" y2="98" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
       <path d="M 608,98 H 612 Q 620,98 620,106 V 232 Q 620,240 628,240 H 630" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <line x1="928" y1="400" x2="950" y2="400" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <line x1="1020" y1="372" x2="1020" y2="170" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <line x1="1088" y1="112" x2="1110" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 928,400 H 988 Q 996,400 996,392 V 170" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 1044,168 V 392 Q 1044,400 1052,400 H 1110" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="1180" y1="372" x2="1180" y2="170" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="1248" y1="112" x2="1270" y2="112" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="1112" y1="140" x2="1090" y2="140" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
       <path d="M 964,168 V 320 Q 964,328 956,328 H 908 Q 900,328 900,336 V 370" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
 
 
@@ -131,8 +133,12 @@
       <text class="lbl" x="724" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">ITEMS</text>
       <rect class="lbl" x="910" y="322" width="45" height="12" rx="2" fill="#f5f5f5"/>
       <text class="lbl" x="932" y="331" fill="#bf4520" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">REVISE</text>
-      <rect class="lbl" x="1000" y="322" width="39" height="12" rx="2" fill="#f5f5f5"/>
-      <text class="lbl" x="1020" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">DRAFT</text>
+      <rect class="lbl" x="974" y="322" width="45" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="996" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">REVIEW</text>
+      <rect class="lbl" x="1019" y="322" width="50" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="1044" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">APPROVE</text>
+      <rect class="lbl" x="1160" y="322" width="39" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="1180" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">DRAFT</text>
       <rect class="lbl" x="520" y="466" width="39" height="12" rx="2" fill="#f5f5f5"/>
       <text class="lbl" x="540" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">AUDIO</text>
       <rect class="lbl" x="630" y="466" width="45" height="12" rx="2" fill="#f5f5f5"/>
@@ -206,24 +212,31 @@
 
       <rect x="952" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
       <rect x="952" y="56" width="136" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="1020" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Polish</text>
-      <text x="1020" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Go through 剪辑确认.md</text>
-      <text x="1020" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Watch it in JianYing</text>
-      <text x="1020" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Revise until you like it</text>
+      <text x="1020" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Item by item</text>
+      <text x="1020" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪辑确认.md</text>
+      <text x="1020" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Shots · length · effects</text>
+      <text x="1020" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Tick, or just say</text>
 
-      <rect x="952" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
-      <rect x="952" y="372" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="1020" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Build the draft</text>
-      <text x="1020" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narrate.py · build.py</text>
+      <rect x="1112" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="1112" y="372" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1180" y="396" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Build the draft</text>
+      <text x="1180" y="412" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narrate.py · build.py</text>
 
       <rect x="1112" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
-      <rect x="1112" y="56" width="136" height="112" rx="6" fill="rgba(46,125,90,0.10)" stroke="#2e7d5a" stroke-width="1"/>
-      <text x="1180" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Publish</text>
-      <text x="1180" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Add your own touches</text>
-      <text x="1180" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">or export as is</text>
-      <text x="1180" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">RedNote · Bilibili</text>
+      <rect x="1112" y="56" width="136" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="1180" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Polish</text>
+      <text x="1180" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Watch it in JianYing</text>
+      <text x="1180" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Opening included</text>
+      <text x="1180" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Notes until you like it</text>
 
-      <line x1="40" y1="640" x2="1256" y2="640" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
+      <rect x="1272" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
+      <rect x="1272" y="56" width="136" height="112" rx="6" fill="rgba(46,125,90,0.10)" stroke="#2e7d5a" stroke-width="1"/>
+      <text x="1340" y="82" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Publish</text>
+      <text x="1340" y="106" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Add your own touches</text>
+      <text x="1340" y="124" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">or export as is</text>
+      <text x="1340" y="142" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">RedNote · Bilibili</text>
+
+      <line x1="40" y1="640" x2="1416" y2="640" stroke="rgba(45,49,66,0.10)" stroke-width="0.8"/>
       <text x="40" y="660" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.18em" class="cap">LEGEND</text>
 
       <rect x="40" y="676" width="14" height="10" rx="2" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
