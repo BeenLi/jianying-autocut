@@ -37,6 +37,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 | Step | What happens | Output (under `_autocut/`) |
 |:--|:--|:--|
+| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go and tick each shot | Footage; `拍摄脚本.md` (optional) |
 | **0&nbsp;Brief**<br><sub>you</sub> | Sort your footage yourself first; then the footage folder, the episode's theme (one word), a one-line background, which voice, fast-cut opening or not, BGM or not | — |
 | **1&nbsp;Inventory**<br><sub>`probe.py`</sub> | Length, resolution, capture time, silences; clip ids stay stable per file | `inventory.csv` |
 | **2&nbsp;Sample and score**<br><sub>`frames.py`</sub> | A key frame every 8 seconds, blur and exposure checks, contact sheets | `frames.csv` `contact/` |
@@ -50,7 +51,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **7.6&nbsp;Hashtags**<br><sub>Agent</sub> | Optional: 10 Xiaohongshu hashtags from the episode's theme, places and story highlights, on one line ready to paste | — |
 | **8&nbsp;Polish and export**<br><sub>you</sub> | Color, subtitle edits and export in JianYing | Final video |
 
-You confirm twice in total: the brief at step 0, and the Markdown file at step 6.
+What the cut can become depends on what you shot: the scripts can pick and arrange footage well, but they cannot make up a shot that was never filmed. You confirm twice in total: the brief at step 0, and the Markdown file at step 6.
 
 **Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick each shot, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
 

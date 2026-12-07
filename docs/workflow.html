@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图：（可选）出发前 Agent 按输入写拍摄脚本.md，你拍摄时勾选；输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Agent 看联系表写画面描述，本地 Whisper 转写语音，Agent 把故事写成一项一项的编排（选了快切开场时另做一段开场；自己录旁白时你照着旁白稿.md 录音，录音转写后对回编排），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认（改了就读回、重新试排，直到全部确认）后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Agent 只看联系表缩略图。</desc>
+      <desc id="workflow-desc">泳道图：拍摄是重点，拍得越多能讲的故事越多（可选：出发前 Agent 写拍摄脚本.md，你拍一个勾一个）；输入是素材文件夹、本期主题和背景、各项选项，以及可选的 BGM、旁白录音、GPX 轨迹；本地脚本盘点打分，Agent 看联系表写画面描述，本地 Whisper 转写语音，Agent 把故事写成一项一项的编排（选了快切开场时另做一段开场；自己录旁白时你照着旁白稿.md 录音，录音转写后对回编排），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认（改了就读回、重新试排，直到全部确认）后生成带字幕的剪映草稿，最后在剪映里精修导出。输出是剪映草稿、剪辑确认.md、小红书封面和话题标签。原片和音频不离开本机，Agent 只看联系表缩略图。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -115,11 +115,11 @@
       <text x="640" y="178" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">NARRATION</text>
       <rect x="722" y="178" width="60" height="12" rx="2" fill="#f5f5f5"/>
       <text x="752" y="187" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">AUDIO</text>
-      <!-- e4. 输入 → 拍摄脚本.md → 拍摄勾选 → 写故事（可选） -->
+      <!-- e4. 输入 → 拍摄脚本.md（可选）→ 拍摄 → 写故事 -->
       <line x1="288" y1="152" x2="470" y2="152" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
-      <rect x="402" y="140" width="64" height="12" rx="2" fill="#f5f5f5"/>
-      <text x="434" y="149" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">SCRIPT</text>
-      <path d="M 560,140 V 196 Q 560,204 568,204 H 640 Q 648,204 648,212 V 226" fill="none" stroke="#4f5d75" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+      <rect x="390" y="140" width="88" height="12" rx="2" fill="#f5f5f5"/>
+      <text x="434" y="149" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.12em">SCRIPT · OPT</text>
+      <path d="M 560,140 V 196 Q 560,204 568,204 H 640 Q 648,204 648,212 V 226" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- r. 反馈：你在剪辑确认.md 里改了 → 读回 → 重新试排，直到全部确认 -->
       <path d="M 970,140 V 324 Q 970,332 962,332 H 908 Q 900,332 900,340 V 370" fill="none" stroke="#bf4520" stroke-width="1.4" marker-end="url(#arrow-accent)"/>
       <rect x="902" y="306" width="64" height="12" rx="2" fill="#f5f5f5"/>
@@ -159,11 +159,11 @@
       <text x="220" y="132" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">BGM（可选）</text>
       <text x="220" y="150" fill="#4f5d75" font-size="11" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">旁白录音 · GPX（可选）</text>
 
-      <!-- 你：拍摄（可选，有拍摄脚本时） -->
+      <!-- 你：拍摄（重点：拍得越多，能讲的故事越多；拍摄脚本可选） -->
       <rect x="472" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
-      <rect x="472" y="84" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1" stroke-dasharray="4 3"/>
-      <text x="540" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄 · 勾选</text>
-      <text x="540" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">拍摄脚本.md · optional</text>
+      <rect x="472" y="84" width="136" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
+      <text x="540" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍摄 · 重点</text>
+      <text x="540" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">拍得越多 · 故事越多</text>
 
       <!-- 你：录旁白（可选，自己录旁白时） -->
       <rect x="632" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
