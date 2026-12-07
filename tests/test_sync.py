@@ -468,3 +468,43 @@ def test_main_three_way_merge_and_conflict(tmp_path, capsys):
     assert sync.main(["--work", str(W)]) == 1
     assert "都改了同一处（P01）" in capsys.readouterr().out
     assert (W / "narration_plan.json").read_text() == before and p.read_text(encoding="utf-8") == md
+
+
+# ====================== 同框（画中画） ======================
+
+def _edit_pip():
+    plan = _edit()
+    plan["items"][2]["pip"] = {"layout": "split", "side": "right", "clip_id": "c020", "at": 12, "focus": 0.3, "audio": True}
+    plan["items"][4]["pip"] = {"layout": "window", "corner": "br", "size": 0.3, "clip_id": "c021", "at": 0}
+    return plan
+
+
+def test_pip_lines_roundtrip():
+    plan = _edit_pip()
+    md = edit_to_md(plan)
+    assert "  - 同框：分屏 右 c020@12 取景 0.3 带声音" in md and "  - 同框：小窗 右下 30% c021@0" in md
+    assert md_to_edit(md, plan) == (plan, [])
+
+
+def test_pip_edit_add_and_remove():
+    plan = _edit_pip()
+    md = edit_to_md(plan)
+    md = md.replace("  - 同框：分屏 右 c020@12 取景 0.3 带声音", "  - 同框：分屏 上 c022@1:05 主取景 0.7")
+    md = md.replace("  - 同框：小窗 右下 30% c021@0\n", "")
+    md = md.replace("  - 录音：待录", "  - 录音：待录\n  - 同框：小窗 左上 25% c030@3")
+    new, changes = md_to_edit(md, plan)
+    by = {it["id"]: it for it in new["items"]}
+    assert by["V01"]["pip"] == {"layout": "split", "side": "top", "clip_id": "c022", "at": 65, "main_focus": 0.7}
+    assert "pip" not in by["P01"] and any("P01：去掉了同框" in c for c in changes)
+    assert by["L02"]["pip"] == {"layout": "window", "corner": "tl", "size": 0.25, "clip_id": "c030", "at": 3}
+
+
+def test_pip_unparsed_forms():
+    plan = _edit_pip()
+    md = edit_to_md(plan)
+    for new_, why in [("同框：分屏 中间 c020@12", "位置「中间」不认识"), ("同框：并排 右 c020@12", "同框写成"),
+                      ("同框：分屏 右 第二段", "素材写成 c020@12"), ("同框：分屏 右 c020@12 取景 3", "0–1 之间"),
+                      ("同框：分屏 右 c020@12 慢放", "「慢放」不认识")]:
+        with pytest.raises(Unparsed) as e:
+            md_to_edit(md.replace("同框：分屏 右 c020@12 取景 0.3 带声音", new_), plan)
+        assert any(why in w for _, _, w in e.value.problems), why
