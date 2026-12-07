@@ -1,3 +1,4 @@
+"""生成宣传片旁白稿：python3 make_narration.py → 旁白稿.md（时长按每秒 4.05 个汉字估算，来自标毅线那一期的实测语速）"""
 import re
 S=[("0 冷开场","快切开场的后半段，带它自己的原创音乐；标题落下后开始念",[
 "这条八分多钟的越野跑 vlog，粗剪是 Agent 做的。",
@@ -49,5 +50,5 @@ for title,note,lines in S:
     tot+=1.5
 tot+=6  # 冷开场快切 + 片尾
 out[2]=f"- 共 {n} 句，旁白约 {round(sum(est(l) for _,_,ls in S for l in ls if not l.startswith('__'))) } 秒；加上停顿和画面，成片约 {int(tot//60)} 分 {int(tot%60):02d} 秒"
-open("__import__("os").path.join(__import__("os").path.dirname(__file__),"旁白稿.md")","w").write("\n".join(out)+"\n")
+open(__import__("os").path.join(__import__("os").path.dirname(__file__),"旁白稿.md"),"w").write("\n".join(out)+"\n")
 print("\n".join(out[:4]))
