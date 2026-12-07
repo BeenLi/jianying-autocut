@@ -87,7 +87,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | 人声字幕 | ✅ | Claude 挑出有意义的原声配底部字幕；自己录的旁白自带字幕 |
 | ↳ 空镜放 BGM 时的歌词字幕 | 🚧 待支持 | 没有人声、只放音乐的画面，配上歌词字幕 |
 | 转场、特效、滤镜 | ✅ | Claude 只在故事节点建议，你在页面上逐个确认 |
-| ↳ 画中画（路线轨迹小窗） | 🚧 待并入 | 标毅线那期已经做过：右上角的小地图随镜头实时更新里程和爬升，底部是海拔进度条。目前是那一期单独写的脚本，还没并进技能 |
+| 画中画：路线轨迹 | ✅ | 有手表或 App 导出的 GPX 轨迹时：右上角的小地图随镜头实时更新里程、爬升和用时，底部是带路标的海拔进度条。只支持横屏 |
 | 片头制作 | ✅ 快切开场 | 开场风格是一个可选项，当前支持一种：越切越快的快切开场，自带原创 BGM 和标题，可用一句原声起头；也可以选不要开场。正片 BGM 自动从开场之后开始 |
 | ↳ 更多片头风格 | 🚧 待支持 | （占位，后续补充） |
 | 小红书封面和话题标签 | ✅ | 封面：主图 + 标题 + 小图，从成片用的素材里截帧，也可以用照片；标签：按本期主题配 10 个 |
@@ -101,6 +101,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 - BGM（可选）：本地 `.mp3` / `.flac` / `.m4a`（网易云 `.ncm` 是加密格式，不能用）
 - 旁白录音（选了自己录旁白时）：`.m4a` `.mp3` `.wav` `.aac` `.flac`，一个文件或一个目录（按文件名排序）
 - 拍摄脚本（可选）：出发前让 Claude 写，链接留着，剪辑时交给它
+- GPX 轨迹（可选）：手表或运动 App 导出的 `.gpx`，放在素材目录里，用来做路线轨迹叠层
 
 **输出**：剪映专业版草稿，位于剪映「全局设置 → 草稿位置」（默认 `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<草稿名>/`）
 
@@ -178,6 +179,9 @@ uv run --script $S/narrate.py --work $W --dry-run     # 试排：每一项多长
 uv run --script $S/narrate.py --work $W
 # ⌘Q 完全退出剪映
 uv run --script $S/build.py --work $W --name 我的旅行粗剪 --narration $W/narration_track.json --subs $W/subtitles.json
+# 可选：路线轨迹叠层（GPX 放在素材目录里，路标写在 $W/route.json，见 references/route.md）；在 narrate.py 之后、build.py 之前做，build 加 --route $W/route_overlay.json
+uv run --script $S/route.py --work $W --check                  # 每个镜头落在第几公里
+uv run --script $S/route.py --work $W                          # 渲染小窗和进度条
 # 可选：小红书封面（图写成 素材@秒数 或图片路径）
 uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
@@ -217,8 +221,8 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 ```text
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · cover · common
-  references/                           写故事的思路（story_plan.md）、拍摄脚本页面（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、实测踩坑（pitfalls.md）
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · route · cover · common
+  references/                           写故事的思路（story_plan.md）、拍摄脚本页面（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
   assets/                               拍摄脚本页面模板（shoot_plan_page.html）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）
 .claude-plugin/marketplace.json         Claude Code 插件清单
