@@ -13,7 +13,8 @@
   可选：--md-dir 目录（Markdown 放哪，默认素材目录最外层；会记住）  --no-thumbs（剪辑确认里不带缩略图）
 
 剪辑确认.md 里每个素材写成 c012@0:31〔IMG_5672.MOV · 山顶合影〕：编号@分:秒，〔〕里是文件名和那一刻的画面描述（只读），
-有 W/thumbs 时下面再放一排缩略图。用户改的时候可以写编号，也可以写文件名（IMG_5672.MOV@0:31）。
+有 W/thumbs 时下面再放一排缩略图。Markdown 放在素材目录以外（比如 Obsidian 库）时，用到的缩略图会复制到它旁边
+（库里设了 ./00_assets 这种相对附件目录就放那里），不然 Obsidian 显示不出来。用户改的时候可以写编号，也可以写文件名（IMG_5672.MOV@0:31）。
 
 规矩（Agent）：改 JSON 之前先跑一次（把用户的改动收进来），改完再跑一次（让 Markdown 跟上）。
 读回靠每一条前面的编号（**S03**、**L12**），编号不要改。看不懂的行会列出来：那一次什么都不写，改好再跑，
@@ -24,6 +25,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import sys
 
 from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, load_json, read_csv, voice_of
@@ -445,8 +447,32 @@ def _fx_line(label, o, indent="  "):
     return f"{indent}- [{' ' if o.get('confirmed') is False else 'x'}] {label}：{o['type']}{detail}{reason}"
 
 
-def _thumb(work, md_dir, cid, at):
-    """离 at 最近的那张缩略图（W/thumbs/<编号>_<秒>.jpg，frames.py 抽的），相对 Markdown 的路径；没有返回 None。"""
+def assets_dir(work, md_dir):
+    """缩略图放哪：Markdown 在素材目录里时直接引用 W/thumbs，返回 None；放到别处（比如 Obsidian 库）时，
+    库外的图片 Obsidian 显示不了，要复制到 Markdown 旁边：库里设了「./xxx」这种相对附件目录就用它（如 ./00_assets），否则用 thumbs。"""
+    thumbs = os.path.realpath(os.path.join(work, "thumbs"))
+    md = os.path.realpath(md_dir)
+    if thumbs.startswith(md + os.sep):
+        return None
+    sub = "thumbs"
+    d = md
+    while True:
+        app = os.path.join(d, ".obsidian", "app.json")
+        if os.path.exists(app):
+            path = str(load_json(app, default={}, kind=dict).get("attachmentFolderPath", ""))
+            if path.startswith("./") and len(path) > 2:
+                sub = path[2:].strip("/")
+            break
+        up = os.path.dirname(d)
+        if up == d:
+            break
+        d = up
+    return os.path.join(md_dir, sub)
+
+
+def _thumb(work, md_dir, cid, at, copy_to=None):
+    """离 at 最近的那张缩略图（W/thumbs/<编号>_<秒>.jpg，frames.py 抽的），相对 Markdown 的路径；没有返回 None。
+    copy_to：把图复制到这个目录再引用（Markdown 不在素材目录里时，见 assets_dir）。"""
     d = os.path.join(work, "thumbs")
     if not os.path.isdir(d):
         return None
@@ -455,7 +481,16 @@ def _thumb(work, md_dir, cid, at):
         m = re.fullmatch(re.escape(cid) + r"_([\d.]+)\.jpg", f)
         if m and (best is None or abs(float(m.group(1)) - (at or 0)) < best[0]):
             best = (abs(float(m.group(1)) - (at or 0)), f)
-    return os.path.relpath(os.path.join(d, best[1]), md_dir).replace(" ", "%20") if best else None
+    if not best:
+        return None
+    src = os.path.join(d, best[1])
+    if copy_to:
+        dst = os.path.join(copy_to, best[1])
+        if not os.path.exists(dst) or os.path.getsize(dst) != os.path.getsize(src):
+            os.makedirs(copy_to, exist_ok=True)
+            shutil.copy2(src, dst)
+        src = dst
+    return os.path.relpath(src, md_dir).replace(" ", "%20")
 
 
 def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None, names=None):
@@ -1014,8 +1049,10 @@ def main(argv=None):
         inv = os.path.join(W, "inventory.csv")
         names = {r["clip_id"]: r["name"] for r in read_csv(inv)} if os.path.exists(inv) else {}
 
+        copy_to = None if args.no_thumbs or args.check else assets_dir(W, md_dir)
+
         def to_md(plan):
-            th = None if args.no_thumbs else (lambda cid, at: _thumb(W, md_dir, cid, at))
+            th = None if args.no_thumbs else (lambda cid, at: _thumb(W, md_dir, cid, at, copy_to))
             return edit_to_md(plan, notes, trial, title, th, names)
 
         def from_md(md, plan):
