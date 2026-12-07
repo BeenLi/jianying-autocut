@@ -47,15 +47,17 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 | 步骤 | 做什么 | 产出（`_autocut/` 下） |
 |:--|:--|:--|
-| **0&nbsp;提需求**<br><sub>你</sub> | 素材目录、一句话背景、要不要 BGM | — |
+| **0&nbsp;提需求**<br><sub>你</sub> | 素材目录、本期主题（一个词，如「拉练」）、一句话背景、要不要 BGM | — |
 | **1&nbsp;盘点**<br><sub>`probe.py`</sub> | 时长、分辨率、拍摄时间、静音段；编号随文件稳定 | `inventory.csv` |
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
 | **3&nbsp;看懂素材**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
 | **4&nbsp;写故事**<br><sub>Claude · `match.py`</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾；剔除无关素材；可选平行蒙太奇。有拍摄脚本时改为把素材对到镜头、你在页面上确认 | `story_plan.json` |
+| **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 可选：Claude 挑美景 / 路难 / 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM；渲染成片后登记成素材，接到正片最前面 | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;分镜**<br><sub>`plan.py`</sub> | 只留关键片段并列出删除清单，按长短节奏挑镜头，避坏帧、吸附静音；先 dry-run | `shots.csv` |
 | **5.5&nbsp;卡点**<br><sub>`beatsync.py`</sub> | 可选：切点吸附拍点，章节交界落在小节线，可把高潮对到音乐高能段 | `shots.csv`、`bgm_plan.json` |
 | **6&nbsp;生成草稿**<br><sub>`build.py`</sub> | 主视频轨 + 章节标题 + 字幕 + 旁白 + BGM，写完读回自检 | 剪映草稿 |
 | **6.5&nbsp;封面**<br><sub>Claude · `cover.py`</sub> | 可选：Claude 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
+| **6.6&nbsp;话题标签**<br><sub>Claude</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
 | **7&nbsp;精修导出**<br><sub>你</sub> | 剪映里调色、转场、字幕、导出成片 | 成片 |
 
 
@@ -105,6 +107,8 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | 自录旁白 | ✅ | 按句配画面、间隙插原声、J-cut；重录和口误自动跳过；旁白自带字幕 |
 | 人声 / BGM 响度平衡 | ✅ | ffmpeg 实测响度：人声统一到 -16 LUFS，BGM 全片一个压低值；人声被 BGM 盖住的句子会列出来 |
 | 小红书封面 | ✅ | 主图 + 标题 + 副标题 + 最多 3 张小图（可带一个字的角标）；从成片用的素材里按原分辨率截帧，也可以用照片 |
+| 快切开场 | ✅ | 节拍表同时驱动切点和原创 BGM：2 拍 → 1 拍 → 半拍 → 1/4 拍越切越快，甩镜 / 闪白 / 缩放冲击 / 旋转变焦，黑场后炫光落标题；可用一句原声开场（带字幕）；竖拍素材按指定位置裁横带；全程原速，自动查定格帧和真峰值 |
+| 小红书话题标签 | ✅ | Claude 按本期主题、地点、看点和人群配 10 个标签 |
 | AI 配音（TTS） | ❌ | 未做 |
 | 转场、画面特效、滤镜、片头片尾动画 | ✅（旁白片） | Claude 只在故事节点建议，你在页面上逐个确认；build 写进草稿并读回核对。镜头片仍交给剪映 |
 | 调色、变速 | ❌ | 交给剪映 |
@@ -191,6 +195,10 @@ uv run --script $S/plan.py --work $W --dry-run     # 要固定时长就加 --tar
 uv run --script $S/plan.py --work $W
 # ⌘Q 完全退出剪映
 uv run --script $S/build.py --work $W --name 我的旅行粗剪 --titles --bgm ~/Music/xxx.mp3
+# 可选：快切开场（Claude 写 $W/opening_plan.json，见 references/opening.md）；写完故事后、分镜前做
+uv run --script $S/opening.py --work $W --check                # 查越界、打印时间线
+uv run --script $S/opening.py --work $W                        # 1080p 预览
+uv run --script $S/opening.py --work $W --res 2160 --register   # 4K 成片，登记成素材后 pin 进钩子章
 # 可选：小红书封面（图写成 素材@秒数 或图片路径）
 uv run --script $S/cover.py --work $W --hero c018@3.7 --title 枸杞岛骑行 --sub 因祸得福 --thumb c027@3.9:祸
 ```
@@ -224,6 +232,7 @@ uv run --script $S/build.py --work $W --name 我的旁白片 --titles --narratio
 - 旁白的句子边界来自 Whisper，误差约 0.2–0.5 秒；脚本只往外扩、不往里缩，偶尔仍需在页面上改一下秒数。
 - 旁白片不卡点：时长由旁白决定，`beatsync.py` 会拒绝运行。
 - 拍摄脚本页面要联网、登录 claude.ai；页面上的镜头顺序只影响脚本，成片里同一章的镜头仍按拍摄时间排。
+- 快切开场自带音乐；镜头片卡点时第一首 BGM 总从第 1 章铺起，要在剪映里把 BGM 起点挪到开场之后（旁白片用 `"bgm": "drop"` 让开）。
 - 草稿只含视频 / 文字（章节标题、字幕）/ 旁白 / BGM 几类轨道，旁白片另有特效轨和片段上的转场、滤镜、动画；调色在剪映里完成。
 
 ## 目录结构
@@ -231,8 +240,8 @@ uv run --script $S/build.py --work $W --name 我的旁白片 --titles --narratio
 ```text
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · cover · common
-  references/                           写故事指引（story_plan.md）、拍摄脚本页面（shoot_plan.md）、旁白片（narration.md）、实测踩坑（pitfalls.md）
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · beatsync · loudness · build · opening · cover · common
+  references/                           写故事指引（story_plan.md）、拍摄脚本页面（shoot_plan.md）、旁白片（narration.md）、快切开场（opening.md）、实测踩坑（pitfalls.md）
   assets/                               拍摄脚本页面模板（shoot_plan_page.html）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）
 .claude-plugin/marketplace.json         Claude Code 插件清单
