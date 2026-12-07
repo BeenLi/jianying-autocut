@@ -37,7 +37,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 | Step | What happens | Output (under `_autocut/`) |
 |:--|:--|:--|
-| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go: each shot notes roughly what could be said or what it brings to mind, and you tick each shot. Plans change: film whatever happens off-script and say what comes to mind on the spot; it is picked up from the footage when the cut is made | Footage; `拍摄脚本.md` (optional) |
+| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go: each shot notes roughly what could be said or what it brings to mind, and you can tick shots as you go if you like (when cutting, the agent goes by the footage). Plans change: film whatever happens off-script and say what comes to mind on the spot; it is picked up from the footage when the cut is made | Footage; `拍摄脚本.md` (optional) |
 | **0&nbsp;Brief**<br><sub>you</sub> | Sort your footage yourself first; then the footage folder, the episode's theme (one word), a one-line background; what you filmed, which fun moments deserve a place, your own editing ideas, and the core of the story you want to tell; whether to add commentary afterwards, fast-cut opening or not, BGM or not | — |
 | **1&nbsp;Inventory**<br><sub>`probe.py`</sub> | Length, resolution, capture time, silences; clip ids stay stable per file | `inventory.csv` |
 | **2&nbsp;Sample and score**<br><sub>`frames.py`</sub> | A key frame every 8 seconds, blur and exposure checks, contact sheets | `frames.csv` `contact/` |
@@ -53,7 +53,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 What the cut can become depends on what you shot: the scripts can pick and arrange footage well, but they cannot make up a shot that was never filmed. You confirm twice in total: the brief at step 0, and the Markdown file at step 6.
 
-**Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick each shot, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
+**Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick shots if you like, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
 
 ### What the three Markdown files look like
 
@@ -61,7 +61,7 @@ An example from a made-up two-day hike (the thumbnails are placeholder colour bl
 
 <table>
 <tr>
-<th width="33%">拍摄脚本.md (shooting script)<br><sub>Written before you go; tick each shot</sub></th>
+<th width="33%">拍摄脚本.md (shooting script)<br><sub>Written before you go; tick shots if you like</sub></th>
 <th width="33%">旁白稿.md (narration script)<br><sub>Read from it when you record (read-only)</sub></th>
 <th width="33%">剪辑确认.md (edit confirmation)<br><sub>Tick each item after the trial run; edits trigger a new trial</sub></th>
 </tr>
