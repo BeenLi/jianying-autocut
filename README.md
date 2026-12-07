@@ -52,7 +52,24 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 你一共只需要确认两次：第 0 步回答问题，第 6 步在 Markdown 里确认。
 
-**本地文件是唯一的准。** 拍摄脚本和编排都是素材目录下的 JSON，另生成两份给人看和改的 Markdown：`拍摄脚本.md`（出门带着，拍一个勾一个，写备注）和 `剪辑确认.md`（逐项确认）。手机上任何能编辑 Markdown 的应用都能勾能改；改完 `sync.py` 把改动读回 JSON 并列出改了什么，看不懂的行会告诉你，不会悄悄丢掉。不需要 claude.ai，别的 Agent 也能用。
+**本地文件是唯一的准。** 拍摄脚本和编排都是素材目录下的 JSON，另生成给人看的 Markdown：`拍摄脚本.md`（出门带着，拍一个勾一个，写备注）、`剪辑确认.md`（逐项确认）和只读的 `旁白稿.md`（自己录旁白时照着念）。手机上任何能编辑 Markdown 的应用都能勾能改；改完 `sync.py` 把改动读回 JSON 并列出改了什么，看不懂的行会告诉你，不会悄悄丢掉。不需要 claude.ai，别的 Agent 也能用。
+
+### 三份 Markdown 长什么样
+
+一次虚构的两天徒步做例子（缩略图是示意色块，不是真实素材）。原文在 [docs/examples/](docs/examples/)，截图是渲染后的样子，手机上的 Markdown 应用里看起来差不多。
+
+<table>
+<tr>
+<th width="33%">拍摄脚本.md<br><sub>出发前写，拍一个勾一个</sub></th>
+<th width="33%">旁白稿.md<br><sub>自己录旁白时照着念（只读）</sub></th>
+<th width="33%">剪辑确认.md<br><sub>试排后逐项勾，改了就重新试排</sub></th>
+</tr>
+<tr>
+<td valign="top"><a href="docs/examples/拍摄脚本.md"><img src="docs/examples/shoot.png" alt="拍摄脚本.md 示例"></a></td>
+<td valign="top"><a href="docs/examples/旁白稿.md"><img src="docs/examples/narration.png" alt="旁白稿.md 示例"></a></td>
+<td valign="top"><a href="docs/examples/剪辑确认.md"><img src="docs/examples/edit.png" alt="剪辑确认.md 示例"></a></td>
+</tr>
+</table>
 
 ### 输入与输出
 

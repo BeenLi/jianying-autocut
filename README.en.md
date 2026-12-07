@@ -52,7 +52,24 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 You confirm twice in total: the brief at step 0, and the Markdown file at step 6.
 
-**Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with two Markdown files generated for people: `拍摄脚本.md` (take it with you, tick each shot, jot notes) and `剪辑确认.md` (confirm item by item). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
+**Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick each shot, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
+
+### What the three Markdown files look like
+
+An example from a made-up two-day hike (the thumbnails are placeholder colour blocks, not real footage). The files are in [docs/examples/](docs/examples/); the screenshots show them rendered, roughly as a Markdown app on a phone shows them.
+
+<table>
+<tr>
+<th width="33%">拍摄脚本.md (shooting script)<br><sub>Written before you go; tick each shot</sub></th>
+<th width="33%">旁白稿.md (narration script)<br><sub>Read from it when you record (read-only)</sub></th>
+<th width="33%">剪辑确认.md (edit confirmation)<br><sub>Tick each item after the trial run; edits trigger a new trial</sub></th>
+</tr>
+<tr>
+<td valign="top"><a href="docs/examples/拍摄脚本.md"><img src="docs/examples/shoot.png" alt="Example 拍摄脚本.md"></a></td>
+<td valign="top"><a href="docs/examples/旁白稿.md"><img src="docs/examples/narration.png" alt="Example 旁白稿.md"></a></td>
+<td valign="top"><a href="docs/examples/剪辑确认.md"><img src="docs/examples/edit.png" alt="Example 剪辑确认.md"></a></td>
+</tr>
+</table>
 
 ### Input and output
 
