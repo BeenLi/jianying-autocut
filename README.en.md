@@ -32,28 +32,28 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 ## Workflow
 
 <p align="center">
-  <img alt="jianying-autocut workflow: footage → inventory and scoring → the agent describes frames from contact sheets, local Whisper transcribes speech → the agent writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.png" width="100%">
+  <img alt="jianying-autocut workflow: footage → inventory and scoring → the agent describes frames from contact sheets, local Whisper transcribes speech → the agent writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.en.png" width="100%">
 </p>
 
 | Step | What happens | Output (under `_autocut/`) |
 |:--|:--|:--|
-| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go and tick each shot | Footage; `拍摄脚本.md` (optional) |
-| **0&nbsp;Brief**<br><sub>you</sub> | Sort your footage yourself first; then the footage folder, the episode's theme (one word), a one-line background, which voice, fast-cut opening or not, BGM or not | — |
+| **Shoot**<br><sub>you</sub> | **The step that matters most: the more you shoot, the more stories you can tell.** Film the journey, empty scenery, conversations and surprises so there is plenty to choose from later. If you know what you want, ask the agent for a shooting script before you go: each shot notes roughly what could be said or what it brings to mind, and you can tick shots as you go if you like (when cutting, the agent goes by the footage). Plans change: film whatever happens off-script and say what comes to mind on the spot; it is picked up from the footage when the cut is made | Footage; `拍摄脚本.md` (optional) |
+| **0&nbsp;Set the tone**<br><sub>you</sub> | Sort your footage yourself first; then the footage folder, the episode's theme (one word), a one-line background; from your own sense of the footage, tell the agent which fun moments deserve a place, your own editing ideas, and the core of the story you want to tell; whether to add commentary afterwards, fast-cut opening or not, BGM or not | — |
 | **1&nbsp;Inventory**<br><sub>`probe.py`</sub> | Length, resolution, capture time, silences; clip ids stay stable per file | `inventory.csv` |
 | **2&nbsp;Sample and score**<br><sub>`frames.py`</sub> | A key frame every 8 seconds, blur and exposure checks, contact sheets | `frames.csv` `contact/` |
 | **3&nbsp;Understand the footage**<br><sub>Agent · `transcribe.py` · `notes.py` · `orient.py`</sub> | The agent writes scene notes from the contact sheets and checks orientation; local Whisper transcribes speech at no extra cost | `footage_brief.md`, `orientation.json` |
 | **4&nbsp;Write the story**<br><sub>Agent</sub> | Hook / setup / turn / climax / ending, written as an item-by-item arrangement. With a shooting script, Claude matches footage to the planned shots instead | `narration_plan.json` |
 | **4.5&nbsp;Fast-cut opening**<br><sub>Agent · `opening.py`</sub> | If you chose it: the agent picks scenery / genre highlights / story / surprises into a beat sheet; opens on a line of live sound, cuts faster and faster, lands the title after a black beat, with original music | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;Trial layout**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze` · `sync.py`</sub> | Picks shots, avoids bad frames, snaps to beats and works out how long each item is; then generates a Markdown file for you to read and edit | `剪辑确认.md` |
-| **6&nbsp;Confirm**<br><sub>you · `sync.py`</sub> | Tick each item in `剪辑确认.md`, change lengths, swap pictures, confirm transitions and effects; your edits are read back and the layout is tried again | — |
+| **6&nbsp;Polish**<br><sub>you · agent · `sync.py`</sub> | Work it over with the agent: in `剪辑确认.md` or by telling the agent, fix mistakes in the arrangement and places where the story drifts, change lengths, swap pictures, confirm transitions and effects; `剪辑确认.md` is the outline, but how the cut feels in motion is easiest to judge in JianYing: once step 7 has built the draft, open it and watch (fast-cut opening included), and give notes the same way. Your edits are read back, the layout is tried again and the draft rebuilt, round after round until you are happy | — |
 | **7&nbsp;Build draft**<br><sub>`narrate.py` · `build.py`</sub> | Main video track + subtitles + voice-over + BGM + transitions and effects, read back and self-checked after writing | `shots.csv`, JianYing draft |
 | **7.5&nbsp;Cover**<br><sub>Agent · `cover.py`</sub> | Optional: the agent picks a hero image and thumbnails and distils a title from the story; once you confirm, it composes a Xiaohongshu cover (4:3 for landscape films, 3:4 for portrait) | `封面/*.png` |
 | **7.6&nbsp;Hashtags**<br><sub>Agent</sub> | Optional: 10 Xiaohongshu hashtags from the episode's theme, places and story highlights, on one line ready to paste | — |
-| **8&nbsp;Polish and export**<br><sub>you</sub> | Color, subtitle edits and export in JianYing | Final video |
+| **8&nbsp;Publish**<br><sub>you</sub> | Add your own touches in JianYing (color, subtitle edits, text effects…), or export as is and post to Xiaohongshu or Bilibili | Final video |
 
-What the cut can become depends on what you shot: the scripts can pick and arrange footage well, but they cannot make up a shot that was never filmed. You confirm twice in total: the brief at step 0, and the Markdown file at step 6.
+What the cut can become depends on what you shot: the scripts can pick and arrange footage well, but they cannot make up a shot that was never filmed. You put in your part at two points: setting the tone at step 0, and polishing at step 6.
 
-**Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick each shot, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
+**Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick shots if you like, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
 
 ### What the three Markdown files look like
 
@@ -61,7 +61,7 @@ An example from a made-up two-day hike (the thumbnails are placeholder colour bl
 
 <table>
 <tr>
-<th width="33%">拍摄脚本.md (shooting script)<br><sub>Written before you go; tick each shot</sub></th>
+<th width="33%">拍摄脚本.md (shooting script)<br><sub>Written before you go; tick shots if you like</sub></th>
 <th width="33%">旁白稿.md (narration script)<br><sub>Read from it when you record (read-only)</sub></th>
 <th width="33%">剪辑确认.md (edit confirmation)<br><sub>Tick each item after the trial run; edits trigger a new trial</sub></th>
 </tr>
@@ -97,7 +97,7 @@ All intermediate files live in `<footage folder>/_autocut/`, and every step can 
 
 ## Options
 
-Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: story, voice and opening are settled before you start, and each segment picks its kind when the cut is laid out.
+Every film goes through the same flow: the story is confirmed in a local Markdown file and the pictures are laid out the same way. Everything below is an option, each independent of the others: the story can be settled before you shoot (a shooting script), voice and opening are chosen after shooting, and each segment picks its kind when the cut is laid out.
 
 | Option | Choices | Notes |
 |:--|:--|:--|

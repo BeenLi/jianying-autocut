@@ -4,7 +4,7 @@
 # ///
 """本地文件是唯一的准：JSON ↔ 给人看和改的 Markdown
 
-  _autocut/shoot_plan.json     ↔ <素材目录>/拍摄脚本.md    拍摄前和拍摄时：章节、镜头清单、旁白提示；拍一个勾一个
+  _autocut/shoot_plan.json     ↔ <素材目录>/拍摄脚本.md    拍摄前和拍摄时：章节、镜头清单、旁白提示；想勾就勾
   _autocut/narration_plan.json ↔ <素材目录>/剪辑确认.md    拍完以后：成片的每一项，逐项勾确认、改时长、换画面、确认效果
   _autocut/narration_plan.json → <素材目录>/旁白稿.md      自己录旁白时：照着念的稿子（只读，改字去剪辑确认.md）
 
@@ -219,14 +219,13 @@ class Unparsed(Exception):
 def shoot_to_md(plan):
     meta = plan.get("meta", {})
     out = [f"# {meta.get('title') or '拍摄脚本'}", ""]
-    for label, key in (("本期主题", "theme"), ("意图", "intent"), ("地点", "place"), ("天数", "days")):
+    for label, key in (("本期主题", "theme"), ("意图", "intent")):
         if meta.get(key) not in (None, ""):
             out.append(f"- {label}：{meta[key]}")
-    if meta.get("voice"):
-        out.append(f"- 声音：{VOICES.get(meta['voice'], meta['voice'])}")
-    if (meta.get("opening") or {}).get("style"):
-        out.append(f"- 开场：{OPENING_STYLES.get(meta['opening']['style'], meta['opening']['style']).split('（')[0]}")
-    out += ["", "> 拍一个勾一个；「备注」后面随便写；画面描述、旁白提示、贴士可以直接改；编号（**S01**）不要改。"
+    # 声音（原声 / 后期解说）和开场拍完再定，这里不列
+    out += ["", "> 想勾就勾，只是你自己的清单，剪的时候以素材为准；「备注」后面随便写；画面描述、旁白提示、贴士可以直接改；编号（**S01**）不要改。"
+                "旁白提示是这个画面下大概可以说什么、联想到什么，现场想说就说，拍完补解说也从它出发。"
+                "计划赶不上变化：脚本外临时发生的事、突然冒出来的想法，照拍、当场说出来，回来不用补进脚本。"
                 "加镜头照样子写一条、不用写编号；删镜头就删掉那一条。改完告诉 Agent 同步。", ""]
     shots = plan.get("shots", [])
     for k, ch in enumerate(plan.get("chapters", []), 1):
@@ -253,7 +252,7 @@ def md_to_shoot(md, plan):
     meta = dict(plan.get("meta", {}))
     chapters, shots, changes, bad = [], [], [], []
     cur_ch = cur = None
-    top = {"本期主题": "theme", "意图": "intent", "地点": "place", "天数": "days"}
+    top = {"本期主题": "theme", "意图": "intent"}
     for n, raw in enumerate(md.splitlines(), 1):
         line = raw.rstrip()
         if not line.strip() or line.startswith(">"):
@@ -325,13 +324,14 @@ def md_to_shoot(md, plan):
         m2 = re.match(r"^- ([^：:]+)[：:]\s*(.*)$", line)
         if m2 and cur_ch is None and m2.group(1).strip() in top:
             key, val = top[m2.group(1).strip()], m2.group(2).strip()
-            val = int(val) if key == "days" and val.isdigit() else val
             if val != meta.get(key):
                 changes.append(f"{m2.group(1).strip()}改成「{val}」")
                 meta[key] = val
             continue
         if m2 and cur_ch is None and m2.group(1).strip() in ("声音", "开场"):
-            continue                                        # 只读：在对话里改
+            continue                                        # 旧文件里的：声音和开场拍完再定，在对话里说
+        if m2 and cur_ch is None and m2.group(1).strip() in ("地点", "天数"):
+            continue                                        # 旧文件里的：已经包含在主题、背景和故事里，不再读
         bad.append((n, raw, "不是章节标题、镜头，也不是镜头下面的 旁白提示 / 口播要点 / 贴士 / 备注"))
     if bad:
         raise Unparsed(bad)
