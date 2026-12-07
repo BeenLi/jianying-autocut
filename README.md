@@ -31,7 +31,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ## 一条流程，两个选择
 
-所有片子走同一条流程：故事在页面上确认，画面的排法都一样。开工前只需要定两件事：
+所有片子走同一条流程：故事在本地的 Markdown 文件里确认，画面的排法都一样。开工前只需要定两件事：
 
 | 选择 | 可选项 | 说明 |
 |:--|:--|:--|
@@ -65,28 +65,30 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **1&nbsp;盘点**<br><sub>`probe.py`</sub> | 时长、分辨率、拍摄时间、静音段；编号随文件稳定 | `inventory.csv` |
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
 | **3&nbsp;看懂素材**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
-| **4&nbsp;写故事**<br><sub>Claude</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排，发布到页面。有拍摄脚本时改为把素材对到镜头上 | 页面（Claude Artifact） |
+| **4&nbsp;写故事**<br><sub>Claude</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排。有拍摄脚本时改为把素材对到镜头上 | `narration_plan.json` |
 | **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 选了快切开场时：Claude 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM | `opening/*_快切开场_*.mp4` |
-| **5&nbsp;试排**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze`</sub> | 自动挑镜头、避坏帧、卡点，算出每一项多长；挑中的镜头和没用上的素材写回页面 | — |
-| **6&nbsp;确认**<br><sub>你</sub> | 在页面上逐项确认画面、时长、转场和特效；改了就重新试排 | — |
+| **5&nbsp;试排**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze` · `sync.py`</sub> | 自动挑镜头、避坏帧、卡点，算出每一项多长；生成一份给你看和改的 Markdown | `剪辑确认.md` |
+| **6&nbsp;确认**<br><sub>你 · `sync.py`</sub> | 在 `剪辑确认.md` 里逐项勾确认，改时长、换画面、确认转场和特效；改动读回后重新试排 | — |
 | **7&nbsp;生成草稿**<br><sub>`narrate.py` · `build.py`</sub> | 主视频轨 + 字幕 + 旁白 + BGM + 转场特效，写完读回自检 | `shots.csv`、剪映草稿 |
 | **7.5&nbsp;封面**<br><sub>Claude · `cover.py`</sub> | 可选：Claude 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
 | **7.6&nbsp;话题标签**<br><sub>Claude</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
 | **8&nbsp;精修导出**<br><sub>你</sub> | 剪映里调色、改字幕、导出成片 | 成片 |
 
-你一共只需要确认两次：第 0 步回答问题，第 6 步在页面上确认。
+你一共只需要确认两次：第 0 步回答问题，第 6 步在 Markdown 里确认。
+
+**本地文件是唯一的准。** 拍摄脚本和编排都是素材目录下的 JSON，另生成两份给人看和改的 Markdown：`拍摄脚本.md`（出门带着，拍一个勾一个，写备注）和 `剪辑确认.md`（逐项确认）。手机上任何能编辑 Markdown 的应用都能勾能改；改完 `sync.py` 把改动读回 JSON 并列出改了什么，看不懂的行会告诉你，不会悄悄丢掉。不需要 claude.ai，别的 Agent 也能用。
 
 ## 支持的功能
 
 | 功能 | 状态 | 说明 |
 |---|---|---|
-| 故事脚本初稿 | ✅ | 告诉它本期主题、故事背景和你想讲成什么样，它写出一份完整的脚本初稿（章节、镜头、口播和旁白），发布成页面，你接着改 |
+| 故事脚本初稿 | ✅ | 告诉它本期主题、故事背景和你想讲成什么样，它写出一份完整的脚本初稿（章节、镜头、口播要点和旁白提示），生成一份 Markdown，你接着改 |
 | 故事结构建议 | ✅（你来定稿） | 开头的钩子、中间的对照和转折、结尾的升华，由 Agent 从素材里推理并提议，常有你没想到的角度；最后怎么讲，还是要你和它沟通后定 |
 | 理解并精简素材 | ✅ | Claude 看抽帧写场景描述，本地 Whisper 转写语音；糊片、过曝、歪倒的画面自动避开。给一堆素材让它自动挑：每段只留最好的几个镜头，画质差的整段不要 |
 | BGM 自动匹配 | ✅ | 按画面和故事情节，从本地 BGM 曲库里挑合适的歌：看节奏、歌词和歌曲背后的故事；没人声的段落切点卡在拍上，说话时自动压低 |
 | 人声字幕 | ✅ | Claude 挑出有意义的原声配底部字幕；自己录的旁白自带字幕 |
 | ↳ 空镜放 BGM 时的歌词字幕 | 🚧 待支持 | 没有人声、只放音乐的画面，配上歌词字幕 |
-| 转场、特效、滤镜 | ✅ | Claude 只在故事节点建议，你在页面上逐个确认 |
+| 转场、特效、滤镜 | ✅ | Claude 只在故事节点建议，你在 Markdown 里逐个勾选确认 |
 | 画中画：路线轨迹 | ✅ | 有手表或 App 导出的 GPX 轨迹时：右上角的小地图随镜头实时更新里程、爬升和用时，底部是带路标的海拔进度条。只支持横屏 |
 | ↳ 画中画：两段视频同框 | 🚧 待支持 | 把两个时间、两个地方的画面放进同一个画面（小窗叠在大画面上，或左右 / 上下分屏），用来做对照、呼应 |
 | 片头制作 | ✅ 快切开场 | 开场风格是一个可选项，当前支持一种：越切越快的快切开场，自带原创 BGM 和标题，可用一句原声起头；也可以选不要开场。正片 BGM 自动从开场之后开始 |
@@ -101,7 +103,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 - 本期主题和一句话背景（帮助理解素材，也减少转写的同音字错误）；声音选哪种、要不要快切开场
 - BGM（可选）：本地 `.mp3` / `.flac` / `.m4a`（网易云 `.ncm` 是加密格式，不能用）
 - 旁白录音（选了自己录旁白时）：`.m4a` `.mp3` `.wav` `.aac` `.flac`，一个文件或一个目录（按文件名排序）
-- 拍摄脚本（可选）：出发前让 Claude 写，链接留着，剪辑时交给它
+- 拍摄脚本（可选）：出发前让 Claude 写，生成 `拍摄脚本.md`；拍完把勾选和备注读回
 - GPX 轨迹（可选）：手表或运动 App 导出的 `.gpx`，放在素材目录里，用来做路线轨迹叠层
 
 **输出**：剪映专业版草稿，位于剪映「全局设置 → 草稿位置」（默认 `~/Movies/JianyingPro/User Data/Projects/com.lveditor.draft/<草稿名>/`）
@@ -125,7 +127,6 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | ffmpeg / ffprobe | 推荐 `brew install ffmpeg`（需要 `h264_videotoolbox`、`silencedetect`；响度测量用 `ebur128`） |
 | 磁盘空间约 500MB | 本地 Whisper small 模型，首次转写时自动下载 |
 | Claude Code（或其他能读 Agent Skills 的编程 Agent） | 负责编排各步、写故事脚本 |
-| claude.ai 账号（可选） | 拍摄脚本页面是 Claude Artifact，手机上登录 claude.ai 打开；不用页面也能直接改 JSON |
 
 ## 安装与使用
 
@@ -169,7 +170,7 @@ uv run --script $S/transcribe.py --work $W --context "两天徒步"
 # Claude 看 $W/contact/ 联系表，写 $W/scene_notes.json，判断方向
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
-# Claude 写 $W/narration_plan.json（格式见 skills/jianying-autocut/references/narration.md），或发布成页面让你确认
+# Claude 写 $W/narration_plan.json（格式见 skills/jianying-autocut/references/narration.md）；`sync.py` 生成 剪辑确认.md 给你确认
 # 可选：快切开场（Claude 写 $W/opening_plan.json，见 references/opening.md）
 uv run --script $S/opening.py --work $W --check                # 查越界、打印时间线
 uv run --script $S/opening.py --work $W                        # 1080p 预览
@@ -210,12 +211,13 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 - 多台设备混拍时，若设备时钟没对齐，按拍摄时间的排序会乱；请先自行校正拍摄时间。
 - 章节素材很碎时（全是短镜头），节奏调整也避免不了三连短镜头。
 - 人声需要放大（> 100%）时，剪映 11.6 是否按草稿里的音量播放还没实测；报告会标出这些地方，打开草稿听一下。
-- 旁白的句子边界来自 Whisper，误差约 0.2–0.5 秒；脚本只往外扩、不往里缩，偶尔仍需在页面上改一下秒数。
+- 旁白的句子边界来自 Whisper，误差约 0.2–0.5 秒；脚本只往外扩、不往里缩，偶尔仍需在 剪辑确认.md 里改一下秒数。
 - 卡点只动没有人声的纯画面段：旁白句和原声段的长短由那句话决定。想让某一章正好对到副歌，要自己调它前面纯画面段的时长，脚本只告诉你差几秒。
 - 成片结束时 BGM 一律淡出，不会为了放到歌尾自然结束而调整成片长度。
 - 歌比它要铺的那一段短时不报错：从进歌的位置循环并提醒，循环之后的切点不再卡拍；想全程卡点就再加一首歌。
-- AI 配音还没实现；页面上不能单个去掉自动挑的镜头（加一个必选瞬间，或在对话里说）。
-- 拍摄脚本页面要联网、登录 claude.ai；页面上的镜头顺序只影响脚本，成片里同一章的镜头仍按拍摄时间排。
+- AI 配音还没实现；Markdown 里不能单个去掉自动挑的镜头（加一个必选瞬间，或在对话里说）。
+- 两份 Markdown 有固定格式：编号不能改，能改的内容是列出来的那几样，随手写的话只能放在「备注」里；怎么同步到手机由你自己定。
+- 拍摄脚本里的镜头顺序只影响脚本；自动挑镜头的纯画面段里，镜头仍大体按拍摄时间排。
 - 草稿只含视频 / 字幕 / 旁白 / BGM / 特效几类轨道，以及片段上的转场、滤镜、动画；不加章节标题文字，调色在剪映里完成。
 
 ## 目录结构
@@ -223,9 +225,9 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 ```text
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
-  references/                           写故事的思路（story_plan.md）、拍摄脚本页面（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
-  assets/                               拍摄脚本页面模板（shoot_plan_page.html）
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sync · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
+  references/                           写故事的思路（story_plan.md）、拍摄脚本和两份 Markdown（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
+  assets/                               转场 / 特效 / 滤镜目录（fx_catalog.json）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）
 .claude-plugin/marketplace.json         Claude Code 插件清单
 tests/                                  pytest（./run_tests.sh）

@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图：用户提供素材与需求，本地脚本盘点打分，Claude 看联系表写画面描述，本地 Whisper 转写语音，Claude 把故事写成一项一项的编排并发布到页面（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点，用户在页面上确认后生成带字幕的剪映草稿，最后在剪映里精修导出。原片和音频不离开本机，Claude 只看联系表缩略图。</desc>
+      <desc id="workflow-desc">泳道图：用户提供素材与需求，本地脚本盘点打分，Claude 看联系表写画面描述，本地 Whisper 转写语音，Claude 把故事写成一项一项的编排（选了快切开场时另做一段开场），本地脚本试排并按 BGM 卡点、生成一份 Markdown，用户在 Markdown 里确认后生成带字幕的剪映草稿，最后在剪映里精修导出。原片和音频不离开本机，Claude 只看联系表缩略图。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -162,7 +162,7 @@
       <rect x="632" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="632" y="228" width="136" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
       <text x="700" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">写故事</text>
-      <text x="700" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">items → page</text>
+      <text x="700" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narration_plan.json</text>
 
       <!-- Claude：快切开场（可选） -->
       <rect x="792" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
@@ -179,8 +179,8 @@
       <!-- 你：确认分镜 -->
       <rect x="952" y="84" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="952" y="84" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
-      <text x="1020" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">页面上确认</text>
-      <text x="1020" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">artifact page</text>
+      <text x="1020" y="108" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Markdown 里确认</text>
+      <text x="1020" y="124" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">剪辑确认.md · sync.py</text>
 
       <!-- 本地脚本：生成草稿 -->
       <rect x="1112" y="372" width="136" height="56" rx="6" fill="#f5f5f5"/>

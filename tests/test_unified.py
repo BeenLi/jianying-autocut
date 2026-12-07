@@ -547,3 +547,131 @@ def test_verify_flags_bgm_over_the_opening(tmp_path, monkeypatch):
     assert any("压在快切开场上" in e for e in errs)
     errs, _ = build.verify(str(drafts / "片"), shots, {"new_version": "164.0.0"}, 1, 0, bgm_from=us(2))
     assert not any("快切开场" in e for e in errs)
+
+
+# ---------- 本地文件为准：确认状态、环境声、试排结果、录音对上旁白稿 ----------
+
+def test_ambient_live_is_not_treated_as_speech():
+    clips = _clips(("c1", 60), ("c2", 60))
+    plan = _plan(_live("V1", "c1", 10, 14, ambient=True), _live("V2", "c2", 5, 9))
+    rows, track, _ = _lay(plan, clips, speech={"c1": [{"start": 11, "end": 12, "text": "零星的话"}],
+                                                "c2": [{"start": 6, "end": 8, "text": "到了"}]})
+    assert [r["kind"] for r in rows] == ["amb", "live"]
+    assert [l["clip_id"] for l in track["live"]] == ["c2"]            # 环境声不测人声响度
+    assert len(track["speech"]) == 1 and track["speech"][0][0] >= rows[1]["start_us"]
+
+
+def test_ambient_is_allowed_without_voice_and_validated():
+    assert _errs(_plan(_live("V1", "c1", 1, 3, ambient=True), voice="none")) == []
+    assert any("ambient" in e for e in _errs(_plan(dict(_named("P1", 4, "c1"), ambient=True))))
+    assert any("ambient" in e for e in _errs(_plan(_live("V1", "c1", 1, 3, ambient="yes"))))
+
+
+def test_unrecorded_line_is_an_error_until_recorded():
+    line = {"id": "L1", "type": "line", "chapter": "ch1", "text": "还没录", "visuals": []}
+    assert any("L1：这句旁白还没录" in e for e in _errs(_plan(line)))
+    assert _errs(_plan(dict(line, skip=True), _named("P1", 4, "c1"))) == []
+
+
+def test_effective_plan_drops_null_and_unconfirmed_effects():
+    plan = _plan(dict(_named("P1", 4, "c1"), transition=None, effect={"type": "光", "confirmed": False}),
+                 dict(_line("L1", 1, 3, visuals=[{"clip_id": "c1", "filter": {"type": "复古", "confirmed": True}},
+                                                 {"clip_id": "c2", "filter": None}]),
+                      transition={"type": "叠化", "dur": 0.5}),
+                 intro={"type": "渐显", "confirmed": False}, outro={"type": "渐隐", "confirmed": True})
+    out, notes = narrate.effective_plan(plan)
+    p1, l1 = out["items"]
+    assert "transition" not in p1 and "effect" not in p1
+    assert l1["transition"] == {"type": "叠化", "dur": 0.5}
+    assert l1["visuals"] == [{"clip_id": "c1", "filter": {"type": "复古"}}, {"clip_id": "c2"}]
+    assert "intro" not in out and out["outro"] == {"type": "渐隐"}
+    assert len(notes) == 2 and any("P1：特效 光 还没确认" in n for n in notes) and any("片头 渐显 还没确认" in n for n in notes)
+    assert plan["items"][0]["effect"]["confirmed"] is False           # 入参不被改
+
+
+def test_main_stops_on_unconfirmed_items_and_writes_trial(tmp_path, capsys):
+    plan = _plan(dict(_live("V1", "c1", 10, 14), confirmed=True), dict(_auto("P1", "c2", dur=12), confirmed=False), voice="live")
+    W = _work(tmp_path, plan)
+    assert main(["--work", W, "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "待确认 1 项：P1" in out and not (tmp_path / "shots.csv").exists()
+    trial = json.loads((tmp_path / "narration_trial.json").read_text())
+    assert trial["shots"] >= 2 and trial["items"]["P1"]["dur_s"] == 12 and trial["items"]["P1"]["picked"][0]["clip_id"] == "c2"
+    assert "picked" not in trial["items"]["V1"]
+    assert main(["--work", W]) == 1
+    assert "还有 1 项没确认：P1" in capsys.readouterr().err and not (tmp_path / "shots.csv").exists()
+    assert main(["--work", W, "--allow-unconfirmed"]) == 0 and (tmp_path / "shots.csv").exists()
+
+
+def test_merge_draft_fills_recordings_into_the_written_script():
+    plan = {"files": {}, "chapters": [{"id": "ch1", "title": "出发"}],
+            "items": [{"id": "V1", "type": "live", "chapter": "ch1", "clip_id": "c1", "start": 1, "end": 3},
+                      {"id": "L1", "type": "line", "chapter": "ch1", "text": "凌晨四点我们从山脚出发", "confirmed": True,
+                       "visuals": [{"clip_id": "c2"}]},
+                      {"id": "L2", "type": "line", "chapter": "ch1", "text": "一路往上爬到了山顶", "visuals": []},
+                      {"id": "L3", "type": "line", "chapter": "ch1", "text": "这一句最后没有录", "visuals": []}]}
+    speech = {"files": {"n1": "/v/1.m4a"}, "durations": {"n1": 30},
+              "lines": {"n1": [{"start": 1.0, "end": 4.0, "text": "凌晨四点我们从山脚出发"},
+                               {"start": 5.0, "end": 6.0, "text": "今天天气不错啊"},
+                               {"start": 7.0, "end": 10.0, "text": "一路往上爬到了山顶"}]}}
+    new, missing = narrate.merge_draft(plan, speech)
+    by = {it["id"]: it for it in new["items"]}
+    assert missing == ["L3"] and new["files"] == {"n1": "/v/1.m4a"}
+    assert (by["L1"]["file"], by["L1"]["start"], by["L1"]["end"]) == ("n1", 1.0, 4.0)
+    assert by["L1"]["visuals"] == [{"clip_id": "c2"}] and by["L1"]["confirmed"] is True      # 画面和确认状态不动
+    assert by["L2"]["file"] == "n1" and "file" not in by["L3"]
+    ids = [it["id"] for it in new["items"]]
+    assert ids[:2] == ["V1", "L1"] and ids.index("X01") == ids.index("L1") + 1 and by["X01"]["skip"] is True
+    assert "file" not in plan["items"][1]
+
+
+def test_merge_draft_second_run_is_a_noop_and_follows_renumbered_files():
+    plan = {"files": {}, "chapters": [{"id": "ch1", "title": "出发"}],
+            "items": [{"id": "L1", "type": "line", "chapter": "ch1", "text": "凌晨四点我们从山脚出发", "visuals": []},
+                      {"id": "L2", "type": "line", "chapter": "ch1", "text": "天黑以后我们走到了终点", "visuals": []}]}
+    first = {"files": {"n1": "/v/2 出发.m4a"}, "durations": {"n1": 30},
+             "lines": {"n1": [{"start": 1.0, "end": 4.0, "text": "凌晨四点我们从山脚出发"},
+                              {"start": 5.0, "end": 6.0, "text": "今天天气不错啊"}]}}
+    once, missing = narrate.merge_draft(plan, first)
+    assert missing == ["L2"] and [it["id"] for it in once["items"]] == ["L1", "X01", "L2"]
+    again, missing = narrate.merge_draft(once, first)
+    assert again == once and missing == ["L2"]                 # 再跑一遍：不会把对上过的、跳过的再插一次
+    # 第二批录音到了，文件名排在前面，编号挪位：n1 变成新文件，原来的变成 n2
+    second = {"files": {"n1": "/v/1 终点.m4a", "n2": "/v/2 出发.m4a"}, "durations": {"n1": 20, "n2": 30},
+              "lines": {"n1": [{"start": 0.5, "end": 3.5, "text": "天黑以后我们走到了终点"}], "n2": first["lines"]["n1"]}}
+    done, missing = narrate.merge_draft(once, second)
+    by = {it["id"]: it for it in done["items"]}
+    assert missing == [] and [it["id"] for it in done["items"]] == ["L1", "X01", "L2"]
+    assert done["files"] == second["files"]
+    assert (by["L1"]["file"], by["L1"]["start"]) == ("n2", 1.0) and by["X01"]["file"] == "n2"
+    assert (by["L2"]["file"], by["L2"]["start"], by["L2"]["end"]) == ("n1", 0.5, 3.5)
+
+
+def test_build_gives_ambient_live_the_ambient_volume_not_voice_gain(tmp_path, monkeypatch):
+    """环境声的原声段：有 BGM 时 0.6，不按人声去测、去提响度（原来会被放大好几倍）。"""
+    import wave
+
+    import build
+    import loudness
+    song = tmp_path / "bgm.wav"
+    with wave.open(str(song), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(b"\x00\x00" * 8000 * 12)
+    drafts, work = _build_work(tmp_path, ["amb", "vis", "live"], {"bgm_spans": [
+        {"path": str(song), "start_us": 0, "end_us": us(15), "src_us": 0, "gain": 0.2, "fade": 1.0}]})
+    track = json.loads((work / "narration_track.json").read_text())
+    track.update(live=[{"start_us": us(10), "dur_us": us(5), "clip_id": "c003", "src_us": us(1)}], speech=[[us(11), us(2)]])
+    (work / "narration_track.json").write_text(json.dumps(track))
+    measured = []
+
+    def fake(path, start=None, end=None):
+        measured.append(path)
+        return {"i": -30.0, "tp": -12.0, "short": [(t / 10, -30.0) for t in range(0, 300)]}
+    monkeypatch.setattr(loudness, "measure", fake)
+    d = _build(monkeypatch, drafts, work)
+    video = [t for t in d["tracks"] if t["type"] == "video"][0]["segments"]
+    assert video[0]["volume"] == build.AMBIENT == 0.6 and video[1]["volume"] == 0.6
+    assert video[2]["volume"] > 1.0                              # 真正有人说话的原声段才按人声提
+    assert not any(p.endswith("m1.mp4") for p in measured)       # 环境声那段素材没有被拿去测人声

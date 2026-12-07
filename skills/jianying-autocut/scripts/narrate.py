@@ -214,7 +214,10 @@ def validate(plan, clip_durs, file_durs, catalog=None):
             errs.append(f"{iid}：章节 {it.get('chapter')} 没有在 chapters 里定义")
         if it.get("bgm") is not None and it["bgm"] not in BGM_MODES:
             errs.append(f"{iid}：bgm 只能是 up 或 drop，不是 {it['bgm']}")
-        if it.get("type") in ITEM_LABEL and it["type"] not in allowed and not it.get("skip"):
+        if "ambient" in it and (it.get("type") != "live" or not isinstance(it["ambient"], bool)):
+            errs.append(f"{iid}：ambient（环境声）只能写在原声段上，值是 true / false")
+        if it.get("type") in ITEM_LABEL and it["type"] not in allowed and not it.get("skip") \
+                and not (it["type"] == "live" and it.get("ambient") is True):      # 环境声的原声段没有人声，哪种声音都能用
             want = next(v for v in ("live", "record") if it["type"] in VOICE_ITEMS[v])
             errs.append(f"{iid}：voice 是 {voice}（{VOICES[voice]}），不能有{ITEM_LABEL[it['type']]}；"
                         f"要用它就把 voice 改成 {want}")
@@ -225,7 +228,11 @@ def validate(plan, clip_durs, file_durs, catalog=None):
             continue
         if it.get("type") == "line" and not it.get("skip") and not (isinstance(it.get("text"), str) and it["text"].strip()):
             errs.append(f"{iid}：旁白句缺 text（字幕要用）")
-        if it.get("type") == "line":
+        if it.get("type") == "line" and not it.get("file") and not it.get("skip"):
+            errs.append(f"{iid}：这句旁白还没录（没有 file）。录完跑 transcribe.py --narration 和 narrate.py --draft；不要这句就标 skip")
+        elif it.get("type") == "line" and not it.get("file"):
+            pass                      # 没录、也标了跳过：不进成片
+        elif it.get("type") == "line":
             fid = it.get("file")
             if fid not in files:
                 errs.append(f"{iid}：旁白文件 {fid} 不在 files 里")
@@ -293,7 +300,7 @@ def mark_retakes(lines):
             if nxt is not None:
                 l.update(start=nxt["start"], text=rest)
             else:
-                l["note"] = f"开头有口头「{w}」，没有逐字时间去掉它：在页面上把 start 往后改一点"
+                l["note"] = f"开头有口头「{w}」，没有逐字时间去掉它：在 剪辑确认.md 里把 start 往后改一点"
             continue
         # 「重来」类口头标记：只认短句或出现在句尾，免得「不对劲」这种正常句子被误删
         if w and (len(t) <= RESTART_MAX_CHARS or t.endswith(w)):
@@ -388,7 +395,7 @@ def _split_by_script(lines, script):
 
 
 def _apply_script(lines, script):
-    """对上稿子的句子：id、文字、章节都用稿子的（页面导出时就能一一对应）；稿外的句子沿用前一句的章节，
+    """对上稿子的句子：id、文字、章节都用稿子的（和编排里的旁白稿一一对应）；稿外的句子沿用前一句的章节，
     另编 X 开头的 id。返回 (lines, chapters)。"""
     meta = {x["id"]: x for x in script}
     first_ch = next((x["chapter"] for x in script if x.get("chapter")), None)
@@ -399,7 +406,7 @@ def _apply_script(lines, script):
         prev = out[-1] if out else None
         if (sid is not None and not l.get("skip") and prev is not None and prev["id"] == sid
                 and prev.get("file") == l.get("file")):
-            prev["end"] = l["end"]            # Whisper 把一句拆成了两段：并回一句（和页面一一对应）
+            prev["end"] = l["end"]            # Whisper 把一句拆成了两段：并回一句（和稿子一一对应）
             continue
         if sid is not None:
             x = meta[sid]
@@ -450,6 +457,53 @@ def draft_plan(speech, script=None):
     if missing:
         plan["missing_script"] = missing
     return plan
+
+
+def merge_draft(plan, speech):
+    """旁白稿已经写在编排里（旁白句只有文字、还没有 file）：录完以后把转写对上去。
+    对上的句子填 file / start / end（文字、画面、确认状态都不动）；同一句的前几遍、稿外的话作为跳过的句子插在它旁边；
+    没录到的句子保持待录。返回 (新 plan, 还没录到的句子 id)。不改入参。"""
+    todo = [it for it in plan["items"] if it.get("type") == "line" and not it.get("file") and not it.get("skip")]
+    titles = {c["id"]: c.get("title", c["id"]) for c in plan.get("chapters", [])}
+    script = [{"id": it["id"], "text": it["text"], "chapter": it["chapter"], "chapter_title": titles.get(it["chapter"], "")}
+              for it in todo]
+    # 录音文件的编号（n1、n2…）是按文件名排的：后来又加了录音文件，编号可能挪位。先按路径把编排里的旧编号换成新的
+    new_fid = {p: f for f, p in speech.get("files", {}).items()}
+    old_path = plan.get("files", {})
+    plan = dict(plan, files={new_fid.get(p, f): p for f, p in old_path.items()},
+                items=[dict(it, file=new_fid.get(old_path.get(it["file"]), it["file"]))
+                       if it.get("type") == "line" and it.get("file") else it for it in plan["items"]])
+    # 已经对上过的录音（包括上次标成跳过的那几遍）不再拿来对：分几批录、重跑 --draft 时不会重复插进来
+    path_of = plan.get("files", {})
+    used = [(path_of.get(it.get("file")), float(it["start"]), float(it["end"])) for it in plan["items"]
+            if it.get("type") == "line" and it.get("file")]
+    speech = dict(speech, lines={
+        fid: [l for l in ls if not any(p == speech["files"].get(fid) and l["start"] < e and l["end"] > s for p, s, e in used)]
+        for fid, ls in speech.get("lines", {}).items()})
+    draft = draft_plan(speech, script)
+    got, extra, last = {}, {}, None                 # 稿子句 id → 对上的那一遍；稿子句 id → 排在它后面的跳过句
+    taken = {it["id"] for it in plan["items"]}
+    for d in draft["items"]:
+        if d["id"] in {x["id"] for x in script} and not d.get("skip"):
+            got[d["id"]] = d
+            last = d["id"]
+        else:
+            d = dict(d, skip=True, skip_reason=d.get("skip_reason") or "稿子里没有这句")
+            while d["id"] in taken:
+                d["id"] += "x"
+            taken.add(d["id"])
+            extra.setdefault(last, []).append(d)
+    items = [dict(x, chapter=plan["items"][0]["chapter"]) for x in extra.get(None, [])] if plan["items"] else []
+    for it in plan["items"]:
+        d = got.get(it["id"])
+        if d is not None:
+            it = dict(it, file=d["file"], start=d["start"], end=d["end"])
+            if d.get("note"):
+                it["note"] = d["note"]
+        items.append(it)
+        items += [dict(x, chapter=it["chapter"]) for x in extra.get(it["id"], [])]
+    out = dict(plan, items=items, files={**plan.get("files", {}), **draft["files"]})
+    return out, [it["id"] for it in todo if it["id"] not in got]
 
 
 # ---------- 时间线 ----------
@@ -932,7 +986,8 @@ def layout(plan, clips, speech, silences, file_durs, opts, opening=None, songs=N
         c.used.append((a, a + d))
         if c.window_score(a, d) is None:
             report["warns"].append(f"{it['id']}：原声段 {c.clip_id} 里有坏帧（按你给的范围保留）")
-        shots[k] = [{"kind": "live", "clip": c, "in_us": a, "dur_us": d, "score": round(c.window_score(a, d) or 0, 3),
+        shots[k] = [{"kind": "amb" if it.get("ambient") else "live", "clip": c, "in_us": a, "dur_us": d,
+                     "score": round(c.window_score(a, d) or 0, 3),
                      "item": it["id"], "vis": None}]
 
     # 2. 再按成片顺序给 line 铺画面
@@ -1111,6 +1166,8 @@ def layout(plan, clips, speech, silences, file_durs, opts, opening=None, songs=N
         it, m = items[s["item"]], marks[s["item"]]
         if s["kind"] == "visual":
             pass                      # 没有人声，也没有字幕
+        elif s["live"] and it.get("ambient"):
+            pass                      # 环境声：不算人声（BGM 不压低、不测人声响度、不配字幕），build 给它固定的环境声音量
         elif s["live"]:
             src0 = round(it["start"] * US) - (m["start_us"] - s["start_us"])
             track["live"].append({"start_us": s["start_us"], "dur_us": s["end_us"] - s["start_us"],
@@ -1212,6 +1269,60 @@ def _needs_narration(plan_path):
         return True
 
 
+def effective_plan(plan):
+    """排片用的编排：去掉用户不要的效果（值是 null）和还没确认的效果（confirmed: false），效果对象里的 confirmed 不往下传。
+    返回 (新 plan, 没生效的效果说明)。不改入参。"""
+    notes = []
+
+    def keep(o, where):
+        if o is None:
+            return None
+        if isinstance(o, dict) and o.get("confirmed") is False:
+            notes.append(f"{where} {o.get('type', '')} 还没确认，这次不加")
+            return None
+        return {k: v for k, v in o.items() if k != "confirmed"} if isinstance(o, dict) else o
+    out = {k: v for k, v in plan.items() if k not in ("intro", "outro")}
+    for k in ("intro", "outro"):
+        if k in plan and (o := keep(plan[k], fx.LABEL[k])) is not None:
+            out[k] = o
+    items = []
+    for it in plan.get("items", []):
+        if not isinstance(it, dict):
+            items.append(it)
+            continue
+        it = dict(it)
+        for k in ("transition", "effect"):
+            if k in it:
+                o = keep(it.pop(k), f"{it.get('id')}：{fx.LABEL[k]}")
+                if o is not None:
+                    it[k] = o
+        if isinstance(it.get("visuals"), list):
+            vs = []
+            for v in it["visuals"]:
+                if isinstance(v, dict) and "filter" in v:
+                    v = dict(v)
+                    o = keep(v.pop("filter"), f"{it.get('id')}：滤镜")
+                    if o is not None:
+                        v["filter"] = o
+                vs.append(v)
+            it["visuals"] = vs
+        items.append(it)
+    out["items"] = items
+    return out, notes
+
+
+def trial_summary(rows, track, report):
+    """试排结果，给 sync.py 写进「剪辑确认.md」的只读行：每项实际多长、自动挑中了哪些镜头、哪些素材没用上。"""
+    items = {}
+    for e in report["items"]:
+        x = {"dur_s": round((e["end_us"] - e["start_us"]) / US, 3)}
+        if e.get("kind") == "visual":
+            x["picked"] = [{"clip_id": cid, "at": round(a / US, 2), "dur": round(d / US, 2)} for cid, a, d, _ in e["shots"]]
+        items[e["item"]] = x
+    return {"total_s": round(track["total_us"] / US, 3), "shots": len(rows), "items": items,
+            "dropped": [{"item": i, "clip_id": c, "reason": w} for i, c, w in report.get("dropped", [])]}
+
+
 def find_opening(work, plan, clips):
     """编排选了快切开场时，找到 opening.py --register 登记的那段素材（orientation.json 里标着 opening）。
     没选返回 None；选了但找不到抛 ValueError。opening 里写了 clip 就用它。"""
@@ -1257,6 +1368,7 @@ def main(argv=None):
     ap.add_argument("--script", help="旁白稿 [{id, text}]（--draft 时用来对齐、挑重录）")
     ap.add_argument("--force", action="store_true", help="--draft 时覆盖已有的 narration_plan.json")
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--allow-unconfirmed", action="store_true", help="还有没确认的项也照样落地（默认会停下来）")
     ap.add_argument("--seed", type=int, default=7, help="自动挑镜头的纯画面段：换个数能换一版镜头时长")
     ap.add_argument("--min-score", type=float, default=MIN_KEEP_SCORE,
                     help="自动挑镜头的纯画面段：没写 dur 时，低于此分的素材整段不要")
@@ -1275,6 +1387,15 @@ def main(argv=None):
         print(f"{W}/narration_speech.json 不存在：先跑 transcribe.py --narration", file=sys.stderr)
         return 1
     speech_vo = speech_vo or {}        # 只用原声 / 不配人声的片子没有旁白文件
+    if args.draft and os.path.exists(plan_path) and not args.force and not args.script:
+        old = load_json(plan_path, kind=dict)
+        if any(it.get("type") == "line" and not it.get("file") and not it.get("skip") for it in old.get("items", [])):
+            merged, missing = merge_draft(old, speech_vo)     # 旁白稿已经在编排里：把录音对上去
+            with open(plan_path, "w", encoding="utf-8") as f:
+                json.dump(merged, f, ensure_ascii=False, indent=1)
+            n = sum(1 for it in merged["items"] if it.get("type") == "line" and it.get("file") and not it.get("skip"))
+            print(f"录音对上了：已录 {n} 句" + (f"，还没录到 {len(missing)} 句：{'、'.join(missing)}" if missing else "，全部录到") + f" → {plan_path}")
+            return 0
     if args.draft:
         if os.path.exists(plan_path) and not args.force:
             print(f"{plan_path} 已存在；要重新生成加 --force", file=sys.stderr)
@@ -1301,7 +1422,9 @@ def main(argv=None):
             catalog = fx.load_catalog()
         except ValueError:
             pass
+    plan, fx_skipped = effective_plan(plan)
     errs, warns = validate(plan, {cid: c.dur / US for cid, c in clips.items()}, file_durs, catalog)
+    warns += fx_skipped
     if errs:
         print("narration_plan.json 有问题：\n  " + "\n  ".join(errs), file=sys.stderr)
         return 1
@@ -1328,9 +1451,18 @@ def main(argv=None):
             track["fx"] = fxd
     notes = _load(os.path.join(W, "scene_notes.json"), {}) or {}
     _print_report(plan, rows, track, report, notes, fx_notes)
+    with open(os.path.join(W, "narration_trial.json"), "w", encoding="utf-8") as f:     # 给 sync.py 的只读结果
+        json.dump(trial_summary(rows, track, report), f, ensure_ascii=False, indent=1)
+    todo = [it["id"] for it in plan["items"] if not it.get("skip") and it.get("confirmed") is False]
     if args.dry_run:
-        print("（dry-run，没写文件）")
+        if todo:
+            print(f"  待确认 {len(todo)} 项：{'、'.join(todo[:12])}{'…' if len(todo) > 12 else ''}")
+        print("（dry-run：只写了试排结果 narration_trial.json，跑 sync.py 更新剪辑确认.md）")
         return 0
+    if todo and not args.allow_unconfirmed:
+        print(f"还有 {len(todo)} 项没确认：{'、'.join(todo[:20])}{'…' if len(todo) > 20 else ''}。"
+              "请用户在 剪辑确认.md 里勾上再跑 sync.py；确实要先出一版就加 --allow-unconfirmed", file=sys.stderr)
+        return 1
     out = write_shots(W, rows)
     with open(os.path.join(W, "narration_track.json"), "w", encoding="utf-8") as f:
         json.dump(track, f, ensure_ascii=False, indent=1)
