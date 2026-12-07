@@ -100,7 +100,7 @@ Markdown 默认放在素材目录最外层。用户想放进 Obsidian 库或 iCl
 ```
 sync.py --work W            # 先把 Markdown 里的改动读回 JSON，再按 JSON 重新生成 Markdown
 sync.py --work W --check    # 只看 Markdown 里改了什么，不写文件
-sync.py --work W --thumbs   # 剪辑确认里每个画面带一张本地缩略图（电脑上预览能看；手机上要把 _autocut/thumbs 也同步过去）
+sync.py --work W --no-thumbs   # 剪辑确认里不带缩略图（默认有 W/thumbs 就带；手机上看要把 _autocut/thumbs 也同步过去）
 ```
 
 - **你改 JSON 之前先跑一次**（把用户的改动收进来），改完再跑一次（让 Markdown 跟上）。用户说「我改好了」「我勾完了」时也跑。
