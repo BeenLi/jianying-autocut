@@ -1,7 +1,7 @@
 ---
 name: jianying-autocut
 description: >
-  把一堆 vlog / 旅行素材自动粗剪成剪映专业版（11.6，macOS）能直接打开的草稿：先由 Claude 看联系表、本地 Whisper 转写语音来理解全部素材，
+  把一堆 vlog / 旅行素材自动粗剪成剪映专业版（11.6，macOS）能直接打开的草稿：先由 Agent 看联系表、本地 Whisper 转写语音来理解全部素材，
   再按 video-script 的导演方法（见 vendor/video-script-refs/）写故事脚本（钩子/铺垫/转折/高潮/收尾），然后只保留关键片段、删掉多余素材，
   按长短镜头节奏自动挑镜头、判糊避坏帧（成片时长由留下的片段决定，也可指定），最后生成带字幕和 BGM 的剪映草稿。
   也能在拍摄前写拍摄脚本（故事骨架 + 镜头清单 + 出镜口播要点），生成一份 Markdown，用户在手机上勾选、写备注；
@@ -132,6 +132,7 @@ description: >
 5. 有拍摄脚本时，故事已经在 `shoot_plan.json` 里：你不重写故事，把勾过的镜头对到素材上，作为各项的画面建议（口播镜头 → 原声段，
    画面镜头 → 纯画面段的 `visuals` 或 `pins`），每一项用 `shots` 记下它对应的镜头编号；漏拍的镜头在回复里说明。匹配方法见 `references/shoot_plan.md`。
    选了 `record` 时这一步才写旁白稿：从镜头上的旁白提示出发，对着实际拍到的画面写成旁白句（只有 `text`，还没有录音）。
+   `sync.py` 会另出一份只读的「旁白稿.md」给用户照着录；录完 `transcribe.py --narration` + `narrate.py --draft` 把录音对上去。
 6. 写进 `W/narration_plan.json`：顶层 `voice`、`opening`，每一项带 `"confirmed": false` 和一句 `reason`。
    **没有 Artifact 页面，也没有第二份数据**：给用户看和改的是 `sync.py` 生成的「剪辑确认.md」。
 7. 想把两段画面放进同一个画面做对照（分屏，或小窗叠在一角）：给那一项加 `pip`，见 `references/narration.md`「同框」。只在故事需要的地方用。

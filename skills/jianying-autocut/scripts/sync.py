@@ -6,6 +6,7 @@
 
   _autocut/shoot_plan.json     ↔ <素材目录>/拍摄脚本.md    拍摄前和拍摄时：章节、镜头清单、旁白提示；拍一个勾一个
   _autocut/narration_plan.json ↔ <素材目录>/剪辑确认.md    拍完以后：成片的每一项，逐项勾确认、改时长、换画面、确认效果
+  _autocut/narration_plan.json → <素材目录>/旁白稿.md      自己录旁白时：照着念的稿子（只读，改字去剪辑确认.md）
 
 用法:
   uv run --script sync.py --work W            # 先把 Markdown 里的改动读回 JSON，再按 JSON 重新生成 Markdown
@@ -30,7 +31,8 @@ import sys
 
 from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, load_json, read_csv, voice_of
 
-SHOOT_MD, EDIT_MD = "拍摄脚本.md", "剪辑确认.md"
+SHOOT_MD, EDIT_MD, SCRIPT_MD = "拍摄脚本.md", "剪辑确认.md", "旁白稿.md"
+CPS = 4                       # 旁白估时：约 4 字 / 秒
 FUNC = {"hook": "钩子", "setup": "铺垫", "turn": "转折", "escalation": "推进", "payoff": "高潮"}
 RHY = {"slow": "慢", "normal": "中", "fast": "快", "montage": "快切"}
 RHY_BACK = {v: k for k, v in RHY.items()}
@@ -961,6 +963,40 @@ def _finish_edit(plan, old, new_items, top_fx, changes):
     return new, changes
 
 
+# ====================== 旁白稿（录音用，只读） ======================
+
+def script_to_md(plan, title=""):
+    """自己录旁白时给用户照着念的稿子：按章节列出要录的旁白句，原声和纯画面段只写一行提示。
+    只读：改字在 剪辑确认.md 里改，这份每次同步都重新生成。没有旁白句返回 None。"""
+    items = [it for it in plan.get("items", []) if not it.get("skip")]
+    lines = [it for it in items if it.get("type") == "line"]
+    if not lines:
+        return None
+    done = sum(1 for it in lines if it.get("file"))
+    est = sum(len(re.sub(r"[\s，。！？、；：,.!?;:…“”\"'（）()]", "", it.get("text", ""))) for it in lines) / CPS
+    out = [f"# {title + ' — ' if title else ''}旁白稿", "",
+           f"- 共 {len(lines)} 句，约 {int(est // 60)} 分 {int(est % 60)} 秒；已录 {done} 句，待录 {len(lines) - done} 句", "",
+           "> 照着念的稿子（只读）。要改字去「剪辑确认.md」里改，同步后这里跟着变。一章录一个文件最省事；"
+           "念错了停一下重说整句，剪的时候自动取最后一遍。录完把录音交给 Agent。", ""]
+    for k, ch in enumerate(plan.get("chapters", []), 1):
+        mine = [it for it in items if it.get("chapter") == ch["id"]]
+        if not any(it.get("type") == "line" for it in mine):
+            continue
+        out += [f"## {k} {ch.get('title', ch['id'])}", ""]
+        for it in mine:
+            if it["type"] == "line":
+                n = len(re.sub(r"[\s，。！？、；：,.!?;:…“”\"'（）()]", "", it.get("text", "")))
+                mark = "✓ " if it.get("file") else "待录 · "
+                out.append(f"**{it['id']}** {it.get('text', '')}  ")
+                out.append(f"<small>{mark}约 {max(1, round(n / CPS))} 秒</small>")
+            elif it["type"] == "live":
+                out.append(f"*（这里停一下，放原声{'：' + it['reason'] if it.get('reason') else ''}）*")
+            else:
+                out.append(f"*（这里停一下，只放画面{'：' + it['text'] if it.get('text') else ''}）*")
+            out.append("")
+    return "\n".join(out).rstrip("\n") + "\n"
+
+
 # ====================== 命令行 ======================
 
 def _sha(text):
@@ -1060,6 +1096,14 @@ def main(argv=None):
         c, lines = sync_one("edit", os.path.join(md_dir, EDIT_MD), edit_json, state, to_md, from_md, args.check)
         code |= c
         print("\n".join(lines))
+        if c == 0 and not args.check:       # 自己录旁白时：另出一份照着念的旁白稿（只读）
+            plan = load_json(edit_json, kind=dict)
+            sp_md = os.path.join(md_dir, SCRIPT_MD)
+            text = script_to_md(plan, title) if voice_of(plan) == "record" else None
+            if text:
+                with open(sp_md, "w", encoding="utf-8") as f:
+                    f.write(text)
+                print(f"→ {sp_md}")
     if not args.check and code == 0:
         _write_json(sp, state)
     return code
