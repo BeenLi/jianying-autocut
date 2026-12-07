@@ -33,7 +33,7 @@ TEXT = {
     # timeline and lanes
     "拍摄前": "Before the shoot", "拍摄中": "During the shoot",
     "拍摄后 · 剪辑和发布": "After the shoot · edit and publish",
-    "你": "You", "本地脚本": "Local scripts", "本地分析": "Analysis",
+    "你": "You", "本地脚本": "Local scripts",
     # 你 lane
     "想拍什么": "What to film", "本期主题 · 背景": "Theme · background", "想讲的故事": "The story to tell",
     "定调": "Set the tone", "哪些瞬间好玩": "Which moments are fun",
