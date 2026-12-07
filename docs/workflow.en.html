@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut workflow</title>
-      <desc id="workflow-desc">Swimlane diagram. The whole You lane is highlighted: it is your judgement at every stage. A timeline runs along the top. Before the shoot you decide the theme, the background and the story, and can ask the agent for a shooting script (拍摄脚本.md). During the shoot, the key step, more footage means more stories; you come back with a footage folder (GPX tracks go in it too) and tick shots if you like. After the shoot you set the tone: from your own sense of the footage you tell the agent which moments are worth keeping, your editing ideas and the core of the story, and whether to add narration (your own or AI), an opening and BGM. Local scripts take inventory and score frames, the agent reads contact sheets and local Whisper transcribes speech, the agent writes the story, optionally a narration script (旁白稿.md) for you to record and a fast-cut opening, local scripts do a trial cut with beat sync, and you and the agent polish it in 剪辑确认.md or in chat, fixing arrangement mistakes and story drift and re-running the trial until you are happy. Finally it builds a JianYing draft with subtitles, plus a Xiaohongshu cover and hashtags.</desc>
+      <desc id="workflow-desc">Swimlane diagram. The whole You lane is highlighted: it is your judgement at every stage. A timeline runs along the top. Before the shoot you decide the theme, the background and the story, and can ask the agent for a shooting script (拍摄脚本.md). During the shoot, the key step, more footage means more stories; you come back with a footage folder (GPX tracks go in it too) and tick shots if you like. After the shoot you set the tone: from your own sense of the footage you tell the agent which moments are worth keeping, your editing ideas and the core of the story, and whether to add narration (your own or AI), an opening and BGM. Local scripts take inventory and score frames, the agent reads contact sheets and local Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's pace and mood; optionally the agent writes a narration script (旁白稿.md) for you to record and a fast-cut opening, local scripts do a trial cut with beat sync, and you and the agent polish it in 剪辑确认.md or in chat, fixing arrangement mistakes and story drift and re-running the trial until you are happy. Finally it builds a JianYing draft with subtitles, plus a Xiaohongshu cover and hashtags.</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -96,11 +96,13 @@
       <text x="56" y="116" fill="#3a6ea5" font-size="14" font-weight="700" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">You</text>
       <text x="56" y="260" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Agent</text>
       <text x="56" y="404" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Local scripts</text>
-      <text x="56" y="548" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Whisper</text>
+      <text x="56" y="548" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Analysis</text>
 
       <path d="M 416,168 V 392 Q 416,400 424,400 H 470" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <path d="M 540,428 V 514" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
-      <path d="M 608,544 H 668 Q 676,544 676,536 V 284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 608,544 H 644 Q 652,544 652,536 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 792,544 H 708 Q 700,544 700,536 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="860" y1="516" x2="860" y2="430" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <path d="M 540,372 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <line x1="608" y1="266" x2="630" y2="266" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <path d="M 724,284 V 392 Q 724,400 732,400 H 792" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
@@ -139,8 +141,12 @@
       <text class="lbl" x="1180" y="331" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">DRAFT</text>
       <rect class="lbl" x="520" y="466" width="39" height="12" rx="2" fill="#f5f5f5"/>
       <text class="lbl" x="540" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">AUDIO</text>
-      <rect class="lbl" x="654" y="466" width="45" height="12" rx="2" fill="#f5f5f5"/>
-      <text class="lbl" x="676" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">SPEECH</text>
+      <rect class="lbl" x="630" y="466" width="45" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="652" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">SPEECH</text>
+      <rect class="lbl" x="678" y="466" width="45" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="700" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">ENERGY</text>
+      <rect class="lbl" x="840" y="466" width="39" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="860" y="475" fill="#4f5d75" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.12em" text-anchor="middle">BEATS</text>
       <rect x="152" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
       <rect x="152" y="56" width="136" height="112" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
       <text x="220" y="92" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">What to film</text>
@@ -180,6 +186,11 @@
       <text x="540" y="540" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Transcribe speech</text>
       <text x="540" y="556" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">transcribe.py · speech</text>
 
+      <rect x="792" y="516" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="792" y="516" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="860" y="540" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Analyze songs</text>
+      <text x="860" y="556" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">beatsync.py --analyze</text>
+
       <rect x="472" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="472" y="228" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
       <text x="540" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Read the frames</text>
@@ -187,7 +198,7 @@
 
       <rect x="632" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="632" y="228" width="136" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-      <text x="700" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Write the story</text>
+      <text x="700" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">Story · pick BGM</text>
       <text x="700" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narration_plan.json</text>
 
       <rect x="792" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>

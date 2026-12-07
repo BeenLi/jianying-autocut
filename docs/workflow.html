@@ -62,7 +62,7 @@
     <div class="diagram-container">
     <svg viewBox="0 0 1280 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="workflow-title workflow-desc">
       <title id="workflow-title">jianying-autocut 工作流</title>
-      <desc id="workflow-desc">泳道图，「你」这一行整行高亮，表示人在每个阶段的判断；顶上是时间轴：拍摄前你想好本期主题、背景和想讲的故事，可选让 Agent 写拍摄脚本.md；拍摄中是重点，拍得越多能讲的故事越多，拍出素材文件夹（GPX 轨迹也放在里面），拍的时候想勾就勾；拍摄后你定调：按自己对素材的理解告诉 Agent：哪些好玩的瞬间值得放进去、自己的剪辑思路和故事核心，再定要不要补后期解说（自己录或 AI）、开场、BGM，连同拍摄脚本交给 Agent；本地脚本盘点、抽帧打分，Agent 看联系表写画面描述、本地 Whisper 转写语音，Agent 写故事，可选写旁白稿.md 让你录旁白、做快切开场，本地脚本试排卡点，你和 Agent 一起打磨：在剪辑确认.md 里或直接说，修正编排的错误和故事表达的偏差，改了就读回、重新试排，直到满意，最后生成带字幕的剪映草稿，另出小红书封面和话题标签。</desc>
+      <desc id="workflow-desc">泳道图，「你」这一行整行高亮，表示人在每个阶段的判断；顶上是时间轴：拍摄前你想好本期主题、背景和想讲的故事，可选让 Agent 写拍摄脚本.md；拍摄中是重点，拍得越多能讲的故事越多，拍出素材文件夹（GPX 轨迹也放在里面），拍的时候想勾就勾；拍摄后你定调：按自己对素材的理解告诉 Agent：哪些好玩的瞬间值得放进去、自己的剪辑思路和故事核心，再定要不要补后期解说（自己录或 AI）、开场、BGM，连同拍摄脚本交给 Agent；本地脚本盘点、抽帧打分，Agent 看联系表写画面描述、本地 Whisper 转写语音，Agent 写故事；本地脚本听歌，分析 BGM 的能量段落和拍点，Agent 查歌在表达什么，按故事的节奏和情绪选歌、定每章用哪段，可选写旁白稿.md 让你录旁白、做快切开场，本地脚本试排卡点，你和 Agent 一起打磨：在剪辑确认.md 里或直接说，修正编排的错误和故事表达的偏差，改了就读回、重新试排，直到满意，最后生成带字幕的剪映草稿，另出小红书封面和话题标签。</desc>
       <defs>
         <pattern id="dots" width="22" height="22" patternUnits="userSpaceOnUse">
           <circle cx="1" cy="1" r="0.9" fill="rgba(45,49,66,0.10)"/>
@@ -100,7 +100,7 @@
       <text x="56" y="116" fill="#3a6ea5" font-size="14" font-weight="700" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">你</text>
       <text x="56" y="260" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">Agent</text>
       <text x="56" y="404" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">本地脚本</text>
-      <text x="56" y="548" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">本地 Whisper</text>
+      <text x="56" y="548" fill="#4f5d75" font-size="12" font-weight="500" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif">本地分析</text>
 
       <!-- Arrows (drawn first) -->
       <!-- a. 拍摄（素材文件夹）→ 盘点 -->
@@ -108,7 +108,10 @@
       <!-- b. 盘点 → 语音转写（音轨） -->
       <path d="M 540,428 V 514" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- c. 语音转写 → 写故事（speech.json） -->
-      <path d="M 608,544 H 668 Q 676,544 676,536 V 284" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M 608,544 H 644 Q 652,544 652,536 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <!-- c2. 听歌（能量段落、拍点）→ Agent 选 BGM；拍点 → 试排卡点 -->
+      <path d="M 792,544 H 708 Q 700,544 700,536 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <line x1="860" y1="516" x2="860" y2="430" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- d. 盘点 → 看懂画面（联系表） -->
       <path d="M 540,372 V 286" fill="none" stroke="#4f5d75" stroke-width="1.2" marker-end="url(#arrow)"/>
       <!-- d2. 看懂画面 → 写故事 -->
@@ -158,8 +161,12 @@
       <text class="lbl" x="1180" y="331" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">剪映草稿</text>
       <rect class="lbl" x="526" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
       <text class="lbl" x="540" y="475" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">音轨</text>
-      <rect class="lbl" x="662" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
-      <text class="lbl" x="676" y="475" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">转写</text>
+      <rect class="lbl" x="638" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="652" y="475" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">转写</text>
+      <rect class="lbl" x="686" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="700" y="475" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">段落</text>
+      <rect class="lbl" x="846" y="466" width="28" height="12" rx="2" fill="#f5f5f5"/>
+      <text class="lbl" x="860" y="475" fill="#4f5d75" font-size="9" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">拍点</text>
       <!-- Steps -->
       <!-- 拍摄前 · 你：想拍什么 -->
       <rect x="152" y="56" width="136" height="112" rx="6" fill="#f5f5f5"/>
@@ -207,6 +214,12 @@
       <text x="540" y="540" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">语音转写</text>
       <text x="540" y="556" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">transcribe.py · speech</text>
 
+      <!-- 本地分析：听歌（BGM 的 BPM、能量段落、拍点） -->
+      <rect x="792" y="516" width="136" height="56" rx="6" fill="#f5f5f5"/>
+      <rect x="792" y="516" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
+      <text x="860" y="540" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">听歌 · 拍点</text>
+      <text x="860" y="556" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">beatsync.py --analyze</text>
+
       <!-- Agent：看懂画面 -->
       <rect x="472" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="472" y="228" width="136" height="56" rx="6" fill="#ffffff" stroke="#2d3142" stroke-width="1"/>
@@ -216,7 +229,7 @@
       <!-- Agent：写故事（焦点） -->
       <rect x="632" y="228" width="136" height="56" rx="6" fill="#f5f5f5"/>
       <rect x="632" y="228" width="136" height="56" rx="6" fill="rgba(191,69,32,0.08)" stroke="#bf4520" stroke-width="1"/>
-      <text x="700" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">写故事</text>
+      <text x="700" y="252" fill="#2d3142" font-size="13" font-weight="600" font-family="'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif" text-anchor="middle">写故事 · 选 BGM</text>
       <text x="700" y="268" fill="#4f5d75" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">narration_plan.json</text>
 
       <!-- Agent：快切开场（可选） -->

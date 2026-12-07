@@ -24,7 +24,7 @@ EN_HTML = os.path.join(DOCS, "workflow.en.html")
 LABELS = {
     "旁白稿": "SCRIPT", "音轨": "AUDIO", "素材": "FOOTAGE", "改了重排": "REVISE",
     "转写": "SPEECH", "联系表": "CONTACT SHEETS", "编排项": "ITEMS", "试排结果": "DRY-RUN",
-    "满意": "APPROVE", "剪映草稿": "DRAFT",
+    "满意": "APPROVE", "段落": "ENERGY", "拍点": "BEATS", "剪映草稿": "DRAFT",
 }
 # Small captions (class="cap").
 CAPS = {"时间": "TIME", "图例": "LEGEND"}
@@ -33,7 +33,7 @@ TEXT = {
     # timeline and lanes
     "拍摄前": "Before the shoot", "拍摄中": "During the shoot",
     "拍摄后 · 剪辑和发布": "After the shoot · edit and publish",
-    "你": "You", "本地脚本": "Local scripts", "本地 Whisper": "Whisper",
+    "你": "You", "本地脚本": "Local scripts", "本地分析": "Analysis",
     # 你 lane
     "想拍什么": "What to film", "本期主题 · 背景": "Theme · background", "想讲的故事": "The story to tell",
     "定调": "Set the tone", "哪些瞬间好玩": "Which moments are fun",
@@ -44,7 +44,7 @@ TEXT = {
     "输出": "Output", "剪映草稿": "JianYing draft", "小红书封面 · 话题标签": "RedNote cover · tags",
     # Agent / scripts / Whisper lanes
     "写拍摄脚本": "Shooting script", "盘点 · 抽帧打分": "Inventory · scoring",
-    "语音转写": "Transcribe speech", "看懂画面": "Read the frames", "写故事": "Write the story",
+    "语音转写": "Transcribe speech", "看懂画面": "Read the frames", "写故事 · 选 BGM": "Story · pick BGM", "听歌 · 拍点": "Analyze songs",
     "快切开场": "Fast-cut opening", "试排 · 卡点": "Trial cut · beats", "生成草稿": "Build the draft",
     # legend
     "步骤": "Step", "核心环节": "Core step", "最终产物": "Final output", "你在每一步的判断": "Your judgement",
@@ -69,7 +69,9 @@ DESC = (
     "After the shoot you set the tone: from your own sense of the footage you tell the agent which moments are "
     "worth keeping, your editing ideas and the core of the story, and whether to add narration (your own or AI), "
     "an opening and BGM. Local scripts take inventory and score frames, the agent reads contact sheets and local "
-    "Whisper transcribes speech, the agent writes the story, optionally a narration script (旁白稿.md) for you "
+    "Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections "
+    "and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's "
+    "pace and mood; optionally the agent writes a narration script (旁白稿.md) for you "
     "to record and a fast-cut opening, local scripts do a trial cut with beat sync, and you and the agent polish "
     "it in 剪辑确认.md or in chat, fixing arrangement mistakes and story drift and re-running the trial until you "
     "are happy. Finally it builds a JianYing draft with subtitles, plus a Xiaohongshu cover and hashtags."
