@@ -94,19 +94,28 @@ Full rules in [`references/narration.md`](skills/jianying-autocut/references/nar
 
 ## Features
 
+Main features:
+
+| Feature | Status | Notes |
+|---|---|---|
+| First-draft story script | ✅ | Tell Claude the theme of the vlog, the background and roughly what story you want to show; it writes a complete first draft (chapters, shots, talking points and narration) and publishes it as a page for you to iterate on |
+| Hook, ending, contrast | ✅ (you steer) | The opening hook, the lift at the end and the contrasts in between: the agent can work out some of these and surprise you, but for now you still need to discuss and adjust them |
+| BGM matching | ✅ | Picks songs from your local music library to fit the footage and the story: tempo, lyrics and the story behind the song; optional beat-sync, ducks while people talk |
+| Opening sequence | ✅ fast-cut | One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title; can start on a line of live sound |
+| ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
+| Xiaohongshu cover | ✅ | Hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos |
+
+Also:
+
 | Feature | Status | Notes |
 |---|---|---|
 | Sort your footage before you start | You do it | Before handing over to the agent, go through the footage folder yourself and move out what you know you won't use; start once everything left might be used |
 | Footage understanding | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically |
-| Shooting-script page | ✅ | A Claude Artifact page that works on a phone: chapters, shot list, talking points, narration draft; tick, note, add, edit, remove; Claude never overwrites your edits |
-| Cut to a story | ✅ | Hook, setup, turn, climax, ending; the story can be your shooting script, one you describe, or one Claude writes; footage is matched to shots and you confirm on the page |
-| Condensed footage | ✅ | Keeps only key segments by default, so the kept segments set the length; `--target` sets a length instead |
+| Condensed footage | ✅ | Keeps only key segments by default, so the kept segments set the length; you can also set a length |
 | Recorded narration | ✅ | Footage picked per sentence, live sound in the gaps; retakes and slips skipped automatically; subtitles from the voice-over |
 | Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles |
-| BGM | ✅ | Optional beat-sync; ducks while people talk, speech and music balanced by measured loudness |
-| Fast-cut opening | ✅ | An opening that cuts faster and faster, with its own original music and title; can start on a line of live sound; always real speed |
 | Transitions, effects, filters | ✅ (narration cuts) | Claude suggests them only at story beats and you confirm each one on the page |
-| Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses; hashtags: 10 picked from the episode's theme |
+| Xiaohongshu hashtags | ✅ | 10 picked from the episode's theme |
 | AI voice-over (TTS) | ❌ | Not done |
 | Color, speed ramps, export | ❌ | Left to JianYing |
 
