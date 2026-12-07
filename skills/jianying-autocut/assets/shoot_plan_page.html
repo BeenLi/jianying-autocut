@@ -136,6 +136,9 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
 .fxmark { color: var(--ok); margin-right: 4px; } .fxmark.fx-todo { color: var(--warn); }
 .todo-tag { display: inline-block; vertical-align: middle; font-size: .8rem; font-weight: 700; color: var(--warn); border: 1px solid var(--warn); border-radius: 99px; padding: 0 8px; margin-right: 10px; line-height: 1.6; }
 @media (prefers-reduced-motion: reduce) { .chev { transition: none; } }
+  .dropped { margin-top: 1.2rem; padding-top: .8rem; border-top: 1px solid var(--line, #ddd); }
+  .dropped ul { margin: .4rem 0; padding-left: 1.1rem; }
+  .dropped li { margin: .2rem 0; font-size: .92rem; }
 </style>
 
 <div class="wrap" id="app"></div>
@@ -146,6 +149,9 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
   const FUNC = { hook: "钩子", setup: "铺垫", turn: "转折", escalation: "推进", payoff: "高潮" };
   const RHY = { slow: "慢", normal: "中", fast: "快", montage: "快切" };
   const CONF = { high: "高", mid: "中", low: "低" };
+  // 声音和开场：在对话里定，页面只显示（取值和 scripts/common.py 的 VOICES / OPENING_STYLES 一致）
+  const VOICE = { record: "自己录旁白", live: "只用原声", none: "不配人声，只放 BGM", tts: "AI 配音（即将支持）" };
+  const OPENING = { fastcut: "快切开场", none: "不要开场" };
   const SIZES = ["远景", "全景", "中景", "近景", "特写", "空镜"];
   const USER_FIELDS = ["desc", "size", "duration", "kind", "talk", "tips"];
   const LINE_FIELDS = ["text", "kind", "shots"];
@@ -171,6 +177,9 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
   const linesOf = ch => Object.entries(S.lines).map(([id, l]) => ({ ...l, id })).filter(l => l.chapter === ch).sort(byOrder);
   const estOf = l => l.est_s ?? Math.round(String(l.text || "").replace(/[\s，。！？、；：,.!?;:…]/g, "").length / CPS * 10) / 10;
   const isNarration = () => !!(S.meta && S.meta.kind === "narration");
+  const isNarr = l => (l.kind || "narr") === "narr";              // 要录音的旁白句（原声段、纯画面段都不用录）
+  // 这条片子要不要录旁白：没写 voice 的旧页面按有旁白稿算
+  const needsRecording = () => !S.meta || !S.meta.voice || S.meta.voice === "record";
   const ro = () => !S.db || !S.canWrite;
   const dis = () => ro() ? "disabled" : "";
 
@@ -289,13 +298,14 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
         <h1>${esc(m.title || "拍摄脚本")}</h1>
         <div class="switch" role="group" aria-label="视图">
           <button data-act="view" data-v="shoot" aria-pressed="${view === "shoot"}">拍摄</button>
-          ${Object.keys(S.lines).length ? `<button data-act="view" data-v="script" aria-pressed="${view === "script"}">录音稿</button>` : ""}
+          ${Object.keys(S.lines).length && needsRecording() ? `<button data-act="view" data-v="script" aria-pressed="${view === "script"}">录音稿</button>` : ""}
           <button data-act="view" data-v="edit" aria-pressed="${view === "edit"}">剪辑</button>
         </div>
       </div>
       ${m.theme ? `<p class="theme"><span>本期主题</span>${esc(m.theme)}</p>` : ""}
       ${m.intent ? `<p class="intent">${esc(m.intent)}</p>` : ""}
       <div class="facts">${m.place ? `<span>${esc(m.place)}</span>` : ""}${m.days ? `<span>${esc(m.days)} 天</span>` : ""}
+        ${m.voice ? `<span>声音：${esc(VOICE[m.voice] || m.voice)}</span>` : ""}${m.opening && m.opening.style ? `<span>开场：${esc(OPENING[m.opening.style] || m.opening.style)}</span>` : ""}
         ${shots.length ? `<span>已拍 <b class="mono">${done}/${shots.length}</b></span>` : ""}
         ${rec.total ? `<span>已录 <b class="mono">${rec.done}/${rec.total}</b></span>` : ""}</div>
       ${bar.total ? `<div class="progress" aria-hidden="true"><i style="width:${(bar.done / bar.total * 100).toFixed(1)}%"></i></div>` : ""}
@@ -405,6 +415,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
   function lineHint(l) {
     const shots = (l.shots || []).map(id => S.shots[id]).filter(Boolean);
     if (l.kind === "live") return shots.length ? "" : "原声要关联一个口播或现场声镜头";
+    if (l.kind === "visual") return "";
     if (!shots.length) return "还没关联镜头：这句话说的时候画面放什么？";
     const sd = shots.reduce((a, s) => a + (num(s.duration) || 0), 0);
     const est = estOf(l);
@@ -415,8 +426,8 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
     const id = esc(l.id), hint = lineHint(l);
     const fail = S.failed.has("lines/" + l.id) || S.dead.has("lines/" + l.id);
     const linked = (l.shots || []).map(x => `<span class="tag">${esc(x)}</span>`).join("");
-    return `<li class="line ${l.kind === "live" ? "live" : ""}">
-      <p>${l.kind === "live" ? "<b>这里放原声</b> " : ""}${esc(l.text)} <span class="mono muted" style="font-size:.8rem">${l.kind === "live" ? "" : `约 ${estOf(l)}s`}</span></p>
+    return `<li class="line ${isNarr(l) ? "" : "live"}">
+      <p>${l.kind === "live" ? "<b>这里放原声</b> " : l.kind === "visual" ? "<b>这里只放画面</b> " : ""}${esc(l.text)} <span class="mono muted" style="font-size:.8rem">${isNarr(l) ? `约 ${estOf(l)}s` : ""}</span></p>
       ${linked ? `<div class="tags">${linked}</div>` : ""}
       ${hint ? `<p class="hint">${esc(hint)}</p>` : ""}
       ${S.editingLine === l.id ? lineForm(l, k, n) : `<div class="row"><button data-act="edit-line" data-id="${id}" ${dis()}>编辑</button>${fail ? `<span class="unsaved">未保存</span>` : ""}</div>`}
@@ -428,7 +439,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
     const shots = shotsOf(l.chapter);
     return `<div class="form">
       <label>旁白（写完整的句子，录音时照着念）<textarea id="lt-${id}" rows="3">${esc(l.text)}</textarea></label>
-      <label>类型<select id="lk-${id}"><option value="narr" ${l.kind !== "live" ? "selected" : ""}>旁白</option><option value="live" ${l.kind === "live" ? "selected" : ""}>这里放原声（口播 / 现场声）</option></select></label>
+      <label>类型<select id="lk-${id}"><option value="narr" ${isNarr(l) ? "selected" : ""}>旁白</option><option value="live" ${l.kind === "live" ? "selected" : ""}>这里放原声（口播 / 现场声）</option><option value="visual" ${l.kind === "visual" ? "selected" : ""}>这里只放画面（没有人声）</option></select></label>
       <div><span class="muted" style="font-size:.88rem">说这句时的画面</span>
         <div class="checks">${shots.map(s => `<label><input type="checkbox" id="ls-${id}-${esc(s.id)}" ${(l.shots || []).includes(s.id) ? "checked" : ""}><span class="mono">${esc(s.id)}</span> ${esc(String(s.desc || "").slice(0, 12))}</label>`).join("") || `<span class="muted">本章还没有镜头</span>`}</div></div>
       <div class="row"><button class="primary" data-act="save-line" data-id="${id}">保存</button>
@@ -442,12 +453,13 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
   // 一句旁白算「已录」：nmatch 里有它（原声段不用录，不计入）
   const recorded = l => !!S.nmatch[l.id];
   function recStats() {
-    const ls = Object.entries(S.lines).map(([id, l]) => ({ ...l, id })).filter(l => l.kind !== "live");
+    if (!needsRecording()) return { done: 0, total: 0 };
+    const ls = Object.entries(S.lines).map(([id, l]) => ({ ...l, id })).filter(isNarr);
     return { done: ls.filter(recorded).length, total: ls.length };
   }
 
   function scriptView() {
-    const todo = chapters().map((c, i) => ({ c, i, n: linesOf(c.id).filter(l => l.kind !== "live" && !recorded(l)).length })).filter(x => x.n);
+    const todo = chapters().map((c, i) => ({ c, i, n: linesOf(c.id).filter(l => isNarr(l) && !recorded(l)).length })).filter(x => x.n);
     const todoN = todo.reduce((a, x) => a + x.n, 0);
     // 录音之前（nmatch 还是空的）不提示：那时整份稿子都是待录
     const summary = !Object.keys(S.nmatch).length ? "" : todoN
@@ -459,6 +471,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
       if (!ls.length) return "";
       return `<section><h2>${i + 1} ${esc(c.title)}</h2>` + ls.map(l => l.kind === "live"
         ? `<p class="cue">（这里停一下，放原声：${esc(l.text || (l.shots || []).map(x => S.shots[x] && S.shots[x].desc).filter(Boolean).join("、"))}）</p>`
+        : l.kind === "visual" ? `<p class="cue">（这里停一下，只放画面：${esc(l.text)}）</p>`
         : mark && !recorded(l)
           ? `<p class="say todo"><span class="todo-tag">待录</span>${esc(l.text)}<small>${estOf(l)}s</small></p>`
           : `<p class="say">${esc(l.text)}<small>${estOf(l)}s</small></p>`).join("") + `</section>`;
@@ -478,6 +491,12 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
 
   function narrState(e) {
     const m = e.m;
+    if (e.kind === "visual") {
+      if (!m) return ["bad", "没配画面"];
+      if (m.skip) return ["skip", "跳过"];
+      if (!(m.pool || []).length && !(m.visuals || []).length) return ["bad", "没配画面"];
+      return m.confirmed === true ? ["ok", "已确认"] : ["warn", "待确认"];
+    }
     if (!m) return ["bad", "没录到"];
     if (m.skip) return ["skip", "跳过"];
     // 画面留空 = 延续上一个镜头（narrate.py 的约定）：确认过的就是有意为之，不算缺
@@ -505,7 +524,7 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
     const counts = es.reduce((a, e) => (a[narrState(e)[0]]++, a), { ok: 0, warn: 0, bad: 0, skip: 0 });
     const list = chs.map((c, i) => `<h3>${i + 1} ${esc(c.title)}</h3>` + es.filter(e => e.chapter === c.id).map(e => {
       const [cls] = narrState(e);
-      return `<button class="item" data-act="sel" data-id="${esc(e.id)}" aria-current="${S.sel === e.id}"><span class="dot ${cls}"></span><span class="t">${fxMark(e)}${e.kind === "live" ? "〔原声〕" : ""}${esc(e.text)}</span></button>`;
+      return `<button class="item" data-act="sel" data-id="${esc(e.id)}" aria-current="${S.sel === e.id}"><span class="dot ${cls}"></span><span class="t">${fxMark(e)}${e.kind === "live" ? "〔原声〕" : e.kind === "visual" ? "〔画面〕" : ""}${esc(e.text)}</span></button>`;
     }).join("")).join("");
     const e = es.find(x => x.id === S.sel);
     return `${fxTop()}<div class="desk">
@@ -513,8 +532,8 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
         <div class="legend"><span><i class="dot ok"></i>已确认 ${counts.ok}</span><span><i class="dot warn"></i>待确认 ${counts.warn}</span><span><i class="dot bad"></i>缺 ${counts.bad}</span><span><i class="dot skip"></i>跳过 ${counts.skip}</span></div>
         ${list}
       </nav>
-      <section class="panel">${e ? narrPanel(e) : `<p class="muted">还没有旁白。</p>`}</section>
-    </div>`;
+      <section class="panel">${e ? (e.kind === "visual" ? visualPanel(e) : narrPanel(e)) : `<p class="muted">还没有内容。</p>`}</section>
+    </div>${droppedList()}`;
   }
 
   // ---------- 效果卡片（转场 / 特效 / 滤镜 / 片头 / 片尾）----------
@@ -570,6 +589,54 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
     return m.confirmed === true
       ? `<p>这句不换画面，接着放上一句的镜头${cv ? `（${esc(cv.clip_id)}）` : ""}。想换就在下面选一段素材。</p>${card}`
       : `<p>这句还没配画面：在下面选一段素材，或者确认留空，成片里会延续上一个镜头。</p>${card}`;
+  }
+
+  // 试排时没用上的素材（Claude 写在 plan/meta.dropped，只读）
+  function droppedList() {
+    const d = (S.meta && S.meta.dropped) || [];
+    if (!d.length) return "";
+    return `<section class="dropped"><h3>没用上的素材（${d.length} 段）</h3><ul>${d.map(x =>
+      `<li><b class="mono">${esc(x.clip_id)}</b> ${esc(x.reason || "")}${S.clips[x.clip_id] && S.clips[x.clip_id].desc ? `<span class="muted">：${esc(S.clips[x.clip_id].desc)}</span>` : ""}</li>`).join("")}</ul>
+      <p class="muted" style="font-size:.85rem">想留下哪一段，就在对应的纯画面段里把它加成必选瞬间。</p></section>`;
+  }
+
+  // 纯画面段：没有人声。点名（visuals + dur）或自动挑（pool，可带必选瞬间 pins 和 dur）
+  function visualPanel(e) {
+    const m = e.m, id = esc(e.id);
+    const [cls, label] = narrState(e);
+    const head = `<div class="row" style="justify-content:space-between"><h2>〔画面〕${esc(e.text)}</h2><span class="state ${cls === "skip" ? "" : cls}">${label}</span></div>`;
+    if (!m) return head + `<p>这一段还没配画面：在对话里让 Claude 给它配上。</p>`;
+    const fail = S.failed.has("nmatch/" + e.id) || S.dead.has("nmatch/" + e.id);
+    const auto = (m.pool || []).length > 0;
+    const card = (cid, at, extra = "", tail = "") => `<div class="card"><b class="mono">${esc(cid)}${at != null ? " @ " + esc(fmt(at)) : ""}${extra}</b>${thumbs(cid)}${S.clips[cid] && S.clips[cid].desc ? `<p class="tips">${esc(S.clips[cid].desc)}</p>` : ""}${tail}</div>`;
+    const flag = (v, i, f, label) => `<label><input type="checkbox" id="v${f[0]}-${id}-${i}" data-act="vflag-n" data-id="${id}" data-i="${i}" data-f="${f}" ${v[f] === true ? "checked" : ""} ${dis()}>${label}</label>`;
+    const sec = x => x == null ? "" : `${Math.round(num(x) * 10) / 10}s`;
+    const durText = m.dur != null ? `要 ${sec(m.dur)}` : auto ? "由留下的镜头决定" : "还没写";
+    let bodyHtml;
+    if (auto) {
+      const pins = m.pins || [], picked = m.picked || [];
+      bodyHtml = `<h3>必选瞬间</h3>${pins.length ? pins.map((p_, i) => card(p_.clip_id, p_.at, "", `<div class="row"><button class="danger" data-act="pin-del" data-id="${id}" data-i="${i}" ${dis()}>去掉</button></div>`)).join("") : `<p class="muted">没有。想让某一刻一定出现，在下面加。</p>`}
+        <div class="form"><div class="two"><label>素材<select id="p-clip-${id}"><option value="">选素材</option>${(m.pool || []).map(c => `<option value="${esc(c)}">${esc(c)} ${esc(String((S.clips[c] && S.clips[c].desc) || "").slice(0, 16))}</option>`).join("")}</select></label>
+          <label>素材内第几秒<input type="text" id="p-at-${id}"></label></div>
+          <div class="row"><button data-act="pin-add" data-id="${id}" ${dis()}>加成必选瞬间</button></div></div>
+        <h3>自动挑中的镜头${picked.length ? `（${picked.length} 个）` : ""}</h3>
+        ${picked.length ? picked.map(x => card(x.clip_id, x.at, x.dur != null ? ` · ${sec(x.dur)}` : "")).join("") : `<p class="muted">还没试排。Claude 试排后会把挑中的镜头列在这里。</p>`}
+        <p class="muted" style="font-size:.85rem">自动挑的镜头不能在这里单个去掉：想换，就把想要的那一刻加成必选瞬间，或在对话里说。</p>`;
+    } else {
+      bodyHtml = curVis(e.id).map((v, i) => card(v.clip_id, v.at, "", `<div class="checks">${flag(v, i, "mute", "消音")}</div>${v.filter ? fxCard("filter", v.filter, { id: e.id, i }) : ""}`)).join("") || `<p class="muted">还没点名画面。</p>`;
+    }
+    return head + `
+      <dl class="kv"><dt>怎么配</dt><dd>${auto ? `自动挑镜头（从 ${m.pool.length} 段素材里）` : "点名的画面"}</dd>
+        <dt>时长</dt><dd class="mono">${durText}${m.actual_dur != null ? `，试排 ${sec(m.actual_dur)}` : ""}</dd>
+        ${m.reason ? `<dt>理由</dt><dd>${esc(m.reason)}</dd>` : ""}
+        <dt>来源</dt><dd>${m.by === "user" ? "你改过" : "Claude 建议"}</dd></dl>
+      ${["transition", "effect"].filter(k => m[k]).map(k => fxCard(k, m[k], { id: e.id })).join("")}
+      ${bodyHtml}
+      <div class="row">${m.skip ? `<button class="primary" data-act="skip-n" data-id="${id}" data-v="0" ${dis()}>恢复这一段</button>` :
+        `${m.confirmed === true ? `<button data-act="unconfirm-n" data-id="${id}" ${dis()}>取消确认</button>` : `<button class="primary" data-act="confirm-n" data-id="${id}" ${dis()}>确认</button>`}
+         <button data-act="skip-n" data-id="${id}" data-v="1" ${dis()}>不要这一段</button>`}${fail ? `<span class="unsaved">未保存</span>` : ""}</div>
+      <div class="form"><label>这一段多长（秒${auto ? "，留空 = 由留下的镜头决定" : ""}）<input type="text" id="n-dur-${id}" value="${esc(S.drafts["n-dur-" + e.id] ?? m.dur ?? "")}"></label>
+        <div class="row"><button data-act="dur-n" data-id="${id}" ${dis()}>改时长</button><span class="muted" style="font-size:.82rem">改完要等 Claude 重新试排再确认</span></div></div>`;
   }
 
   function narrPanel(e) {
@@ -863,6 +930,31 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
       S.fxEdit = null;
       clearDrafts(new RegExp(`^fx-(type|dur|int)-${reEsc(key)}$`));
       t.put(n);
+    },
+    // 纯画面段：改时长、增删必选瞬间。改了就要重新试排，所以把确认清掉
+    "dur-n": el => {
+      const id = el.dataset.id, m = S.nmatch[id] || {}, raw = val(`n-dur-${id}`).trim(), x = num(raw);
+      const auto = (m.pool || []).length > 0;
+      if ((raw === "" && !auto) || (raw !== "" && (x === null || x < 2))) {
+        const b = document.getElementById(`n-dur-${id}`); if (b && b.setCustomValidity) { b.setCustomValidity("写秒数，至少 2 秒"); b.reportValidity(); b.setCustomValidity(""); }
+        return;
+      }
+      delete S.drafts[`n-dur-${id}`];
+      write("nmatch/" + id, { dur: raw === "" ? null : x, confirmed: false, by: "user" });
+    },
+    "pin-add": el => {
+      const id = el.dataset.id, m = S.nmatch[id] || {}, clip = val(`p-clip-${id}`), at = num(val(`p-at-${id}`));
+      const dur = S.clips[clip] && num(S.clips[clip].duration);
+      if (!clip || at === null || at < 0 || (dur != null && at > dur)) {
+        const b = document.getElementById(`p-at-${id}`); if (b && b.setCustomValidity) { b.setCustomValidity("请选素材并填素材内的秒数"); b.reportValidity(); b.setCustomValidity(""); }
+        return;
+      }
+      clearDrafts(new RegExp(`^p-(clip|at)-${reEsc(id)}$`));
+      write("nmatch/" + id, { pins: [...(m.pins || []), { clip_id: clip, at }], confirmed: false, by: "user" });
+    },
+    "pin-del": el => {
+      const id = el.dataset.id, m = S.nmatch[id] || {};
+      write("nmatch/" + id, { pins: (m.pins || []).filter((_, k) => k !== +el.dataset.i), confirmed: false, by: "user" });
     },
     "retime-n": el => {
       const id = el.dataset.id, a = num(val(`n-start-${id}`)), b = num(val(`n-end-${id}`));
