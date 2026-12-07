@@ -223,7 +223,7 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 ```text
 skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
-  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · opening · route · cover · common
+  scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
   references/                           写故事的思路（story_plan.md）、拍摄脚本页面（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
   assets/                               拍摄脚本页面模板（shoot_plan_page.html）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）

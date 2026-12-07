@@ -38,6 +38,7 @@ from collections import Counter
 import pyJianYingDraft as jy
 from pyJianYingDraft import Timerange, TrackSpec, TrackType
 
+import draft_cover
 import fx
 import fx_draft
 import loudness
@@ -787,6 +788,12 @@ def main():
                 bgm_count += 1
 
     script.save()  # 不传 inline_materials：素材只记路径
+    try:           # 首页卡片的封面：有封面图用封面图，没有就取成片第一个不黑的画面（开头渐显时剪映自己取的第一帧是黑的）
+        cover_note = draft_cover.set_cover(draft_dir, args.work)
+    except Exception as e:      # 封面只是锦上添花，出什么错都不影响草稿
+        cover_note = f"草稿封面没写（{e}）"
+    with open(os.path.join(args.work, "last_draft.json"), "w", encoding="utf-8") as f:   # cover.py 出封面后据此更新草稿封面
+        json.dump({"name": args.name, "dir": draft_dir}, f, ensure_ascii=False)
 
     if narr is None and (bgms or bgm_plan) and subs:   # 口播片也查一遍：人声要比同时段 BGM 高 ≥ 12 LU
         try:
@@ -819,6 +826,7 @@ def main():
         sys.exit(1)
     print("  ✓ 零缝隙零重叠 ✓ 时长精确 ✓ 无悬空引用 ✓ 素材零复制 ✓ 版本号对齐" + (" ✓ BGM 铺满不越界" if bgm_count else "")
           + (" ✓ 效果逐个对上" if fxd else ""))
+    print(f"  {cover_note}")
     if sdr_path:
         print(f"  HDR 素材 {len(sdr_path)} 段已换成 SDR 副本（{os.path.join(args.work, 'derived', 'sdr')}）")
     if fxd:
