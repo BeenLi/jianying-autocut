@@ -4,7 +4,7 @@
 
 <p align="center">
   <b>把一个装满旅行 / vlog 素材的文件夹，变成剪映专业版能直接打开、按故事排好的粗剪草稿。</b><br>
-  先让 AI 看懂素材，再按故事挑镜头、生成带章节标题、字幕、旁白和 BGM 的剪映草稿。你只需要在剪映里精修和导出。<br>
+  先让 AI 看懂素材，再按故事挑镜头、生成带字幕、旁白和 BGM 的剪映草稿。你只需要在剪映里精修和导出。<br>
   故事可以交给 Claude 写，也可以出发前先写拍摄脚本、拍完按脚本剪，或者先录旁白、让画面跟着旁白走。
 </p>
 
@@ -51,7 +51,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **1&nbsp;盘点**<br><sub>`probe.py`</sub> | 时长、分辨率、拍摄时间、静音段；编号随文件稳定 | `inventory.csv` |
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
 | **3&nbsp;看懂素材**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
-| **4&nbsp;写故事**<br><sub>Claude · `match.py`</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾；剔除无关素材；可选平行蒙太奇。有拍摄脚本时改为把素材对到镜头、你在页面上确认 | `story_plan.json` |
+| **4&nbsp;写故事**<br><sub>Claude · `match.py`</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾。有拍摄脚本时改为把素材对到镜头、你在页面上确认 | `story_plan.json` |
 | **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 可选：Claude 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM；渲染成片后登记成素材，接到正片最前面 | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;分镜**<br><sub>`plan.py`</sub> | 只留关键片段并列出删除清单，按长短节奏挑镜头，避坏帧、吸附静音；先 dry-run | `shots.csv` |
 | **5.5&nbsp;卡点**<br><sub>`beatsync.py`</sub> | 可选：切点吸附拍点，章节交界落在小节线，可把高潮对到音乐高能段 | `shots.csv`、`bgm_plan.json` |
@@ -97,11 +97,9 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | 梳理故事线 | ✅ | 钩子冷开场、铺垫、转折、高潮、收尾；必须出现的瞬间（pin）一定入选 |
 | 拍摄脚本页面 | ✅ | Claude Artifact 页面，手机可用：章节、镜头清单、口播要点、旁白稿；勾选、备注、增删改，Claude 不覆盖你的改动 |
 | 按你的故事剪 | ✅ | 素材自动对到镜头（看画面描述和语音），页面上确认；报告漏拍，建议计划外的好素材 |
-| 剔除无关素材 | ✅ | `story.py --exclude c001-c010,…` |
-| 平行蒙太奇 | ✅ | 章节里两条线（如「我们俩」×「爸妈」）交替剪，落在指定的那条线 |
+| 开工前自己筛一遍素材 | 你来做 | 交给 Agent 之前，先自己过一遍素材目录，把确定不用的挪走；留下的都可能用到，再开始 |
 | 长短镜头节奏 | ✅ | 章内大体按时间，局部调整避免连续长镜头 / 三连短镜头 |
 | 精简素材，时长不设限 | ✅ | 默认只留关键片段，时长由留下的片段决定；也可用 `--target` 指定，精确到微秒 |
-| 章节标题 | ✅ | 每章开头 3 秒文字 |
 | BGM | ✅ | 多首可选；短于成片自动循环、长于成片截断、首尾淡入淡出 |
 | 人声字幕 | ✅ | Claude 挑出有意义的人声配底部字幕（带底色），说话时 BGM 自动压低；全片逐句字幕仍用剪映「智能字幕」 |
 | 自录旁白 | ✅ | 按句配画面、间隙插原声、J-cut；重录和口误自动跳过；旁白自带字幕 |
@@ -190,7 +188,7 @@ uv run --script $S/transcribe.py --work $W --context "两天徒步"
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
 # Claude 写 $W/story_plan.json（格式见 skills/jianying-autocut/references/story_plan.md）
-uv run --script $S/story.py --work $W --check --exclude c001-c010
+uv run --script $S/story.py --work $W --check
 uv run --script $S/plan.py --work $W --dry-run     # 要固定时长就加 --target 5:00
 uv run --script $S/plan.py --work $W
 # ⌘Q 完全退出剪映
