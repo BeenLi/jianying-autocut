@@ -24,7 +24,7 @@ EN_HTML = os.path.join(DOCS, "workflow.en.html")
 LABELS = {
     "旁白稿": "SCRIPT", "音轨": "AUDIO", "素材": "FOOTAGE", "改了重排": "REVISE",
     "转写": "SPEECH", "联系表": "CONTACT SHEETS", "编排项": "ITEMS",
-    "段落": "ENERGY", "确认稿": "REVIEW", "确认": "APPROVE", "拍点": "BEATS", "剪映草稿": "DRAFT",
+    "段落": "ENERGY", "拍点": "BEATS", "剪映草稿": "DRAFT",
 }
 # Small captions (class="cap").
 CAPS = {"时间": "TIME", "图例": "LEGEND"}
@@ -41,8 +41,7 @@ TEXT = {
     "拍摄脚本（可选）": "Shooting script (optional)",
     "拍摄 · 重点": "Shoot · the key step", "拍得越多，故事越多": "Film more, tell more",
     "录旁白": "Record narration", "打磨": "Polish",
-    "逐项确认": "Item by item", "画面 · 时长 · 效果": "Shots · length · effects", "勾选，或直接说": "Tick, or just say",
-    "剪映里看成片": "Watch it in JianYing", "含快切开场": "Opening included", "提意见，改到满意": "Notes until you like it",
+    "剪辑确认.md 看大纲": "剪辑确认.md: the outline", "剪映里看观感 · 含开场": "Watch it in JianYing", "提意见，改到满意": "Revise until you like it",
     "发布": "Publish", "剪映里再加自己的东西": "Add your own touches", "或直接导出成片": "or export as is", "小红书 · B 站": "RedNote · Bilibili",
     # Agent / scripts / Whisper lanes
     "写拍摄脚本": "Shooting script", "盘点 · 抽帧打分": "Inventory · scoring",
@@ -74,11 +73,11 @@ DESC = (
     "Whisper transcribes speech, the agent writes the story; a local script analyzes the songs for energy sections "
     "and beats, and the agent looks up what each song is about and picks the BGM for each chapter by the story's "
     "pace and mood; optionally the agent writes a narration script (旁白稿.md) for you to record and makes a "
-    "fast-cut opening. Local scripts do a trial cut with beat sync and write 剪辑确认.md, which you go through "
-    "item by item (shots, lengths, effects); edits are read back and the trial re-run. Once you approve, the "
-    "JianYing draft is built and you polish it by watching the cut and the opening in JianYing; notes go back "
-    "to the review round until you are happy. Finally you publish: add your own touches in JianYing, or export "
-    "as is to Xiaohongshu or Bilibili, with a cover and hashtags from the agent."
+    "fast-cut opening. Local scripts do a trial cut with beat sync and build the JianYing draft. You and the agent "
+    "polish it: you check the outline in 剪辑确认.md and watch how the cut and the opening feel in JianYing, give notes, and the agent "
+    "fixes arrangement mistakes and story drift, re-runs the trial and rebuilds until you are happy. Finally you "
+    "publish: add your own touches in JianYing, or export as is to Xiaohongshu or Bilibili, with a cover and "
+    "hashtags from the agent."
 )
 
 SANS = "'Geist', 'Noto Sans SC', 'PingFang SC', sans-serif"
@@ -219,11 +218,11 @@ CHROME = [
 
 
 def render(html_path, png_path):
-    """Screenshot just the diagram: drop the page padding and pin the width to 1485px."""
+    """Screenshot just the diagram: drop the page padding and pin the width to 1320px."""
     html = open(html_path, encoding="utf-8").read()
     html = (html.replace("padding: 3rem 2rem;", "padding: 0;")
-            .replace("svg { width: 100%; min-width: 1440px; display: block; }",
-                     "svg { width: 1485px; display: block; } html, body { margin: 0; width: 1485px; overflow: hidden; }")
+            .replace("svg { width: 100%; min-width: 1280px; display: block; }",
+                     "svg { width: 1320px; display: block; } html, body { margin: 0; width: 1320px; overflow: hidden; }")
             .replace("min-height: 100vh;", "").replace("display: flex;", ""))
     html = re.sub(r'<p class="eyebrow">.*?</h1>', "", html, flags=re.S)
     chrome = next((c for c in CHROME if c and os.path.exists(c)), None)
@@ -233,7 +232,7 @@ def render(html_path, png_path):
         tmp = os.path.join(d, "page.html")
         open(tmp, "w", encoding="utf-8").write(html)
         subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-sandbox",
-                        "--force-device-scale-factor=2", "--window-size=1485,743", "--virtual-time-budget=8000",
+                        "--force-device-scale-factor=2", "--window-size=1320,743", "--virtual-time-budget=8000",
                         f"--screenshot={png_path}", "file://" + tmp],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

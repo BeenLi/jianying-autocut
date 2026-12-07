@@ -86,7 +86,7 @@ description: >
 | 4 写故事 | **你来写**成一项一项的编排，见下 | `narration_plan.json`（新写的项 `confirmed: false`） |
 | 4.5 开场 | 选了 `fastcut`：**你选镜头、排节拍表** → `opening.py --work W --check` → 1080p 预览 → `--res 2160 --register`，见 `references/opening.md` | `<素材目录>/opening/*_快切开场_*.mp4` |
 | 5 试排 | 有 BGM 要卡点先 `beatsync.py --work W --song 歌.mp3 --analyze`；`narrate.py --work W --dry-run` → `sync.py --work W` | `narration_trial.json`、`剪辑确认.md`（每一项的时长、挑中的镜头、没用上的素材） |
-| 6 打磨 | 用户在「剪辑确认.md」里逐项勾选、修改，或直接跟你说哪里编排错了、故事讲偏了 → `sync.py --work W` 读回、你照着改；有改动就重新试排。草稿生成后（第 7 步）请用户在剪映里打开看成片（含快切开场），他看了提的意见同样照改、重新试排、重新生成；来回迭代到用户满意。用户想先看成片再逐项确认时，按「先出一版」处理（`--allow-unconfirmed`） | — |
+| 6 打磨 | 用户在「剪辑确认.md」里逐项勾选、修改，或直接跟你说哪里编排错了、故事讲偏了 → `sync.py --work W` 读回、你照着改；有改动就重新试排。「剪辑确认.md」是剪辑大纲，动起来观感如何要在剪映里看：草稿生成后（第 7 步）请用户在剪映里打开看成片（含快切开场），他看了提的意见同样照改、重新试排、重新生成；来回迭代到用户满意。用户想先看成片再逐项确认时，按「先出一版」处理（`--allow-unconfirmed`） | — |
 | 7 生成草稿 | `narrate.py --work W`（还有没确认的项会停下）→ 确认剪映已 ⌘Q 退出 → `build.py --work W --name <草稿名> --narration W/narration_track.json [--subs W/subtitles.json]` | `shots.csv`、`narration_track.json`、剪映草稿 + 自检 |
 | 7 之前 轨迹叠层 | 可选，有 GPX 轨迹时：`narrate.py` 落地后 `route.py --work W --check` → `--preview KM` → `route.py --work W`，`build.py` 加 `--route W/route_overlay.json`，见 `references/route.md` | `derived/ov_*.mov`、`route_overlay.json` |
 | 7 之前 HDR | 盘点时报了 `⚠ HDR 素材`（iPhone 拍的常见）就必须做：`narrate.py` 落地后 `sdr.py --work W`，把成片用到的 HDR 素材转成 SDR 副本；`build.py` 自动换用 | `derived/sdr/*.mp4`、`sdr.json` |

@@ -45,7 +45,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **4&nbsp;写故事**<br><sub>Agent</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排。有拍摄脚本时改为把素材对到镜头上 | `narration_plan.json` |
 | **4.5&nbsp;快切开场**<br><sub>Agent · `opening.py`</sub> | 选了快切开场时：Agent 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;试排**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze` · `sync.py`</sub> | 自动挑镜头、避坏帧、卡点，算出每一项多长；生成一份给你看和改的 Markdown | `剪辑确认.md` |
-| **6&nbsp;打磨**<br><sub>你 · Agent · `sync.py`</sub> | 和 Agent 一起改：在 `剪辑确认.md` 里或直接跟 Agent 说，修正编排的错误、故事表达的偏差，改时长、换画面、确认转场和特效；第 7 步生成草稿后，也在剪映里打开看成片（含快切开场），有意见照样说。改动读回后重新试排、重新生成，来回迭代到你满意 | — |
+| **6&nbsp;打磨**<br><sub>你 · Agent · `sync.py`</sub> | 和 Agent 一起改：在 `剪辑确认.md` 里或直接跟 Agent 说，修正编排的错误、故事表达的偏差，改时长、换画面、确认转场和特效；`剪辑确认.md` 是剪辑大纲，动起来观感如何，在剪映里看成片最直接：第 7 步生成草稿后打开看（含快切开场），有意见照样说。改动读回后重新试排、重新生成，来回迭代到你满意 | — |
 | **7&nbsp;生成草稿**<br><sub>`narrate.py` · `build.py`</sub> | 主视频轨 + 字幕 + 旁白 + BGM + 转场特效，写完读回自检 | `shots.csv`、剪映草稿 |
 | **7.5&nbsp;封面**<br><sub>Agent · `cover.py`</sub> | 可选：Agent 挑主图和小图、从故事里提炼标题，你确认后拼成小红书封面（横屏片 4:3，竖屏片 3:4） | `封面/*.png` |
 | **7.6&nbsp;话题标签**<br><sub>Agent</sub> | 可选：按本期主题、地点和故事看点给 10 个小红书话题标签，一行可直接复制 | — |
