@@ -96,26 +96,19 @@ Full rules in [`references/narration.md`](skills/jianying-autocut/references/nar
 
 | Feature | Status | Notes |
 |---|---|---|
-| Inventory footage, sort by capture time | ✅ | ffprobe; falls back to pymediainfo without it |
-| Detect blurry / too dark / overexposed frames | ✅ | Laplacian variance compared with the clip's own median, so indoor or foggy clips are not thrown out wholesale |
-| Orientation detection | ✅ | Claude checks the contact sheets: clips upside down throughout are rotated 180°; dangling, shaky or mostly tilted clips are dropped; the odd tilted frame is avoided |
-| Footage understanding | ✅ | Frames sampled at fixed intervals and at scene changes, scene notes by Claude, speech transcribed by local Whisper |
-| Story structure | ✅ | Cold-open hook, setup, turn, climax, ending; must-have moments (pins) are always included |
-| Shooting-script page | ✅ | A Claude Artifact page that works on a phone: chapters, shot list, talking points, narration draft; tick, note, add, edit, remove; Claude never overwrites your edits |
-| Cut to your own story | ✅ | Footage matched to shots automatically (from scene notes and speech), confirmed on the page; missed shots reported, good unplanned footage suggested |
 | Sort your footage before you start | You do it | Before handing over to the agent, go through the footage folder yourself and move out what you know you won't use; start once everything left might be used |
-| Long/short shot rhythm | ✅ | Roughly chronological within a chapter, locally reordered to avoid back-to-back long shots or three short shots in a row |
-| Condensed footage, no length limit | ✅ | Keeps key segments by default, so the kept segments set the length; `--target` sets an exact length instead |
-| BGM | ✅ | Several tracks allowed; looped if shorter than the video, trimmed if longer, faded in and out |
-| Speech subtitles | ✅ | Claude picks the meaningful lines and adds bottom subtitles on a dark box; the BGM ducks while people talk. For full captions use JianYing's "智能字幕" |
-| Recorded narration | ✅ | Footage picked per sentence, live sound in the gaps, J-cuts; retakes and slips skipped automatically; subtitles from the voice-over |
-| Speech / music loudness balance | ✅ | Measured with ffmpeg: speech normalised to -16 LUFS, one ducked music level for the whole film; sentences the music would bury are listed |
-| Xiaohongshu cover | ✅ | Hero image + title + subtitle + up to 3 thumbnails (each with an optional one-character stamp); frames are grabbed at full resolution from the footage the film uses, or you can supply photos |
-| Fast-cut opening | ✅ | One beat sheet drives both the cuts and the original music: 2 beats → 1 → ½ → ¼, getting faster, with whip pans, white flashes, zoom punches and spin zooms, then a black beat and a light flare into the title; can open on a line of live sound (with subtitles); portrait clips are cropped to a chosen band; always real speed, with checks for frozen frames and true peak |
-| Xiaohongshu hashtags | ✅ | Claude picks 10 tags from the theme, places, highlights and who was there |
+| Footage understanding | ✅ | Claude writes scene notes from sampled frames, local Whisper transcribes speech; blurry, overexposed and tilted footage is avoided automatically |
+| Shooting-script page | ✅ | A Claude Artifact page that works on a phone: chapters, shot list, talking points, narration draft; tick, note, add, edit, remove; Claude never overwrites your edits |
+| Cut to a story | ✅ | Hook, setup, turn, climax, ending; the story can be your shooting script, one you describe, or one Claude writes; footage is matched to shots and you confirm on the page |
+| Condensed footage | ✅ | Keeps only key segments by default, so the kept segments set the length; `--target` sets a length instead |
+| Recorded narration | ✅ | Footage picked per sentence, live sound in the gaps; retakes and slips skipped automatically; subtitles from the voice-over |
+| Speech subtitles | ✅ | Claude picks the meaningful live lines and adds bottom subtitles |
+| BGM | ✅ | Optional beat-sync; ducks while people talk, speech and music balanced by measured loudness |
+| Fast-cut opening | ✅ | An opening that cuts faster and faster, with its own original music and title; can start on a line of live sound; always real speed |
+| Transitions, effects, filters | ✅ (narration cuts) | Claude suggests them only at story beats and you confirm each one on the page |
+| Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses; hashtags: 10 picked from the episode's theme |
 | AI voice-over (TTS) | ❌ | Not done |
-| Transitions, color, speed ramps, filters | ❌ | Left to JianYing |
-| Automatic export | ❌ | JianYing 7+ hides its export controls, so export is manual |
+| Color, speed ramps, export | ❌ | Left to JianYing |
 
 ## Input and output
 
