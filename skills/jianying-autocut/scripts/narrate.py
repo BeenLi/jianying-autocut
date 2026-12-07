@@ -35,8 +35,8 @@ from contextlib import nullcontext
 from dataclasses import dataclass, fields
 
 import fx
-from common import (ITEM_LABEL, OPENING_ITEM, OPENING_STYLES, US, VOICE_ITEMS, VOICES, load_json, split_sub,
-                    tts_message, voice_of)
+from common import (ITEM_LABEL, OPENING_ITEM, OPENING_STYLES, PIP_CORNERS, PIP_KEYS, PIP_SIDES, US, VOICE_ITEMS, VOICES,
+                    load_json, split_sub, tts_message, voice_of)
 from plan import (GAP, MIN_KEEP_SCORE, MIN_SHOT, NO_LIMIT, RHYTHMS, _keep_best, _sort, fill, fmt, load_clips, pick_one,
                   place_pin, place_pins, rhythm_reorder, shots_for_clip, write_shots)
 
@@ -138,6 +138,37 @@ def _check_visual_item(iid, it, clip_durs):
     return errs
 
 
+def _check_pip(iid, pip, clip_durs):
+    """一项上的同框（画中画）：分屏或小窗。"""
+    if not isinstance(pip, dict):
+        return [f"{iid}：pip 要写成 {{\"layout\": \"split\" 或 \"window\", \"clip_id\": …, \"at\": 秒}}"]
+    errs = []
+    extra = sorted(set(pip) - PIP_KEYS)
+    if extra:
+        errs.append(f"{iid}：pip 有不认识的键 {'、'.join(extra)}（只能写 {'、'.join(sorted(PIP_KEYS))}）")
+    cid = pip.get("clip_id")
+    if cid not in clip_durs:
+        errs.append(f"{iid}：同框的素材 {cid} 不在 inventory 里")
+    elif not _isnum(pip.get("at", 0)) or not 0 <= pip.get("at", 0) < clip_durs[cid]:
+        errs.append(f"{iid}：同框的 at 要是素材 {cid} 内的秒数（0–{clip_durs[cid]}），现在是 {pip.get('at')!r}")
+    if pip.get("layout") == "split":
+        if pip.get("side") not in PIP_SIDES:
+            errs.append(f"{iid}：分屏要写 side（第二段画面放哪边）：{' / '.join(PIP_SIDES)}")
+        for k in ("focus", "main_focus"):
+            if k in pip and (not _isnum(pip[k]) or not 0 <= pip[k] <= 1):
+                errs.append(f"{iid}：pip 的 {k} 要在 0–1 之间（取画面的哪一部分，0.5 是正中）")
+    elif pip.get("layout") == "window":
+        if pip.get("corner") not in PIP_CORNERS:
+            errs.append(f"{iid}：小窗要写 corner（放哪个角）：{' / '.join(PIP_CORNERS)}")
+        if not _isnum(pip.get("size", 0.3)) or not 0.1 <= pip.get("size", 0.3) <= 0.6:
+            errs.append(f"{iid}：小窗的 size 是它占画面宽度的比例，要在 0.1–0.6 之间")
+    else:
+        errs.append(f"{iid}：pip 的 layout 只能是 split（分屏）或 window（小窗）")
+    if "audio" in pip and not isinstance(pip["audio"], bool):
+        errs.append(f"{iid}：pip 的 audio 要写 true / false")
+    return errs
+
+
 BGM_KEYS = {"path", "gain", "fade", "beatsync", "from", "anchor"}
 
 
@@ -214,6 +245,8 @@ def validate(plan, clip_durs, file_durs, catalog=None):
             errs.append(f"{iid}：章节 {it.get('chapter')} 没有在 chapters 里定义")
         if it.get("bgm") is not None and it["bgm"] not in BGM_MODES:
             errs.append(f"{iid}：bgm 只能是 up 或 drop，不是 {it['bgm']}")
+        if it.get("pip") is not None:
+            errs += _check_pip(iid, it["pip"], clip_durs)
         if "ambient" in it and (it.get("type") != "live" or not isinstance(it["ambient"], bool)):
             errs.append(f"{iid}：ambient（环境声）只能写在原声段上，值是 true / false")
         if it.get("type") in ITEM_LABEL and it["type"] not in allowed and not it.get("skip") \
@@ -1156,6 +1189,21 @@ def layout(plan, clips, speech, silences, file_durs, opts, opening=None, songs=N
             t += sh["dur_us"]
     track = {"audio": [dict(a, file=plan["files"][a["fid"]]) for a in tl["audio"]],
              "subs": [], "speech": [], "live": [], "bgm": [], "total_us": tl["total_us"]}
+    pips = []
+    for s in sl:                  # 同框：第二段画面从 at 起，陪这一项放完；素材不够长就报错（不慢放、不定格）
+        it = items[s["item"]]
+        pip = it.get("pip")
+        if not pip:
+            continue
+        c, d = clips[pip["clip_id"]], s["end_us"] - s["start_us"]
+        src = _us(pip.get("at", 0))
+        if src + d > c.dur:
+            raise ValueError(f"{it['id']}：同框的素材 {c.clip_id} 从 {pip.get('at', 0):g}s 起只剩 {(c.dur - src) / US:.1f}s，"
+                             f"这一项要 {d / US:.1f}s：把 at 提前、换一段更长的素材，或把这一项拆短")
+        pips.append({"item": it["id"], "start_us": s["start_us"], "dur_us": d, "src_us": src,
+                     **{k: v for k, v in pip.items() if k != "at"}})
+    if pips:
+        track["pip"] = pips
     if plan.get("voice") is not None:
         track["voice"] = plan["voice"]
     if opening is not None:

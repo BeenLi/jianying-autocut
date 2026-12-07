@@ -21,6 +21,7 @@
     只在长空隙 / bgm: up 处升起，bgm: drop 处淡出；逐句校验人声比 BGM 高 ≥ 12 LU（只报告）
   · 纯画面段（vis）和环境声的原声段（amb）音量 0.6（没有 BGM 时 1.0），不按人声去提响度；快切开场（opening）1.0，BGM 从开场结束处才开始铺
   · 轨迹叠层（--route，route.py 的输出）：主轨上面加两条无声视频轨「路标进度条」「轨迹小窗」，字幕抬到进度条上方
+  · 同框（画中画）：track 里有 pip 时多一条视频轨「同框」；分屏把两段画面各裁成半幅摆在两边，小窗把第二段缩小放在一个角
   · 写完重新读回来自检：零缝隙零重叠、时长精确、无悬空引用、素材零复制、版本号对齐、BGM 不越界
 只生成草稿，不导出成片——导出请在剪映里手动点。
 """
@@ -43,8 +44,9 @@ import fx
 import fx_draft
 import loudness
 import normalize
-from common import (DRAFTS_DIR, ROUTE_SUB_Y, ROUTE_TRACKS, US, detect_versions, jianying_running, load_json, read_csv,
-                    split_sub, tts_message)
+from common import (DRAFTS_DIR, PIP_TRACK, ROUTE_SUB_Y, ROUTE_TRACKS, US, crop_to_cell, detect_versions,
+                    jianying_running, load_json, place_in_cell, read_csv, split_cells, split_sub, tts_message,
+                    window_cell)
 
 MIN_BGM_TAIL = 1 * US
 MIN_SUB = US // 2          # 字幕落进镜头不到 0.5s 就不显示，闪一下看不清
@@ -556,8 +558,8 @@ def main():
         sys.exit("轨迹叠层是按另一版镜头排的（shots.csv 之后又变过）：重跑 route.py 再生成草稿")
     # HDR 素材（iPhone 10-bit HLG 等）会让剪映卡在加载：用 sdr.py 转好的 SDR 副本代替；没有副本就不生成
     sdr = load_json(os.path.join(args.work, "sdr.json"), default={}, kind=dict).get("clips", {})
-    sdr_path = {inv[s["source"]]["path"]: sdr[s["clip_id"]]["sdr"] for s in shots
-                if s["clip_id"] in sdr and os.path.exists(sdr[s["clip_id"]].get("sdr", ""))}
+    sdr_path = {r["path"]: sdr[r["clip_id"]]["sdr"] for r in inv.values()       # 同框的第二段也可能用到，所以按全部素材建
+                if r["clip_id"] in sdr and os.path.exists(sdr[r["clip_id"]].get("sdr", ""))}
     need = sorted({s["clip_id"] for s in shots if inv[s["source"]].get("hdr") and s["source"] not in sdr_path})
     if need:
         sys.exit(f"成片用到了 HDR 素材 {'、'.join(need)}，剪映打开会一直卡住：先跑 sdr.py --work {args.work} 转成 SDR 副本")
@@ -572,6 +574,14 @@ def main():
         for sp in narr.get("bgm_spans") or []:
             if not os.path.exists(sp["path"]):
                 sys.exit(f"找不到 BGM 文件 {sp['path']}")
+        missing_pip = sorted({p["clip_id"] for p in narr.get("pip", [])} - {r["clip_id"] for r in inv.values()})
+        if missing_pip:
+            sys.exit(f"同框用到的素材不在 inventory.csv 里：{'、'.join(missing_pip)}")
+        by_cid = {r["clip_id"]: r for r in inv.values()}
+        hdr_pip = sorted({p["clip_id"] for p in narr.get("pip", [])
+                          if by_cid[p["clip_id"]].get("hdr") and by_cid[p["clip_id"]]["path"] not in sdr_path})
+        if hdr_pip:
+            sys.exit(f"同框用到了 HDR 素材 {'、'.join(hdr_pip)}，剪映打开会一直卡住：先跑 sdr.py --work {args.work} 转成 SDR 副本")
         fxd = narr.get("fx")
         if fxd:   # 效果和镜头对不上就在动旧草稿之前退出
             try:
@@ -633,14 +643,42 @@ def main():
     rotate = {c: d.get("rotate", 0) for c, d in orientation.get("clips", {}).items()}
     main_track = script.append_track(TrackSpec(TrackType.video, "主轨"))
     mats = {}
+    pips = (narr or {}).get("pip", [])
+    by_clip = {r["clip_id"]: r for r in inv.values()}
+
+    def material(row, crop=None):
+        """同一素材、同一种裁法只建一个素材对象。crop：(x0, x1, y0, y1)，分屏时把画面裁成半幅。"""
+        key = (row["path"], crop)
+        if key not in mats:
+            m = injected_material(dict(row, path=sdr_path[row["path"]]) if row["path"] in sdr_path else row)
+            if crop:
+                x0, x1, y0, y1 = crop
+                m.crop_settings = jy.CropSettings(upper_left_x=x0, upper_left_y=y0, upper_right_x=x1, upper_right_y=y0,
+                                                  lower_left_x=x0, lower_left_y=y1, lower_right_x=x1, lower_right_y=y1)
+            mats[key] = m
+            script.add_material(m)
+        return mats[key]
+
+    def framed(row, cell, focus):
+        """把素材裁成格子的形状并摆进去 → (素材对象, ClipSettings)。整段倒装的素材裁的位置要镜像过来。"""
+        cw, ch = int(row["width"]), int(row["height"])
+        flip = rotate.get(row["clip_id"]) == 180
+        x0, x1, y0, y1 = crop_to_cell(cw, ch, cell[2] * w, cell[3] * h, 1 - focus if flip else focus)
+        full = (x0, x1, y0, y1) == (0.0, 1.0, 0.0, 1.0)
+        sc, tx, ty = place_in_cell(cw, ch, (x0, x1, y0, y1), cell, w, h)
+        return material(row, None if full else (round(x0, 6), round(x1, 6), round(y0, 6), round(y1, 6))), \
+            jy.ClipSettings(scale_x=sc, scale_y=sc, transform_x=tx, transform_y=ty, rotation=180 if flip else 0.0)
+
     for s in shots:
         src = s["source"]
-        if src not in mats:  # 同一素材多次取用只建一个素材对象
-            mats[src] = injected_material(dict(inv[src], path=sdr_path[src]) if src in sdr_path else inv[src])
-            script.add_material(mats[src])
         dur = int(s["dur_us"])
-        cs = jy.ClipSettings(rotation=180) if rotate.get(inv[src]["clip_id"]) == 180 else None
         t0 = int(s["start_us"])
+        split = next((p for p in pips if p["layout"] == "split" and p["start_us"] <= t0 < p["start_us"] + p["dur_us"]), None)
+        if split:      # 分屏：主画面裁成半幅，放到第二段画面的对面
+            mat, cs = framed(inv[src], split_cells(split["side"])[0], split.get("main_focus", 0.5))
+        else:
+            mat = material(inv[src])
+            cs = jy.ClipSettings(rotation=180) if rotate.get(inv[src]["clip_id"]) == 180 else None
         if narr is not None:   # 旁白片：原声音量只由镜头类型决定
             cid = inv[src]["clip_id"]
             vol = live_gain.get(cid, 1.0) if s["kind"] == "live" else 1.0 if s["kind"] == "opening" else \
@@ -649,7 +687,7 @@ def main():
         else:
             talks = any(a < t0 + dur and t0 < a + d for a, d, _ in subs)
             vol = max(volume, SPEECH_VOLUME) if talks else volume
-        seg = jy.VideoSegment(mats[src], Timerange(t0, dur), source_timerange=Timerange(int(s["in_us"]), dur),
+        seg = jy.VideoSegment(mat, Timerange(t0, dur), source_timerange=Timerange(int(s["in_us"]), dur),
                               volume=vol, clip_settings=cs)
         if fxd:   # 必须在 add_segment 之前：材料只在入轨那一刻收进草稿
             fx_draft.attach(seg, fx_at.get(int(s["idx"]), []), fx_cat)
@@ -657,6 +695,18 @@ def main():
     if fxd:
         fx_draft.add_effects(script, fxd, fx_cat)
     total = sum(int(s["dur_us"]) for s in shots)
+    if pips:       # 同框的第二段画面：单独一条视频轨，压在主轨上面
+        pip_track = script.append_track(TrackSpec(TrackType.video, PIP_TRACK))
+        for p in pips:
+            row = by_clip[p["clip_id"]]
+            if p["layout"] == "split":
+                mat, cs = framed(row, split_cells(p["side"])[1], p.get("focus", 0.5))
+            else:
+                cell = window_cell(int(row["width"]), int(row["height"]), p["corner"], p.get("size", 0.3), w, h)
+                mat, cs = framed(row, cell, 0.5)
+            script.add_segment(jy.VideoSegment(mat, Timerange(int(p["start_us"]), int(p["dur_us"])),
+                                               source_timerange=Timerange(int(p["src_us"]), int(p["dur_us"])),
+                                               volume=1.0 if p.get("audio") else 0.0, clip_settings=cs), pip_track)
 
     if route:      # 两条叠层轨紧跟在主轨上面：进度条贴底，小窗在右上角；都没有声音
         r_start = round(route["start"] * US)
@@ -815,7 +865,7 @@ def main():
     bgm_note = (f" + BGM {len(bgms)} 首（{bgm_count} 段）" if bgms else
                 f" + {'' if narr is not None else '卡点 '}BGM {bgm_count} 段" if bgm_count else "")
     print(f"\n草稿：{draft_dir}")
-    print(f"  {len(shots)} 个镜头 / {len(mats)} 段素材 / {len({s['chapter'] for s in shots})} 章"
+    print(f"  {len(shots)} 个镜头 / {len({k[0] for k in mats})} 段素材 / {len({s['chapter'] for s in shots})} 章"
           f"{bgm_note}，"
           f"总长 {int(sec // 60)}:{sec % 60:06.3f}，画布 {w}x{h}@{fps}，"
           + ("原声：旁白下垫底、原声段归一化" if narr is not None else f"原声音量 {volume:g}"))
@@ -827,8 +877,9 @@ def main():
     print("  ✓ 零缝隙零重叠 ✓ 时长精确 ✓ 无悬空引用 ✓ 素材零复制 ✓ 版本号对齐" + (" ✓ BGM 铺满不越界" if bgm_count else "")
           + (" ✓ 效果逐个对上" if fxd else ""))
     print(f"  {cover_note}")
-    if sdr_path:
-        print(f"  HDR 素材 {len(sdr_path)} 段已换成 SDR 副本（{os.path.join(args.work, 'derived', 'sdr')}）")
+    swapped = {k[0] for k in mats} & set(sdr_path)
+    if swapped:
+        print(f"  HDR 素材 {len(swapped)} 段已换成 SDR 副本（{os.path.join(args.work, 'derived', 'sdr')}）")
     if fxd:
         print("  效果：" + fx_draft.summary(fxd))
     if route:

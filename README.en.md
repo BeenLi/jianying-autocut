@@ -90,7 +90,7 @@ You confirm twice in total: the brief at step 0, and the Markdown file at step 6
 | ↳ Lyric subtitles over BGM-only shots | 🚧 Planned | Shots with no voice, only music, get the song's lyrics as subtitles |
 | Transitions, effects, filters | ✅ | Claude suggests them only at story beats and you tick each one in the Markdown file to confirm it |
 | Picture-in-picture: route tracker | ✅ | With a GPX track from your watch or app: a small map in the top-right corner updates distance, climb and elapsed time shot by shot, and an elevation progress bar with waypoints runs along the bottom. Landscape films only |
-| ↳ Picture-in-picture: two clips in one frame | 🚧 Planned | Footage from two times or places shown together (a small window over the main picture, or a left/right or top/bottom split), for contrast and call-backs |
+| Picture-in-picture: two clips in one frame | ✅ | Footage from two times or places shown together: a left/right or top/bottom split (you can choose which part of each clip is kept), or one clip shrunk into a small window in a corner |
 | Opening sequence | ✅ fast-cut | The opening style is an option. One style for now: a fast-cut opening that cuts faster and faster, with its own original music and title, optionally starting on a line of live sound; or choose no opening. The film's BGM starts after the opening automatically |
 | ↳ More opening styles | 🚧 Planned | (placeholder, to be added) |
 | Xiaohongshu cover and hashtags | ✅ | Cover: hero image + title + thumbnails, grabbed from the footage the film uses, or from your photos; hashtags: 10 picked from the episode's theme |

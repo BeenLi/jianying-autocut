@@ -119,6 +119,9 @@ def main(argv=None):
     shots = os.path.join(W, "shots.csv")
     if os.path.exists(shots) and not args.all:
         used = {r["source"] for r in read_csv(shots)}
+        track = load_json(os.path.join(W, "narration_track.json"), default={}, kind=dict)
+        pip_ids = {p["clip_id"] for p in track.get("pip", [])}          # 同框的第二段也会进草稿
+        used |= {r["path"] for r, _ in hdr if r["clip_id"] in pip_ids}
         skipped = [r["clip_id"] for r, _ in hdr if r["path"] not in used]
         hdr = [(r, k) for r, k in hdr if r["path"] in used]
         if skipped:

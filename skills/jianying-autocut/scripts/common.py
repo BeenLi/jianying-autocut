@@ -31,6 +31,49 @@ OPENING_ITEM = "__opening__"                         # 开场在 shots / srcs �
 ROUTE_TRACKS = (("路标进度条", "bar", 1.0, (0.5, (1080 - 85) / 1080)),
                 ("轨迹小窗", "card", 430 / 1920, ((1920 - 36 - 215) / 1920, (36 + 206) / 1080)))
 ROUTE_SUB_Y = -0.62          # 有进度条时字幕抬到它上方
+# ---------- 同框（画中画）：两段视频放进一个画面 ----------
+# 分屏：第二段画面放在 side 那一边，主画面在另一边，各裁成半幅；小窗：主画面铺满，第二段缩小放在 corner 那个角
+PIP_SIDES = {"left": "左", "right": "右", "top": "上", "bottom": "下"}
+PIP_CORNERS = {"tl": "左上", "tr": "右上", "bl": "左下", "br": "右下"}
+PIP_KEYS = {"layout", "clip_id", "at", "side", "focus", "main_focus", "corner", "size", "audio"}
+PIP_MARGIN = 0.03            # 小窗离画面边缘的距离（占画面宽 / 高的比例）
+PIP_TRACK = "同框"
+
+
+def split_cells(side):
+    """分屏时两段画面各占哪一格：返回 (主画面的格, 第二段的格)，格 = (中心 x, 中心 y, 宽, 高)，都是占画布的比例，左上为原点。"""
+    lr = side in ("left", "right")
+    a, b = ((0.25, 0.5, 0.5, 1.0), (0.75, 0.5, 0.5, 1.0)) if lr else ((0.5, 0.25, 1.0, 0.5), (0.5, 0.75, 1.0, 0.5))
+    return (b, a) if side in ("left", "top") else (a, b)
+
+
+def crop_to_cell(clip_w, clip_h, cell_w, cell_h, focus=0.5):
+    """把素材裁成格子的长宽比，返回 (x0, x1, y0, y1)（占素材的比例）。focus：沿着被裁掉的那个方向，想留下的部分的中心（0–1）。"""
+    a_clip, a_cell = clip_w / clip_h, cell_w / cell_h
+    if a_clip >= a_cell:                       # 素材更宽：裁左右
+        f = a_cell / a_clip
+        x0 = min(max(focus - f / 2, 0.0), 1.0 - f)
+        return x0, x0 + f, 0.0, 1.0
+    f = a_clip / a_cell                        # 素材更高：裁上下
+    y0 = min(max(focus - f / 2, 0.0), 1.0 - f)
+    return 0.0, 1.0, y0, y0 + f
+
+
+def place_in_cell(clip_w, clip_h, crop, cell, canvas_w, canvas_h):
+    """裁好的素材摆进格子：返回剪映里的 (缩放, transform_x, transform_y)。剪映的缩放 1.0 = 素材等比放进画布；
+    位置以画布中心为 0，左右 / 下上各是 -1 / +1。"""
+    cx, cy, wf, _ = cell
+    cw, ch = clip_w * (crop[1] - crop[0]), clip_h * (crop[3] - crop[2])
+    fit = min(canvas_w / cw, canvas_h / ch)
+    return wf * canvas_w / (cw * fit), cx * 2 - 1, 1 - cy * 2
+
+
+def window_cell(clip_w, clip_h, corner, size, canvas_w, canvas_h):
+    """小窗的格子：宽占画布的 size，长宽比跟素材，贴着 corner 那个角留一点边。"""
+    hf = size * canvas_w / clip_w * clip_h / canvas_h
+    cx = PIP_MARGIN + size / 2 if corner[1] == "l" else 1 - PIP_MARGIN - size / 2
+    cy = PIP_MARGIN + hf / 2 if corner[0] == "t" else 1 - PIP_MARGIN - hf / 2
+    return cx, cy, size, hf
 
 
 def voice_of(plan):

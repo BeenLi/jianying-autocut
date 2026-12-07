@@ -23,7 +23,7 @@ import os
 import re
 import sys
 
-from common import OPENING_STYLES, VOICES, load_json, voice_of
+from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, load_json, voice_of
 
 SHOOT_MD, EDIT_MD = "拍摄脚本.md", "剪辑确认.md"
 FUNC = {"hook": "钩子", "setup": "铺垫", "turn": "转折", "escalation": "推进", "payoff": "高潮"}
@@ -323,6 +323,73 @@ def _vis_text(v, notes):
     return f"{v['clip_id']}{at}{flags}{' ' + d if d else ''}"
 
 
+def _pip_text(p):
+    """同框（画中画）写成一行：「分屏 右 c020@12 取景 0.3 带声音」/「小窗 右下 30% c020@12」。"""
+    clip = f"{p['clip_id']}@{_num(p.get('at', 0))}"
+    if p.get("layout") == "window":
+        out = f"小窗 {PIP_CORNERS.get(p.get('corner'), p.get('corner'))} {_num(round(p.get('size', 0.3) * 100, 1))}% {clip}"
+    else:
+        out = f"分屏 {PIP_SIDES.get(p.get('side'), p.get('side'))} {clip}"
+        if p.get("focus", 0.5) != 0.5:
+            out += f" 取景 {_num(p['focus'])}"
+        if p.get("main_focus", 0.5) != 0.5:
+            out += f" 主取景 {_num(p['main_focus'])}"
+    return out + (" 带声音" if p.get("audio") else "")
+
+
+PIP_HOW = "「同框：分屏 左|右|上|下 c020@12」或「同框：小窗 左上|右上|左下|右下 30% c020@12」，后面可加 取景 0.3、主取景 0.6、带声音"
+
+
+def _parse_pip(val, bad):
+    """「分屏 右 c020@12 [取景 x] [主取景 y] [带声音]」或「小窗 右下 30% c020@12 [带声音]」→ pip 对象。"""
+    toks = val.split()
+    if len(toks) < 3 or toks[0] not in ("分屏", "小窗"):
+        bad(f"同框写成{PIP_HOW}")
+        return None
+    p = {"layout": "split" if toks[0] == "分屏" else "window"}
+    names = PIP_SIDES if p["layout"] == "split" else PIP_CORNERS
+    key = next((k for k, v in names.items() if v == toks[1]), None)
+    if key is None:
+        bad(f"同框的位置「{toks[1]}」不认识：{' / '.join(names.values())}")
+        return None
+    p["side" if p["layout"] == "split" else "corner"] = key
+    rest = toks[2:]
+    if p["layout"] == "window" and rest and rest[0].endswith("%"):
+        try:
+            p["size"] = round(float(rest[0][:-1]) / 100, 4)
+        except ValueError:
+            bad(f"小窗的大小「{rest[0]}」写成 30% 这样")
+            return None
+        rest = rest[1:]
+    m = VIS.match(rest[0]) if rest else None
+    at = to_seconds(m.group(2)) if m and m.group(2) else 0.0
+    if not m or at is None:
+        bad("同框的素材写成 c020@12（素材@从第几秒起）")
+        return None
+    p.update(clip_id=m.group(1), at=at)
+    rest = rest[1:]
+    while rest:
+        t = rest.pop(0)
+        if t == "带声音":
+            p["audio"] = True
+        elif t in ("取景", "主取景") and rest and p["layout"] == "split":
+            x = to_seconds(rest.pop(0))
+            if x is None or not 0 <= x <= 1:
+                bad(f"{t}后面写 0–1 之间的数（0.5 是正中）")
+                return None
+            p["focus" if t == "取景" else "main_focus"] = x
+        else:
+            bad(f"同框里的「{t}」不认识：{PIP_HOW}")
+            return None
+    return p
+
+
+def _same_pip(a, b):
+    """Markdown 里省略的默认值（取景 0.5、不带声音、小窗 30%）读回来就没有这些键：只差这些算没改。"""
+    full = lambda p: {**{"focus": 0.5, "main_focus": 0.5, "audio": False, "size": 0.3, "at": 0}, **p}
+    return full(a) == full(b)
+
+
 def _fx_line(label, o, indent="  "):
     detail = f" {_num(o['dur'])}s" if "dur" in o else f" 强度 {_num(o['intensity'])}" if "intensity" in o else ""
     reason = f"｜{o['reason']}" if o.get("reason") else ""
@@ -409,6 +476,8 @@ def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None):
                 subs.append(f"理由：{it['reason']}")
             if it.get("bgm"):
                 subs.append(f"BGM：{BGM_LABEL[it['bgm']]}")
+            if it.get("pip"):
+                subs.append(f"同框：{_pip_text(it['pip'])}")
             out.append(f"- [{box}] **{it['id']}** {head}".rstrip())
             out += [f"  - {s}" for s in subs]
             if thumbs:
@@ -582,7 +651,7 @@ def md_to_edit(md, plan):
                 it["text"] = body
                 if not iid:
                     it["_mode"] = "pool" if "自动挑" in flags else "visuals"
-            for k in ("transition", "effect", "bgm", "reason"):
+            for k in ("transition", "effect", "bgm", "reason", "pip"):
                 if not (k == "reason" and typ == "live"):
                     it[f"_had_{k}"] = it.pop(k, None)
             it["_filters"] = {}
@@ -609,6 +678,10 @@ def md_to_edit(md, plan):
                     cur[kind] = o
             elif label == "理由" and typ != "live":
                 cur["reason"] = val
+            elif label == "同框":
+                p = _parse_pip(val, bad)
+                if p is not None:
+                    cur["pip"] = p
             elif label == "BGM":
                 if val not in BGM_BACK:
                     bad(f"BGM 只能写 {' / '.join(BGM_BACK)}")
@@ -688,7 +761,11 @@ def _finish_edit(plan, old, new_items, top_fx, changes):
         filters = it.pop("_filters")
         added = it.pop("_added", False)
         mode = it.pop("_mode", None)
-        had = {k: it.pop(f"_had_{k}", None) for k in ("transition", "effect", "bgm", "reason")}
+        had = {k: it.pop(f"_had_{k}", None) for k in ("transition", "effect", "bgm", "reason", "pip")}
+        if "pip" not in it and had["pip"]:
+            changes.append(f"{iid}：去掉了同框")
+        elif it.get("pip") and had["pip"] and _same_pip(it["pip"], had["pip"]):
+            it["pip"] = had["pip"]
         for k in ("transition", "effect"):                # 效果那一行被删掉 = 用户不要（记成 null，Agent 不再建议）
             if k not in it and had[k] is not None:
                 it[k] = None

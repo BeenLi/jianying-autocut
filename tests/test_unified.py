@@ -675,3 +675,100 @@ def test_build_gives_ambient_live_the_ambient_volume_not_voice_gain(tmp_path, mo
     assert video[0]["volume"] == build.AMBIENT == 0.6 and video[1]["volume"] == 0.6
     assert video[2]["volume"] > 1.0                              # 真正有人说话的原声段才按人声提
     assert not any(p.endswith("m1.mp4") for p in measured)       # 环境声那段素材没有被拿去测人声
+
+
+# ---------- 同框（画中画）：分屏、小窗 ----------
+
+def test_pip_geometry_split_and_window():
+    from common import crop_to_cell, place_in_cell, split_cells, window_cell
+    main, second = split_cells("right")                     # 第二段在右，主画面在左
+    assert main == (0.25, 0.5, 0.5, 1.0) and second == (0.75, 0.5, 0.5, 1.0)
+    assert split_cells("left") == (second, main)
+    assert split_cells("bottom") == ((0.5, 0.25, 1.0, 0.5), (0.5, 0.75, 1.0, 0.5))
+    # 横屏素材进左右分屏的半格：裁左右，留中间一半；取景 0.3 时往左偏，贴边时夹回画面里
+    assert crop_to_cell(3840, 2160, 1920, 2160) == (0.25, 0.75, 0.0, 1.0)
+    x0, x1, _, _ = crop_to_cell(3840, 2160, 1920, 2160, 0.3)
+    assert abs(x0 - 0.05) < 1e-9 and abs(x1 - 0.55) < 1e-9
+    assert crop_to_cell(3840, 2160, 1920, 2160, 0.0) == (0.0, 0.5, 0.0, 1.0)
+    # 竖拍素材（9:16）进半格（8:9）：裁上下
+    x0, x1, y0, y1 = crop_to_cell(2160, 3840, 1920, 2160)
+    assert (x0, x1) == (0.0, 1.0) and abs((y1 - y0) - 0.6328125) < 1e-6 and abs((y0 + y1) / 2 - 0.5) < 1e-9
+    # 摆放：半幅素材缩放 1.0 正好占半个画面；位置 ±0.5（和剪映里实测对的那一版一致）
+    assert place_in_cell(3840, 2160, (0.25, 0.75, 0.0, 1.0), second, 3840, 2160) == (1.0, 0.5, 0.0)
+    assert place_in_cell(3840, 2160, (0.25, 0.75, 0.0, 1.0), main, 3840, 2160) == (1.0, -0.5, 0.0)
+    cell = window_cell(3840, 2160, "br", 0.3, 3840, 2160)
+    sc, tx, ty = place_in_cell(3840, 2160, (0.0, 1.0, 0.0, 1.0), cell, 3840, 2160)
+    assert abs(sc - 0.3) < 1e-9 and abs(tx - 0.64) < 1e-9 and abs(ty + 0.64) < 1e-9
+    assert window_cell(3840, 2160, "tl", 0.3, 3840, 2160)[:2] == (0.18, 0.18)
+
+
+def test_pip_validation():
+    ok = dict(_named("P1", 4, "c1"), pip={"layout": "split", "side": "right", "clip_id": "c2", "at": 3, "focus": 0.3})
+    assert _errs(_plan(ok)) == []
+    assert _errs(_plan(dict(_named("P1", 4, "c1"), pip={"layout": "window", "corner": "br", "clip_id": "c2"}))) == []
+    bad = [({"layout": "split", "clip_id": "c2"}, "分屏要写 side"), ({"layout": "window", "corner": "mid", "clip_id": "c2"}, "小窗要写 corner"),
+           ({"layout": "split", "side": "right", "clip_id": "c9"}, "同框的素材 c9 不在"), ({"layout": "grid", "clip_id": "c2"}, "layout 只能是"),
+           ({"layout": "split", "side": "right", "clip_id": "c2", "at": 999}, "at 要是素材 c2 内的秒数"),
+           ({"layout": "split", "side": "right", "clip_id": "c2", "focus": 2}, "focus 要在 0–1"),
+           ({"layout": "window", "corner": "br", "clip_id": "c2", "size": 0.9}, "0.1–0.6"),
+           ({"layout": "split", "side": "right", "clip_id": "c2", "speed": 0.5}, "不认识的键 speed")]
+    for pip, why in bad:
+        assert any(why in e for e in _errs(_plan(dict(_named("P1", 4, "c1"), pip=pip)))), why
+
+
+def test_pip_lands_in_track_for_the_whole_item():
+    clips = _clips(("c1", 60), ("c2", 60), ("c3", 60))
+    plan = _plan(_named("P0", 4, "c3"),
+                 dict(_named("P1", 6, "c1"), pip={"layout": "split", "side": "right", "clip_id": "c2", "at": 12, "focus": 0.3}),
+                 dict(_live("V1", "c3", 20, 25), pip={"layout": "window", "corner": "br", "size": 0.25, "clip_id": "c2", "at": 30, "audio": True}))
+    rows, track, _ = _lay(plan, clips)
+    a, b = track["pip"]
+    assert a == {"item": "P1", "start_us": us(4), "dur_us": us(6), "src_us": us(12), "layout": "split", "side": "right",
+                 "clip_id": "c2", "focus": 0.3}
+    assert (b["item"], b["start_us"], b["src_us"], b["corner"], b["audio"]) == ("V1", us(10), us(30), "br", True)
+    assert b["dur_us"] == track["total_us"] - us(10)
+    assert "pip" not in _lay(_plan(_named("P0", 4, "c3")), _clips(("c3", 60)))[1]
+
+
+def test_pip_clip_too_short_is_an_error_not_a_freeze():
+    clips = _clips(("c1", 60), ("c2", 10))
+    plan = _plan(dict(_named("P1", 8, "c1"), pip={"layout": "split", "side": "left", "clip_id": "c2", "at": 5}))
+    with pytest.raises(ValueError, match="P1：同框的素材 c2 从 5s 起只剩 5.0s"):
+        _lay(plan, clips)
+
+
+def test_build_split_screen_crops_both_halves_and_adds_a_track(tmp_path, monkeypatch):
+    drafts, work = _build_work(tmp_path, ["vis", "vis", "vis"], {})
+    track = json.loads((work / "narration_track.json").read_text())
+    track["pip"] = [{"item": "P1", "start_us": us(5), "dur_us": us(5), "src_us": us(2), "layout": "split", "side": "right",
+                     "clip_id": "c003", "focus": 0.3},
+                    {"item": "P2", "start_us": us(10), "dur_us": us(5), "src_us": us(4), "layout": "window", "corner": "br",
+                     "size": 0.3, "clip_id": "c001", "audio": True}]
+    (work / "narration_track.json").write_text(json.dumps(track))
+    d = _build(monkeypatch, drafts, work)
+    video = [t for t in d["tracks"] if t["type"] == "video"]
+    assert [t["name"] for t in video] == ["主轨", "同框"]
+    main, pip = video[0]["segments"], video[1]["segments"]
+    mats = {m["id"]: m for m in d["materials"]["videos"]}
+    # 第 2 个镜头在分屏里：主画面裁成中间一半，放左边；第 1、3 个镜头不动
+    assert mats[main[1]["material_id"]]["crop"]["upper_left_x"] == 0.25 and mats[main[1]["material_id"]]["crop"]["upper_right_x"] == 0.75
+    assert main[1]["clip"]["transform"]["x"] == -0.5 and main[1]["clip"]["scale"]["x"] == 1.0
+    assert mats[main[0]["material_id"]]["crop"]["upper_right_x"] == 1.0 and main[0]["clip"]["transform"]["x"] == 0.0
+    assert main[2]["clip"]["transform"]["x"] == 0.0 and main[2]["clip"]["scale"]["x"] == 1.0
+    # 第二段：取景 0.3 → 裁 0.05–0.55，放右边，没有声音
+    c = mats[pip[0]["material_id"]]["crop"]
+    assert abs(c["upper_left_x"] - 0.05) < 1e-6 and abs(c["upper_right_x"] - 0.55) < 1e-6 and c["lower_left_y"] == 1.0
+    assert pip[0]["clip"]["transform"]["x"] == 0.5 and pip[0]["volume"] == 0.0
+    assert pip[0]["target_timerange"] == {"start": us(5), "duration": us(5)} and pip[0]["source_timerange"]["start"] == us(2)
+    # 小窗：不裁，缩到 30% 放右下角，带声音
+    assert abs(pip[1]["clip"]["scale"]["x"] - 0.3) < 1e-9 and abs(pip[1]["clip"]["transform"]["x"] - 0.64) < 1e-9
+    assert abs(pip[1]["clip"]["transform"]["y"] + 0.64) < 1e-9 and pip[1]["volume"] == 1.0
+    assert mats[pip[1]["material_id"]]["crop"]["upper_right_x"] == 1.0
+    assert mats[pip[1]["material_id"]]["path"] == mats[main[0]["material_id"]]["path"]      # 同一段素材，两种裁法各一个素材对象
+
+
+def test_build_refuses_pip_clip_missing_from_inventory(tmp_path, monkeypatch):
+    drafts, work = _build_work(tmp_path, ["vis"], {"pip": [{"item": "P1", "start_us": 0, "dur_us": us(5), "src_us": 0,
+                                                            "layout": "window", "corner": "br", "clip_id": "c099"}]})
+    with pytest.raises(SystemExit, match="同框用到的素材不在 inventory.csv 里：c099"):
+        _build(monkeypatch, drafts, work)

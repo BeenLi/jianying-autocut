@@ -185,3 +185,32 @@ def test_build_uses_sdr_copies_in_place_of_hdr_originals(tmp_path, monkeypatch, 
     assert paths[0].endswith("c001_m1_sdr.mp4") and paths[1] == rows[1]["path"] and paths[2].endswith("c003_m3_sdr.mp4")
     assert len([t for t in d["tracks"] if t["type"] == "video"][0]["segments"]) == 3
     assert "HDR 素材 2 段已换成 SDR 副本" in capsys.readouterr().out
+
+
+def test_pip_clips_count_as_used_for_hdr(tmp_path, monkeypatch, capsys):
+    W, rows = _work(tmp_path, shots=[1])                    # 成片只用了 c002（普通）；同框用了 c003（HDR）
+    (W / "narration_track.json").write_text(json.dumps({"pip": [{"clip_id": "c003"}]}))
+    made = _fake_tools(monkeypatch)
+    assert sdr.main(["--work", str(W)]) == 0 and made == ["c003"]
+
+
+def test_build_refuses_hdr_pip_clip_without_copy(tmp_path, monkeypatch):
+    import build
+    W, rows = _work(tmp_path, hdr=("", "", "hlg"))
+    drafts = tmp_path / "drafts"
+    drafts.mkdir()
+    (drafts / "root_meta_info.json").write_text(json.dumps(
+        {"all_draft_store": [{"draft_name": "x", "draft_new_version": "164.0.0", "tm_draft_modified": 1}]}))
+    cols = ["idx", "chapter", "chapter_title", "chapter_function", "kind", "name", "source", "in_s", "dur_s", "start_s",
+            "in_us", "dur_us", "start_us", "score"]
+    write_csv(str(W / "shots.csv"), [{"idx": 1, "chapter": 1, "chapter_title": "a", "chapter_function": "", "kind": "vis",
+                                     "name": rows[0]["name"], "source": rows[0]["path"], "in_s": 0, "dur_s": 2, "start_s": 0,
+                                     "in_us": 0, "dur_us": 2_000_000, "start_us": 0, "score": 0.5}], cols)
+    (W / "narration_track.json").write_text(json.dumps(
+        {"audio": [], "subs": [], "speech": [], "live": [], "bgm": [], "total_us": 2_000_000,
+         "pip": [{"item": "P1", "start_us": 0, "dur_us": 2_000_000, "src_us": 0, "layout": "window", "corner": "br", "clip_id": "c003"}]}))
+    monkeypatch.setattr(build, "jianying_running", lambda: False)
+    monkeypatch.setattr(sys, "argv", ["build.py", "--work", str(W), "--name", "片", "--drafts-dir", str(drafts),
+                                      "--narration", str(W / "narration_track.json")])
+    with pytest.raises(SystemExit, match="同框用到了 HDR 素材 c003"):
+        build.main()
