@@ -247,6 +247,8 @@ Run the tests: `./run_tests.sh`
 - Whether JianYing 11.6 honours volumes above 100% written in the draft is not yet verified; the report lists those places, so listen to them once.
 - Sentence boundaries come from Whisper and can be off by 0.2–0.5 s; the scripts only widen them, never narrow them, but you may still need to fix a timing on the page.
 - Beat sync only moves visual segments, which have no voice: the length of a narration line or a live segment is set by the line itself. To land a chapter exactly on the chorus you adjust the visual segment before it yourself; the script only reports how many seconds you are off.
+- The BGM always fades out when the film ends; the cut is not adjusted to finish on the song's own ending.
+- A song shorter than the stretch it covers is not an error: it loops from where it entered, with a warning, and cuts after the loop point are no longer on the beat. Add another song to stay beat-synced throughout.
 - AI voice-over is not implemented yet. On the page you cannot drop a single automatically picked shot (add a must-have moment instead, or say so in the chat).
 - The shooting-script page needs a network connection and a claude.ai sign-in; shot order on the page only affects the script, and shots within a chapter are still ordered by capture time in the cut.
 - Drafts contain video / subtitle / voice-over / BGM / effect tracks, plus transitions, filters and animations on segments; no chapter-title text is added, and color is done in JianYing.
