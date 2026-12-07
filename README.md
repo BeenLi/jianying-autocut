@@ -52,7 +52,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
 | **3&nbsp;看懂素材**<br><sub>Claude · `transcribe.py` · `notes.py` · `orient.py`</sub> | Claude 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
 | **4&nbsp;写故事**<br><sub>Claude · `match.py`</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾；剔除无关素材；可选平行蒙太奇。有拍摄脚本时改为把素材对到镜头、你在页面上确认 | `story_plan.json` |
-| **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 可选：Claude 挑美景 / 路难 / 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM；渲染成片后登记成素材，接到正片最前面 | `opening/*_快切开场_*.mp4` |
+| **4.5&nbsp;快切开场**<br><sub>Claude · `opening.py`</sub> | 可选：Claude 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM；渲染成片后登记成素材，接到正片最前面 | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;分镜**<br><sub>`plan.py`</sub> | 只留关键片段并列出删除清单，按长短节奏挑镜头，避坏帧、吸附静音；先 dry-run | `shots.csv` |
 | **5.5&nbsp;卡点**<br><sub>`beatsync.py`</sub> | 可选：切点吸附拍点，章节交界落在小节线，可把高潮对到音乐高能段 | `shots.csv`、`bgm_plan.json` |
 | **6&nbsp;生成草稿**<br><sub>`build.py`</sub> | 主视频轨 + 章节标题 + 字幕 + 旁白 + BGM，写完读回自检 | 剪映草稿 |
