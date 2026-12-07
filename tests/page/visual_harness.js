@@ -81,6 +81,15 @@ const results = {};
   els["n-dur-P02"].value = "1";
   click({ act: "dur-n", id: "P02" }); await tick();
   results.badDurRejected = writes.length === before;
+  // 换第 1 个画面（同一素材只改秒数）、再加一个、去掉一个
+  els["v-i-P02"] = { id: "v-i-P02", value: "0" }; els["v-clip-P02"] = { id: "v-clip-P02", value: "c002" }; els["v-at-P02"] = { id: "v-at-P02", value: "25" };
+  click({ act: "vset-n", id: "P02" }); await tick();
+  results.picSwapped = last()[0] === "nmatch/P02" && JSON.stringify(last()[1].visuals) === JSON.stringify([{ clip_id: "c002", at: 25 }]) && last()[1].confirmed === true;
+  els["v-i-P02"].value = "new"; els["v-clip-P02"].value = "c001"; els["v-at-P02"].value = "";
+  click({ act: "vset-n", id: "P02" }); await tick();
+  results.picAdded = JSON.stringify(last()[1].visuals) === JSON.stringify([{ clip_id: "c002", at: 25 }, { clip_id: "c001" }]);
+  click({ act: "vdel-n", id: "P02", i: "0" }); await tick();
+  results.picRemoved = JSON.stringify(last()[1].visuals) === JSON.stringify([{ clip_id: "c001" }]);
   click({ act: "confirm-n", id: "P01" }); await tick();
   results.confirm = last()[0] === "nmatch/P01" && last()[1].confirmed === true;
 

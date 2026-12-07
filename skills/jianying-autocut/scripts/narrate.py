@@ -542,11 +542,11 @@ def timeline(plan, silences, file_durs, opts, origin=0, visual=None, on_item=Non
             close_block()
             if last_kind == "line":
                 cursor += _us(o.file_gap)
-            if on_item:
-                on_item(it, cursor)
             src = _expand_start(s, sil.get(fid, []), edge)
             seg = {"fid": fid, "src_us": src, "start_us": cursor}
         mouth = seg["start_us"] + (s - seg["src_us"])
+        if on_item:      # 每一句都报：同一个录音文件里连着念的句子也可能跨章（换歌）
+            on_item(it, max(origin, mouth - _us(o.lead)))
         marks.append({"item": it["id"], "mouth_us": mouth, "close_us": mouth + (e - s)})
         prev, skipped_since, last_kind = it, [], "line"
     close_block()
@@ -1267,6 +1267,10 @@ def main(argv=None):
     W = args.work
     plan_path = os.path.join(W, "narration_plan.json")
     speech_vo = _load(os.path.join(W, "narration_speech.json"))
+    if speech_vo is None and not args.draft and not os.path.exists(plan_path):
+        print(f"{plan_path} 不存在：先写编排（格式见 references/narration.md）；自己录旁白的片子先跑 "
+              "transcribe.py --narration 和 narrate.py --draft", file=sys.stderr)
+        return 1
     if speech_vo is None and (args.draft or _needs_narration(plan_path)):
         print(f"{W}/narration_speech.json 不存在：先跑 transcribe.py --narration", file=sys.stderr)
         return 1

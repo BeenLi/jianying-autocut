@@ -623,7 +623,12 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
         ${picked.length ? picked.map(x => card(x.clip_id, x.at, x.dur != null ? ` · ${sec(x.dur)}` : "")).join("") : `<p class="muted">还没试排。Claude 试排后会把挑中的镜头列在这里。</p>`}
         <p class="muted" style="font-size:.85rem">自动挑的镜头不能在这里单个去掉：想换，就把想要的那一刻加成必选瞬间，或在对话里说。</p>`;
     } else {
-      bodyHtml = curVis(e.id).map((v, i) => card(v.clip_id, v.at, "", `<div class="checks">${flag(v, i, "mute", "消音")}</div>${v.filter ? fxCard("filter", v.filter, { id: e.id, i }) : ""}`)).join("") || `<p class="muted">还没点名画面。</p>`;
+      const vs = curVis(e.id);
+      bodyHtml = (vs.map((v, i) => card(v.clip_id, v.at, "", `<div class="checks">${flag(v, i, "mute", "消音")}</div>${v.filter ? fxCard("filter", v.filter, { id: e.id, i }) : ""}${vs.length > 1 ? `<div class="row"><button class="danger" data-act="vdel-n" data-id="${id}" data-i="${i}" ${dis()}>去掉这个画面</button></div>` : ""}`)).join("") || `<p class="muted">还没点名画面。</p>`) +
+        `<div class="form"><div class="two"><label>改哪一个<select id="v-i-${id}">${vs.map((v, i) => `<option value="${i}">第 ${i + 1} 个（${esc(v.clip_id)}）</option>`).join("")}<option value="new">再加一个画面</option></select></label>
+          <label>素材<select id="v-clip-${id}"><option value="">选素材</option>${clipOptions(null)}</select></label></div>
+          <label>素材内第几秒（可不填）<input type="text" id="v-at-${id}"></label>
+          <div class="row"><button data-act="vset-n" data-id="${id}" ${dis()}>改成这个并确认</button><span class="muted" style="font-size:.82rem">画面按顺序平分这一段的时长</span></div></div>`;
     }
     return head + `
       <dl class="kv"><dt>怎么配</dt><dd>${auto ? `自动挑镜头（从 ${m.pool.length} 段素材里）` : "点名的画面"}</dd>
@@ -941,6 +946,28 @@ dl.kv dt { color: var(--muted); } dl.kv dd { margin: 0; min-width: 0; }
       }
       delete S.drafts[`n-dur-${id}`];
       write("nmatch/" + id, { dur: raw === "" ? null : x, confirmed: false, by: "user" });
+    },
+    // 点名的纯画面段：换第 i 个画面、再加一个、去掉一个（整个 visuals 数组一起写，同旁白句）
+    "vset-n": el => {
+      const id = el.dataset.id, which = val(`v-i-${id}`), clip = val(`v-clip-${id}`), at = num(val(`v-at-${id}`));
+      const dur = S.clips[clip] && num(S.clips[clip].duration), vs = curVis(id);
+      if (!clip || (at !== null && (at < 0 || (dur != null && at > dur)))) {
+        const b = document.getElementById(`v-at-${id}`); if (b && b.setCustomValidity) { b.setCustomValidity("请选素材；秒数要在素材长度以内"); b.reportValidity(); b.setCustomValidity(""); }
+        return;
+      }
+      const nv = { clip_id: clip };
+      if (at !== null) nv.at = at;
+      const i = which === "new" || which === "" ? vs.length : +which, old = vs[i];
+      if (old && old.clip_id === clip) {            // 同一素材只改时间：保留消音和滤镜
+        if (old.mute === true) nv.mute = true;
+        if (old.filter !== undefined) nv.filter = old.filter;
+      }
+      clearDrafts(new RegExp(`^v-(i|clip|at)-${reEsc(id)}$`));
+      writeVis(id, i < vs.length ? vs.map((v, k) => k === i ? nv : v) : [...vs, nv], { confirmed: true, by: "user", reason: "" });
+    },
+    "vdel-n": el => {
+      const id = el.dataset.id, vs = curVis(id);
+      if (vs.length > 1) writeVis(id, vs.filter((_, k) => k !== +el.dataset.i), { confirmed: true, by: "user" });
     },
     "pin-add": el => {
       const id = el.dataset.id, m = S.nmatch[id] || {}, clip = val(`p-clip-${id}`), at = num(val(`p-at-${id}`));

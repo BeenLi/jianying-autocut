@@ -301,6 +301,18 @@ def test_bgm_changes_song_at_chapter():
     assert report["chapter_marks"][1][1:] == (us(10), ("b.mp3", us(20)))
 
 
+def test_song_changes_inside_one_recording():
+    """一个录音文件连着念两章：第二章的那一句接在同一块旁白里，也要在它开口前换歌。"""
+    plan = _plan(_line("L1", 1, 3, visuals=[{"clip_id": "c1"}]),
+                 _line("L2", 3.5, 6, chapter="ch2", visuals=[{"clip_id": "c2"}]), chapters=("ch1", "ch2"),
+                 bgm=[{"path": "/m/a.mp3"}, {"path": "/m/b.mp3", "from": "ch2"}])
+    _, track, report = _lay(plan, _clips(("c1", 60), ("c2", 60)))
+    a, b = track["bgm_spans"]
+    mouth2 = track["speech"][1][0]
+    assert a["end_us"] == b["start_us"] == mouth2 - us(0.3) and b["end_us"] == track["total_us"]
+    assert not any("没用上" in w for w in report["warns"])
+
+
 def test_no_bgm_key_when_plan_has_no_bgm():
     _, track, _ = _lay(_plan(_named("P1", 10, "c1")), _clips(("c1", 60)))
     assert "bgm_spans" not in track and "opening" not in track and "voice" not in track
