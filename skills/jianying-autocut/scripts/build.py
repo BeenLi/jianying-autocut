@@ -40,7 +40,7 @@ import fx
 import fx_draft
 import loudness
 import normalize
-from common import DRAFTS_DIR, US, detect_versions, jianying_running, load_json, read_csv, split_sub
+from common import DRAFTS_DIR, US, detect_versions, jianying_running, load_json, read_csv, split_sub, tts_message
 
 TITLE_US = 3 * US
 MIN_BGM_TAIL = 1 * US
@@ -160,7 +160,7 @@ def injected_audio(path, duration_us):
 
 def _muted(shot):
     """shots.csv 的 mute 列（旧表没有这一列）：旁白片里这个垫底镜头静音。"""
-    return shot.get("kind") == "narr" and str(shot.get("mute") or "") in ("1", "True", "true")
+    return shot.get("kind") in ("narr", "vis") and str(shot.get("mute") or "") in ("1", "True", "true")
 
 
 def narration_mix(cache, narr, shots, inv, speech_json, norm_dir):
@@ -232,6 +232,62 @@ def bgm_mix(cache, bgms, songs, total, speech, voice_of=None, skip=()):
         start, end = total * cum[k] // cum[-1], total * cum[k + 1] // cum[-1]
         segs = bgm_segments(mat.duration, start, end)
         base = b["gain"] * min(1.0, 10 ** ((quiet - m["i"]) / 20))
+        for a, dd in speech:
+            if any(x <= a and a + dd <= x + xd for x, xd in skip):
+                continue
+            s_max = None
+            for t0, s0, d in segs:
+                lo, hi = max(a, t0), min(a + dd, t0 + d)
+                if hi > lo:
+                    v = loudness.max_short(m["short"], (s0 + lo - t0) / US, (s0 + hi - t0) / US)
+                    if v is not None:
+                        s_max = v if s_max is None else max(s_max, v)
+            if s_max is not None:
+                levels.append((loudness.db(base), s_max) + ((voice_of(a),) if voice_of else ()))
+        plans.append((segs, base, m))
+    return plans, loudness.bgm_duck(levels)
+
+
+AMBIENT = 0.6              # 纯画面段的环境声：有 BGM 时的音量（没有 BGM 时 1.0）
+
+
+def default_spans(bgms, songs, start, total):
+    """--bgm 给的几首歌按歌长比例铺在 [start, total)（start：快切开场结束的那一刻）。返回 narrate 那种 spans。"""
+    cum = [0]
+    for m in songs:
+        cum.append(cum[-1] + m.duration)
+    span = total - start
+    return [{"path": b["path"], "start_us": start + span * cum[k] // cum[-1], "end_us": start + span * cum[k + 1] // cum[-1],
+             "src_us": 0, "gain": b["gain"], "fade": b["fade"]} for k, b in enumerate(bgms)]
+
+
+def span_segments(song_us, span):
+    """一首长 song_us 的歌铺满 span：从歌内 src_us 进，放完就回到 src_us 循环。返回 [(轨道起点, 歌内起点, 时长)]；
+    最后不足 1s 的尾巴从上一段借时间补成 1s（同 bgm_segments）。"""
+    src = span["src_us"] if span["src_us"] < song_us - MIN_BGM_TAIL else 0
+    segs, t = [], span["start_us"]
+    while t < span["end_us"]:
+        d = min(song_us - src, span["end_us"] - t)
+        segs.append([t, src, d])
+        t += d
+    if len(segs) > 1 and segs[-1][2] < MIN_BGM_TAIL:
+        borrow = MIN_BGM_TAIL - segs[-1][2]
+        segs[-2][2] -= borrow
+        segs[-1][0] -= borrow
+        segs[-1][2] += borrow
+    return [tuple(s) for s in segs]
+
+
+def span_mix(cache, spans, song_us, speech, voice_of=None, skip=()):
+    """按 spans 铺的 BGM（编排里写的 bgm，或有快切开场时的 --bgm）：每首歌按实测拉到同一响度（只衰减），
+    再算全片统一的压低比例。song_us：{路径: 歌长}。返回值同 bgm_mix：([(segs, 基础增益, 实测)], 压低比例)。"""
+    meas = {p: cache.measure(p) for p in {s["path"] for s in spans}}
+    quiet = min(m["i"] for m in meas.values())
+    plans, levels = [], []
+    for sp in spans:
+        m = meas[sp["path"]]
+        segs = span_segments(song_us[sp["path"]], sp)
+        base = sp["gain"] * min(1.0, 10 ** ((quiet - m["i"]) / 20))
         for a, dd in speech:
             if any(x <= a and a + dd <= x + xd for x, xd in skip):
                 continue
@@ -378,8 +434,8 @@ def stamp_versions(script, meta_path, v):
         json.dump(meta, f, ensure_ascii=False)
 
 
-def verify(draft_dir, shots, versions, bgm_expected, narr_expected=0):
-    """落盘后重新读回来校验，任何一条不过都算失败。"""
+def verify(draft_dir, shots, versions, bgm_expected, narr_expected=0, bgm_from=0):
+    """落盘后重新读回来校验，任何一条不过都算失败。bgm_from：BGM 最早从这一刻开始（快切开场结束处）。"""
     with open(os.path.join(draft_dir, "draft_info.json"), encoding="utf-8") as f:
         d = json.load(f)
     with open(os.path.join(draft_dir, "draft_meta_info.json"), encoding="utf-8") as f:
@@ -410,6 +466,8 @@ def verify(draft_dir, shots, versions, bgm_expected, narr_expected=0):
     end = 0
     for s in sorted(audio, key=lambda s: s["target_timerange"]["start"]):
         tr = s["target_timerange"]
+        if tr["start"] < bgm_from:
+            errs.append(f"BGM 段 {tr['start']} 压在快切开场上（开场到 {bgm_from} 才结束）")
         if tr["start"] < end:
             errs.append(f"BGM 段重叠于 {tr['start']}")
         end = tr["start"] + tr["duration"]
@@ -491,6 +549,13 @@ def main():
     narr = fxd = None
     if args.narration:
         narr = load_json(args.narration, kind=dict)
+        if narr.get("voice") == "tts":
+            sys.exit(tts_message())
+        if narr.get("bgm_spans") and bgms:
+            sys.exit("编排里已经写了 bgm（narration_plan.json），不要再给 --bgm；二选一")
+        for sp in narr.get("bgm_spans") or []:
+            if not os.path.exists(sp["path"]):
+                sys.exit(f"找不到 BGM 文件 {sp['path']}")
         fxd = narr.get("fx")
         if fxd:   # 效果和镜头对不上就在动旧草稿之前退出
             try:
@@ -501,7 +566,9 @@ def main():
             if fx_errs:
                 sys.exit("效果和镜头对不上：\n  " + "\n  ".join(fx_errs))
             fx_at = fx_draft.by_shot(fxd)
-        vo = load_json(os.path.join(args.work, "narration_speech.json"), kind=dict)
+        # 没有旁白的片子（只用原声 / 不配人声）不需要旁白转写
+        vo = load_json(os.path.join(args.work, "narration_speech.json"), kind=dict) if narr["audio"] else \
+            {"durations": {}, "files": {}}
         vo_durs = {p: round(vo["durations"][fid] * US) for fid, p in vo["files"].items() if fid in vo["durations"]}
         missing_vo = [a["file"] for a in narr["audio"] if a["file"] not in vo_durs or not os.path.exists(a["file"])]
         if missing_vo:
@@ -534,6 +601,8 @@ def main():
                if p in used and round(int(r["width"]) / int(r["height"]), 2) == main_aspect)
     fps = fps_w.most_common(1)[0][0]
     volume = args.volume if args.volume is not None else (0.6 if bgms or args.bgm_plan else 1.0)
+    ambient = AMBIENT if bgms or (narr or {}).get("bgm_spans") else 1.0
+    t_open = ((narr or {}).get("opening") or {}).get("dur_us", 0)
 
     if os.path.exists(draft_dir):   # 坑：被剪映打开过的草稿已加密，只能整目录删掉重建
         shutil.rmtree(draft_dir)
@@ -556,7 +625,8 @@ def main():
         t0 = int(s["start_us"])
         if narr is not None:   # 旁白片：原声音量只由镜头类型决定
             cid = inv[src]["clip_id"]
-            vol = live_gain.get(cid, 1.0) if s["kind"] == "live" else 0.0 if _muted(s) else (
+            vol = live_gain.get(cid, 1.0) if s["kind"] == "live" else 1.0 if s["kind"] == "opening" else \
+                0.0 if _muted(s) else ambient if s["kind"] == "vis" else (
                 args.volume if args.volume is not None else bed.get(cid, 0.0))
         else:
             talks = any(a < t0 + dur and t0 < a + d for a, d, _ in subs)
@@ -627,9 +697,11 @@ def main():
             duck(seg, int(b["start_us"]), d, b["gain"])
             script.add_segment(seg, bgm_track)
             bgm_count += 1
-    elif bgms and narr is not None:
+    elif narr is not None and (bgms or narr.get("bgm_spans")):
         bgm_track = script.append_track(TrackSpec(TrackType.audio, "BGM"))
         songs = [jy.AudioMaterial(b["path"]) for b in bgms]
+        # 编排里写了 bgm（可能卡过点），或前面有快切开场：按 spans 铺，BGM 从开场之后才开始
+        spans = narr.get("bgm_spans") or (default_spans(bgms, songs, t_open, total) if t_open else None)
         ups = [(x["start_us"], x["dur_us"]) for x in narr["bgm"] if x["mode"] == "up"]
         drops = [(x["start_us"], x["dur_us"]) for x in narr["bgm"] if x["mode"] == "drop"]
         live_at = [(x["start_us"], x["start_us"] + x["dur_us"], x["clip_id"]) for x in narr["live"]]
@@ -644,11 +716,21 @@ def main():
                     return voice_level[p]
             return loudness.VOICE_TARGET
         try:   # 压低比例按每段人声实际提到的响度算（提不到 -16 的旁白，BGM 要压得更低）
-            plans, duck_ratio = bgm_mix(cache, bgms, songs, total, speech, voice_of=voice_of, skip=drops)
+            if spans is None:
+                plans, duck_ratio = bgm_mix(cache, bgms, songs, total, speech, voice_of=voice_of, skip=drops)
+                laid = [(mat, b["fade"]) for b, mat in zip(bgms, songs)]
+            else:
+                by_path = {b["path"]: m for b, m in zip(bgms, songs)}
+                for sp in spans:
+                    if sp["path"] not in by_path:
+                        by_path[sp["path"]] = jy.AudioMaterial(sp["path"])
+                plans, duck_ratio = span_mix(cache, spans, {p: m.duration for p, m in by_path.items()}, speech,
+                                             voice_of=voice_of, skip=drops)
+                laid = [(by_path[sp["path"]], sp["fade"]) for sp in spans]
         except (OSError, subprocess.SubprocessError) as e:
             sys.exit(f"测 BGM 响度失败（需要 ffmpeg，或歌曲文件坏了）：{e}")
-        for b, mat, (segs, base, _) in zip(bgms, songs, plans):
-            fade = round(b["fade"] * US)
+        for (mat, fade_s), (segs, base, _) in zip(laid, plans):
+            fade = round(fade_s * US)
             for i, (t0, s0, d) in enumerate(segs):
                 seg = jy.AudioSegment(mat, Timerange(t0, d), source_timerange=Timerange(s0, d), volume=base)
                 fin = min(fade, d // 2) if i == 0 else 0
@@ -696,13 +778,15 @@ def main():
         except (OSError, subprocess.SubprocessError, StopIteration):
             sub_warns.append("没测成响度（需要 ffmpeg），人声和 BGM 的音量差没有校验")
 
-    errs, d = verify(draft_dir, shots, versions, bgm_count, narr_count)
+    errs, d = verify(draft_dir, shots, versions, bgm_count, narr_count, t_open if bgm_count else 0)
     if fxd:
         errs += fx_draft.verify_fx(d, fxd, fx_cat)
     sec = d["duration"] / US
+    bgm_note = (f" + BGM {len(bgms)} 首（{bgm_count} 段）" if bgms else
+                f" + {'' if narr is not None else '卡点 '}BGM {bgm_count} 段" if bgm_count else "")
     print(f"\n草稿：{draft_dir}")
     print(f"  {len(shots)} 个镜头 / {len(mats)} 段素材 / {len({s['chapter'] for s in shots})} 章"
-          f"{' + 章节标题' if args.titles else ''}{f' + BGM {len(bgms)} 首（{bgm_count} 段）' if bgms else (f' + 卡点 BGM {bgm_count} 段' if bgm_count else '')}，"
+          f"{' + 章节标题' if args.titles else ''}{bgm_note}，"
           f"总长 {int(sec // 60)}:{sec % 60:06.3f}，画布 {w}x{h}@{fps}，"
           + ("原声：旁白下垫底、原声段归一化" if narr is not None else f"原声音量 {volume:g}"))
     if errs:

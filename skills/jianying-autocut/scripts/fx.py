@@ -102,6 +102,8 @@ def validate_fx(plan, catalog):
         if k in plan:
             errs += _check(k, plan[k], k, catalog)
     first = next((it for it in plan.get("items", []) if isinstance(it, dict) and not it.get("skip")), None)
+    if isinstance(plan.get("opening"), dict) and plan["opening"].get("style") == "fastcut":
+        first = None      # 前面有快切开场：第一项可以写转场（从开场切进来）
     n_tr = n_fx = 0
     for it in plan.get("items", []):
         if not isinstance(it, dict):

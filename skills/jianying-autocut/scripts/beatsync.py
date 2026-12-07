@@ -229,6 +229,7 @@ def analyze(work, songs):
         sections = energy_sections(s["bars"], s["bar_rms"], s["dur"])
         report.append({"path": s["path"], "tempo": round(s["tempo"], 1), "dur_s": round(s["dur"] / US, 1),
                        "first_beat_s": round(s["beats"][0] / US, 3),
+                       "beats_s": [round(b / US, 3) for b in s["beats"]],     # narrate.py 给纯画面段卡点用
                        "bar_s": round((s["bars"][1] - s["bars"][0]) / US, 3) if len(s["bars"]) > 1 else None,
                        "sections": [{"start_s": round(x["start_us"] / US, 1), "end_s": round(x["end_us"] / US, 1),
                                      "level": x["level"]} for x in sections]})
@@ -252,8 +253,10 @@ def main():
     ap.add_argument("--fade", type=float, default=1.5)
     args = ap.parse_args()
     W = args.work
-    if os.path.exists(os.path.join(W, "narration_track.json")):
-        sys.exit("这是旁白片：镜头时长由旁白决定，不能卡点。用 build.py --bgm 铺 BGM。")
+    edited = os.path.exists(os.path.join(W, "narration_track.json")) or os.path.exists(os.path.join(W, "narration_plan.json"))
+    if edited and not args.analyze:
+        sys.exit("这份素材是用 narrate.py 编排的：卡点已经并进编排里了，不用事后再卡。在 narration_plan.json 的 "
+                 "bgm 里给这首歌写 \"beatsync\": true，先跑 --analyze，再重跑 narrate.py。")
 
     songs = [load_song(os.path.expanduser(p)) for p in args.song]
     if args.analyze:

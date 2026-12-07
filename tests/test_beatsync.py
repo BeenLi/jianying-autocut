@@ -146,5 +146,5 @@ def test_beatsync_refuses_narration_work(tmp_path, monkeypatch):
     import beatsync
     (tmp_path / "narration_track.json").write_text("{}")
     monkeypatch.setattr(sys, "argv", ["beatsync.py", "--work", str(tmp_path), "--song", "/m/a.mp3"])
-    with pytest.raises(SystemExit, match="旁白"):
+    with pytest.raises(SystemExit, match="narrate.py 编排"):
         beatsync.main()
