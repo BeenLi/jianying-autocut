@@ -44,10 +44,6 @@ const Future: React.FC<{ s: Scene }> = ({ s }) => {
 };
 
 export const Promo: React.FC = () => {
-  const polish = SCENES.find((x) => x.id === "Polish")!;
-  const cold = SCENES[0];
-  const p = polish.pauses[0];
-  const quiet = [[0, cold.pre + 10], [polish.from + p.from - 10, polish.from + p.from + p.dur + 10]];
   return (
     <AbsoluteFill style={{ background: C.bg }}>
       {SCENES.map((s) => (
@@ -61,13 +57,9 @@ export const Promo: React.FC = () => {
           <Caption text={l.text} dur={l.dur} />
         </Sequence>
       )))}
-      {/* 本机合成的原创配乐；放快切开场原片时让开 */}
-      <Sequence name="配乐" from={cold.pre - 10} durationInFrames={TOTAL - cold.pre + 10}>
-        <Audio src={staticFile("music.wav")} volume={(fr) => {
-          const g = cold.pre - 10 + fr;
-          const duck = quiet.some(([a, b]) => g > a && g < b) ? 0.05 : 0.32;
-          return duck * interpolate(fr, [0, 30], [0, 1], clamp);
-        }} />
+      {/* 本机合成的原创配乐 */}
+      <Sequence name="配乐" durationInFrames={TOTAL}>
+        <Audio src={staticFile("music.wav")} volume={(fr) => 0.32 * interpolate(fr, [0, 30, TOTAL - 45, TOTAL], [0, 1, 1, 0], clamp)} />
       </Sequence>
     </AbsoluteFill>
   );

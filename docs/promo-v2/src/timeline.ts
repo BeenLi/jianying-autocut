@@ -6,7 +6,7 @@ export const s2f = (s: number) => Math.round(s * FPS);
 
 // 各段：在工作流图上对应哪一步，开头先在整张图上流多久（秒）
 const SCENE_META: { id: string; step?: keyof typeof STEPS; lead: number; pre?: number }[] = [
-  { id: "Cold", lead: 0, pre: 6.4 }, // 先放 6.4 秒快切开场，再念第一句
+  { id: "Cold", lead: 0, pre: 1.2 }, // 标题卡先亮 1.2 秒，再念第一句
   { id: "ShootPlan", step: "ShootPlan", lead: 1.6 },
   { id: "Shoot", step: "Shoot", lead: 1.6, pre: 3 }, // 现场镜头先走 3 秒
   { id: "Tone", step: "Tone", lead: 1.6 },

@@ -5,15 +5,12 @@ import { C, Card, clamp, fadeIn, FONT, MONO, Paper, StageTag, Typed, useSpring, 
 
 const ft = (p: string) => staticFile(`footage/${p}`);
 
-/* 0 冷开场：快切开场的后半段（夜路 → 黑场 → 标题，带它自己的原创音乐），然后亮出这次要讲什么 */
-export const Cold: React.FC<{ s: Scene }> = ({ s }) => {
+/* 0 开场：标题卡，亮出这次要讲什么 */
+export const Cold: React.FC<{ s: Scene }> = () => {
   const f = useCurrentFrame();
-  const o = fadeIn(f, s.pre - 6, 14);
+  const o = fadeIn(f, 0, 18);
   return (
-    <AbsoluteFill style={{ background: "#000" }}>
-      <Sequence durationInFrames={s.pre + 12}>
-        <Video src={ft("opening.mp4")} trimBefore={348} style={{ width: "100%", height: "100%" }} volume={(fr) => interpolate(fr, [s.pre - 12, s.pre + 10], [1, 0], clamp)} />
-      </Sequence>
+    <AbsoluteFill style={{ background: C.bg }}>
       <AbsoluteFill style={{ opacity: o }}>
         <Paper>
           <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", gap: 26 }}>
@@ -270,10 +267,9 @@ export const Draft: React.FC<{ s: Scene }> = ({ s }) => {
   );
 };
 
-/* 8 打磨：改一处 → 重新试排 → 剪映里看（放 4 秒快切开场原片） */
+/* 8 打磨：改一处 → 重新试排 → 剪映里看（播放器里放一段打码的现场镜头，静音） */
 export const Polish: React.FC<{ s: Scene }> = ({ s }) => {
   const f = useCurrentFrame();
-  const p = s.pauses[0];
   const edit = s.lead + 20;
   return (
     <Paper>
@@ -293,14 +289,11 @@ export const Polish: React.FC<{ s: Scene }> = ({ s }) => {
         <div style={{ fontSize: 30, color: C.accent, fontWeight: 400, marginTop: 10 }}>改了重排，来回几轮，直到满意</div>
       </div>
       <div style={{ position: "absolute", left: 980, top: 310, width: 844, background: "#1c1e24", borderRadius: 18, padding: 18, opacity: fadeIn(f, s.lead + 10) }}>
-        <div style={{ fontSize: 22, color: "#aab", marginBottom: 12 }}>剪映 · 播放器 · 快切开场</div>
+        <div style={{ fontSize: 22, color: "#aab", marginBottom: 12 }}>剪映 · 播放器 · 预览</div>
         <div style={{ width: "100%", aspectRatio: "16/9", background: "#000", borderRadius: 8, overflow: "hidden", position: "relative" }}>
-          <Img src={ft("opening_poster.jpg")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", opacity: p && f >= p.from && f < p.from + p.dur ? 0 : 0.85 }} />
-          {p ? (
-            <Sequence from={p.from - 6} durationInFrames={p.dur + 12} layout="none">
-              <Video src={ft("opening.mp4")} style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} volume={(fr) => interpolate(fr, [0, 6, p.dur + 4, p.dur + 12], [0, 1, 1, 0], clamp)} />
-            </Sequence>
-          ) : null}
+          <Sequence from={s.lead + 10} layout="none">
+            <Video src={ft("c055.mp4")} muted loop style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+          </Sequence>
         </div>
       </div>
     </Paper>
