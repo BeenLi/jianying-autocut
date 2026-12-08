@@ -1,14 +1,14 @@
 {
-  "name": "jianying-autocut",
+  "name": "vlog-autocut",
   "owner": {
-    "name": "BeenLi"
+    "name": "siliconhiker"
   },
   "metadata": {
     "description": "Claude Code skill that turns a folder of vlog / travel footage into a story-driven rough-cut draft for JianYing Pro (剪映专业版 11.6, macOS)."
   },
   "plugins": [
     {
-      "name": "jianying-autocut",
+      "name": "vlog-autocut",
       "source": "./",
       "description": "Understand footage with Claude and local Whisper, write a story plan (hook / build-up / turn / climax / ending), lay the cut out item by item (live sound, visual segments, optional narration), beat-sync the parts without speech, and generate a JianYing draft with subtitles and BGM.",
       "strict": false

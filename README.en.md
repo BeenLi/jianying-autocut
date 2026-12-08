@@ -1,6 +1,8 @@
-<h1 align="center">jianying-autocut</h1>
+<h1 align="center">vlog-autocut</h1>
 
 <p align="center"><a href="README.md">简体中文</a> | <b>English</b></p>
+
+<p align="center"><sub>Formerly jianying-autocut. If you installed it under the old name, remove <code>~/.claude/skills/jianying-autocut</code> (or uninstall the old plugin) and install again as below.</sub></p>
 
 <p align="center">
   <b>Turn a folder of travel / vlog footage into a story-ordered rough-cut draft that JianYing Pro (剪映专业版) opens directly.</b><br>
@@ -13,14 +15,14 @@
   <img alt="JianYing Pro 11.6" src="https://img.shields.io/badge/JianYing%20Pro-11.6-081431?style=flat-square">
   <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
   <img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-bf4520?style=flat-square">
-  <a href="https://github.com/BeenLi/jianying-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/BeenLi/jianying-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
+  <a href="https://github.com/siliconhiker/vlog-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/siliconhiker/vlog-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
 https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 <p align="center"><sub>60-second demo (in Chinese): 62 raw clips → inventory and scoring → the agent reads the frames, Whisper transcribes speech → story → shot plan → JianYing draft. The footage comes from a real hike on Mount Lu, with faces blurred.
-⬇ <a href="https://github.com/BeenLi/jianying-autocut/raw/main/docs/promo/promo.mp4">Download mp4</a></sub></p>
+⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo/promo.mp4">Download mp4</a></sub></p>
 
 <details>
 <summary>No video player? Click here for the GIF version</summary>
@@ -32,7 +34,7 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 ## Workflow
 
 <p align="center">
-  <img alt="jianying-autocut workflow: footage → inventory and scoring → the agent describes frames from contact sheets, local Whisper transcribes speech → the agent writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.en.png" width="100%">
+  <img alt="vlog-autocut workflow: footage → inventory and scoring → the agent describes frames from contact sheets, local Whisper transcribes speech → the agent writes the story → arrangement and beat sync → confirm → build JianYing draft with subtitles" src="docs/workflow.en.png" width="100%">
 </p>
 
 | Step | What happens | Output (under `_autocut/`) |
@@ -149,25 +151,25 @@ Pick one of three ways:
 
 ```bash
 # 1. skills CLI: installs into the agent you use; update later with `npx skills update -g`
-npx skills add BeenLi/jianying-autocut -g -a claude-code    # Claude Code: ~/.claude/skills/
-npx skills add BeenLi/jianying-autocut -g -a codex          # Codex: ~/.codex/skills/
-npx skills add BeenLi/jianying-autocut -g -a antigravity    # Antigravity: ~/.gemini/antigravity/skills/
+npx skills add siliconhiker/vlog-autocut -g -a claude-code    # Claude Code: ~/.claude/skills/
+npx skills add siliconhiker/vlog-autocut -g -a codex          # Codex: ~/.codex/skills/
+npx skills add siliconhiker/vlog-autocut -g -a antigravity    # Antigravity: ~/.gemini/antigravity/skills/
 ```
 
 ```text
-# 2. Claude Code only: install as a plugin; the skill name gets the plugin prefix (jianying-autocut:jianying-autocut)
-/plugin marketplace add BeenLi/jianying-autocut
-/plugin install jianying-autocut@jianying-autocut
+# 2. Claude Code only: install as a plugin; the skill name gets the plugin prefix (vlog-autocut:vlog-autocut)
+/plugin marketplace add siliconhiker/vlog-autocut
+/plugin install vlog-autocut@vlog-autocut
 ```
 
 ```bash
 # 3. git clone + symlink, for development: repo changes take effect immediately (link into your agent's skills folder, see option 1)
-git clone https://github.com/BeenLi/jianying-autocut.git && cd jianying-autocut
+git clone https://github.com/siliconhiker/vlog-autocut.git && cd vlog-autocut
 mkdir -p ~/.claude/skills
-ln -sfn "$PWD/skills/jianying-autocut" ~/.claude/skills/jianying-autocut
+ln -sfn "$PWD/skills/vlog-autocut" ~/.claude/skills/vlog-autocut
 ```
 
-The skills CLI copies only the `skills/jianying-autocut/` folder (skill instructions, scripts, vendored modules), without the promo video and design docs in `docs/`; the plugin clones the whole repo and reads the skill from that folder.
+The skills CLI copies only the `skills/vlog-autocut/` folder (skill instructions, scripts, vendored modules), without the promo video and design docs in `docs/`; the plugin clones the whole repo and reads the skill from that folder.
 
 Then tell your agent (Claude Code, Codex, Antigravity, …):
 
@@ -178,7 +180,7 @@ I'm back; the footage is in ~/Videos/gouqi. Cut it to the shooting script.
 My voice-over is in ~/Voice/gouqi/ and the footage in ~/Videos/gouqi. Cut it to the voice-over, with ~/Music/xxx.mp3 as BGM.
 ```
 
-You can also run the steps by hand (`S=<skills folder>/jianying-autocut/scripts`, e.g. `~/.claude/skills/…` or `~/.codex/skills/…`; `W=<footage folder>/_autocut`):
+You can also run the steps by hand (`S=<skills folder>/vlog-autocut/scripts`, e.g. `~/.claude/skills/…` or `~/.codex/skills/…`; `W=<footage folder>/_autocut`):
 
 ```bash
 uv run --script $S/probe.py ~/Videos/my-trip
@@ -187,7 +189,7 @@ uv run --script $S/transcribe.py --work $W --context "two-day hike" --language e
 # The agent reads the $W/contact/ sheets, writes $W/scene_notes.json, and checks orientation
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
-# The agent writes $W/narration_plan.json (format in skills/jianying-autocut/references/narration.md); `sync.py` generates 剪辑确认.md for you to confirm
+# The agent writes $W/narration_plan.json (format in skills/vlog-autocut/references/narration.md); `sync.py` generates 剪辑确认.md for you to confirm
 # Optional: fast-cut opening (the agent writes $W/opening_plan.json, see references/opening.md)
 uv run --script $S/opening.py --work $W --check                # check in/out points, print the timeline
 uv run --script $S/opening.py --work $W                        # 1080p preview
@@ -240,7 +242,7 @@ Run the tests: `./run_tests.sh`
 ## Repository layout
 
 ```text
-skills/jianying-autocut/                The skill itself (what npx skills / the plugin installs)
+skills/vlog-autocut/                The skill itself (what npx skills / the plugin installs)
   SKILL.md                              Instructions for the agent (skill entry point)
   scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sync · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
   references/                           How to think about the story (story_plan.md), shooting script and the two Markdown files (shoot_plan.md), arrangement format (narration.md), fast-cut opening (opening.md), route tracker overlay (route.md), field-tested pitfalls (pitfalls.md)
@@ -257,7 +259,7 @@ Skill instructions and docs are written in Chinese.
 
 - **[GuanYixuan/pyJianYingDraft](https://github.com/GuanYixuan/pyJianYingDraft)** (Apache-2.0): Python library for generating JianYing drafts, the foundation for writing drafts here.
 - **[aoguai/pyJianYingDraft](https://github.com/aoguai/pyJianYingDraft)** (Apache-2.0): maintained fork supporting the new draft format of JianYing 7+ / 11.6; this project pins its commit `69cee12`.
-- **[zenstory-ai/video-recap-skills](https://github.com/zenstory-ai/video-recap-skills)** (MIT, © 2026 PiteChen): this project vendors the directing-method document from `video-script`. License text in [`vendor/LICENSE-video-recap-skills`](skills/jianying-autocut/vendor/LICENSE-video-recap-skills).
+- **[zenstory-ai/video-recap-skills](https://github.com/zenstory-ai/video-recap-skills)** (MIT, © 2026 PiteChen): this project vendors the directing-method document from `video-script`. License text in [`vendor/LICENSE-video-recap-skills`](skills/vlog-autocut/vendor/LICENSE-video-recap-skills).
 - **[cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)** (MIT): the workflow diagram uses its design system.
 - **[faster-whisper](https://github.com/SYSTRAN/faster-whisper)** (MIT): local speech transcription.
 - **[FFmpeg](https://ffmpeg.org/)** (LGPL/GPL, installed on your system, not distributed with this project): inventory, silence detection, EBU R128 loudness measurement.

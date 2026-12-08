@@ -53,8 +53,8 @@ TEXT = {
     "原片和音频不离开本机；Agent 只看联系表缩略图":
         "Video and audio stay local; the agent sees only thumbnails",
     # page
-    "jianying-autocut 工作流": "jianying-autocut workflow",
-    "jianying-autocut 工作流 · Swimlane": "jianying-autocut workflow · Swimlane",
+    "vlog-autocut 工作流": "vlog-autocut workflow",
+    "vlog-autocut 工作流 · Swimlane": "vlog-autocut workflow · Swimlane",
     "从素材文件夹到剪映草稿": "From a footage folder to a JianYing draft",
 }
 # Parts of a mixed line: "拍摄脚本.md · 可选" keeps the file name, translates the rest.
