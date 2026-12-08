@@ -101,9 +101,9 @@ const TONE: [string, string][] = [
   ["收尾", "诙谐一点：博士还没毕业，标毅先毕业了。"],
 ];
 const CHOICES: [string, string][] = [
-  ["要不要做个炫酷的片头？", "要：快切开场"],
+  ["片头要不要定制？", "要：快切开场"],
   ["补后期旁白，还是沉浸式原声？", "原声为主，旁白只留开头结尾"],
-  ["BGM 用什么？", "给 Agent 我的曲库 · 200+ 首"],
+  ["BGM 用什么？", "给曲库让它挑（200+ 首），或者直接点名"],
 ];
 export const Tone: React.FC<{ s: Scene }> = ({ s }) => {
   const f = useCurrentFrame();
