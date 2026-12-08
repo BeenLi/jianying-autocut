@@ -19,15 +19,10 @@
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
-https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
+<p align="center"><a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo-v2/promo.mp4"><img alt="宣传片 2.0：一次完整的出片（点击播放）" src="docs/promo-v2/poster.jpg" width="100%"></a></p>
 
-<p align="center"><sub>60 秒演示：62 段原始素材 → 盘点打分 → Agent 看画面、Whisper 听语音 → 写故事 → 分镜 → 剪映草稿。演示素材来自一次真实的庐山徒步，人脸已打码。
-⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo/promo.mp4">下载 mp4</a></sub></p>
-
-<details>
-<summary>看不到播放器？点这里看 GIF 版</summary>
-<img alt="宣传片 GIF 版" src="docs/promo/promo.gif" width="100%">
-</details>
+<p align="center"><sub>2 分 44 秒宣传片：一期越野跑 vlog 从拍摄前到发布的完整流程。拍摄、定调、Agent 看懂素材、写故事选 BGM、录旁白、试排生成剪映草稿、打磨、封面和话题标签。素材来自一次真实的杭州标毅线越野跑，人脸已打码；旁白是作者本人录的，用 <a href="docs/promo-v2/">Remotion</a> 在本机渲染。<br>
+⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo-v2/promo.mp4">下载 mp4</a></sub></p>
 
 ---
 
