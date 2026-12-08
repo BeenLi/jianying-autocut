@@ -165,9 +165,13 @@ export const Understand: React.FC<{ s: Scene }> = ({ s }) => {
           </div>
         ))}
       </div>
-      <div style={{ position: "absolute", left: 96, top: 690, width: 840, fontSize: 28, color: C.ink, lineHeight: 1.5, opacity: fadeIn(f, s.lead + 30) }}>原片和音频不离开你的 Mac，<br />Agent 只看联系表缩略图</div>
+      <div style={{ position: "absolute", left: 96, top: 585, width: 860, fontSize: 30, color: C.ink, lineHeight: 1.5, opacity: fadeIn(f, s.lead + 6) }}>
+        <b style={{ color: C.accent }}>画面靠截图看懂</b>：每段素材抽几张截图，<br />Agent 看图写画面描述
+        <div style={{ fontSize: 24, color: C.sub, marginTop: 14 }}>原片和音频不离开你的电脑，Agent 只看截图</div>
+      </div>
+      <div style={{ position: "absolute", left: 950, top: 430, fontSize: 40, color: C.accent, opacity: fadeIn(f, s.lead + 10) }}>→</div>
       <Card style={{ position: "absolute", left: 990, top: 310, width: 834, height: 300, padding: "20px 30px", opacity: sp }}>
-        <div style={{ fontSize: 22, color: C.sub, fontFamily: MONO, marginBottom: 10 }}>footage_brief.md</div>
+        <div style={{ fontSize: 22, color: C.sub, marginBottom: 10 }}><span style={{ fontFamily: MONO }}>footage_brief.md</span> · 画面描述</div>
         <div style={{ height: LH * VIS, overflow: "hidden", WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 22px)" }}>
           <div style={{ transform: `translateY(${-scroll}px)` }}>
             {lines.map((l, i) => (
@@ -179,7 +183,7 @@ export const Understand: React.FC<{ s: Scene }> = ({ s }) => {
         </div>
       </Card>
       <Card style={{ position: "absolute", left: 990, top: 630, width: 834, padding: "18px 30px", opacity: sp }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: C.sub, marginBottom: 8 }}><span style={{ fontFamily: MONO }}>Whisper · 语音转写（原样，带错字）</span><span style={{ color: C.green }}>● 本机运行</span></div>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 22, color: C.sub, marginBottom: 8 }}><span><b style={{ color: C.accent }}>说话声靠本地语音模型</b> 转成文字（Whisper，原样带错字）</span><span style={{ color: C.green }}>● 本机运行</span></div>
         {DATA.speech.map((t, i) => (
           <div key={t.clip} style={{ fontSize: 24, lineHeight: 1.5, opacity: fadeIn(f, s.lead + 20 + i * 16) }}>
             <b style={{ fontFamily: MONO, color: C.accent }}>{t.clip}</b> <span style={{ fontFamily: MONO, color: C.sub }}>@0:{String(Math.floor(t.at)).padStart(2, "0")}</span>　「{t.text}」
