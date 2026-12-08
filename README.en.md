@@ -19,15 +19,10 @@
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
-https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
+<p align="center"><a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo-v2/promo.mp4"><img alt="Promo 2.0: one full production (click to play)" src="docs/promo-v2/poster.jpg" width="100%"></a></p>
 
-<p align="center"><sub>60-second demo (in Chinese): 62 raw clips → inventory and scoring → the agent reads the frames, Whisper transcribes speech → story → shot plan → JianYing draft. The footage comes from a real hike on Mount Lu, with faces blurred.
-⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo/promo.mp4">Download mp4</a></sub></p>
-
-<details>
-<summary>No video player? Click here for the GIF version</summary>
-<img alt="Promo video, GIF version" src="docs/promo/promo.gif" width="100%">
-</details>
+<p align="center"><sub>2:44 promo (in Chinese): one trail-running vlog from before the shoot to publishing: shooting, setting the tone, the agent understanding the footage, story and BGM, recording narration, trial arrangement and the JianYing draft, polishing, cover and hashtags. The footage comes from a real run on Hangzhou's Biaoyi trail, faces blurred; the narration is the author's own, rendered locally with <a href="docs/promo-v2/">Remotion</a>.<br>
+⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo-v2/promo.mp4">Download mp4</a></sub></p>
 
 ---
 
