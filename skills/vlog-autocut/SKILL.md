@@ -1,5 +1,5 @@
 ---
-name: jianying-autocut
+name: vlog-autocut
 description: >
   把一堆 vlog / 旅行素材自动粗剪成剪映专业版（11.6，macOS）能直接打开的草稿：先由 Agent 看联系表、本地 Whisper 转写语音来理解全部素材，
   再按 video-script 的导演方法（见 vendor/video-script-refs/）写故事脚本（钩子/铺垫/转折/高潮/收尾），然后只保留关键片段、删掉多余素材，
@@ -19,9 +19,9 @@ description: >
   封面、小红书封面、做个封面、小红书标签、话题标签、想几个 tag。
 ---
 
-# jianying-autocut：素材文件夹 → 讲故事的剪映粗剪草稿
+# vlog-autocut：素材文件夹 → 讲故事的剪映粗剪草稿
 
-`S=<本 SKILL.md 所在目录>/scripts`（npx skills 或软链安装时就是 `~/.claude/skills/jianying-autocut/scripts`；插件安装时在插件缓存目录里），一律 `uv run --script $S/<x>.py` 调用（依赖写在脚本头里，首次运行自动装）。
+`S=<本 SKILL.md 所在目录>/scripts`（npx skills 或软链安装时就是 `~/.claude/skills/vlog-autocut/scripts`；插件安装时在插件缓存目录里），一律 `uv run --script $S/<x>.py` 调用（依赖写在脚本头里，首次运行自动装）。
 工作目录 `W` 默认是 `<素材目录>/_autocut`；各步只通过 W 里的文件衔接，任何一步都能单独重跑。
 
 ## 多台设备混拍：先让用户自己校正时间

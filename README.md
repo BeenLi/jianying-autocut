@@ -1,6 +1,8 @@
-<h1 align="center">jianying-autocut</h1>
+<h1 align="center">vlog-autocut</h1>
 
 <p align="center"><b>简体中文</b> | <a href="README.en.md">English</a></p>
+
+<p align="center"><sub>原名 jianying-autocut。以前装过旧名字的，先删掉 <code>~/.claude/skills/jianying-autocut</code>（或卸载同名插件）再按下面的方法装。</sub></p>
 
 <p align="center">
   <b>把一个装满旅行 / vlog 素材的文件夹，变成剪映专业版能直接打开、按故事排好的粗剪草稿。</b><br>
@@ -13,26 +15,21 @@
   <img alt="剪映专业版 11.6" src="https://img.shields.io/badge/%E5%89%AA%E6%98%A0%E4%B8%93%E4%B8%9A%E7%89%88-11.6-081431?style=flat-square">
   <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
   <img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-bf4520?style=flat-square">
-  <a href="https://github.com/BeenLi/jianying-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/BeenLi/jianying-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
+  <a href="https://github.com/siliconhiker/vlog-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/siliconhiker/vlog-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
-https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
+<p align="center"><a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo-v2/promo.mp4"><img alt="宣传片 2.0：一次完整的出片（点击播放）" src="docs/promo-v2/poster.jpg" width="100%"></a></p>
 
-<p align="center"><sub>60 秒演示：62 段原始素材 → 盘点打分 → Agent 看画面、Whisper 听语音 → 写故事 → 分镜 → 剪映草稿。演示素材来自一次真实的庐山徒步，人脸已打码。
-⬇ <a href="https://github.com/BeenLi/jianying-autocut/raw/main/docs/promo/promo.mp4">下载 mp4</a></sub></p>
-
-<details>
-<summary>看不到播放器？点这里看 GIF 版</summary>
-<img alt="宣传片 GIF 版" src="docs/promo/promo.gif" width="100%">
-</details>
+<p align="center"><sub>2 分 44 秒宣传片：一期越野跑 vlog 从拍摄前到发布的完整流程。拍摄、定调、Agent 看懂素材、写故事选 BGM、录旁白、试排生成剪映草稿、打磨、封面和话题标签。素材来自一次真实的杭州标毅线越野跑，人脸已打码；旁白是作者本人录的，用 <a href="docs/promo-v2/">Remotion</a> 在本机渲染。<br>
+⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo-v2/promo.mp4">下载 mp4</a></sub></p>
 
 ---
 
 ## 工作流
 
 <p align="center">
-  <img alt="jianying-autocut 工作流：素材 → 盘点打分 → Agent 看联系表写画面描述、本地 Whisper 转写语音 → Agent 写故事 → 编排与卡点 → 确认 → 生成带字幕的剪映草稿" src="docs/workflow.png" width="100%">
+  <img alt="vlog-autocut 工作流：素材 → 盘点打分 → Agent 看联系表写画面描述、本地 Whisper 转写语音 → Agent 写故事 → 编排与卡点 → 确认 → 生成带字幕的剪映草稿" src="docs/workflow.png" width="100%">
 </p>
 
 | 步骤 | 做什么 | 产出（`_autocut/` 下） |
@@ -149,25 +146,25 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ```bash
 # 1. skills CLI：装到你用的 Agent 里；以后用 `npx skills update -g` 更新
-npx skills add BeenLi/jianying-autocut -g -a claude-code    # Claude Code：~/.claude/skills/
-npx skills add BeenLi/jianying-autocut -g -a codex          # Codex：~/.codex/skills/
-npx skills add BeenLi/jianying-autocut -g -a antigravity    # Antigravity：~/.gemini/antigravity/skills/
+npx skills add siliconhiker/vlog-autocut -g -a claude-code    # Claude Code：~/.claude/skills/
+npx skills add siliconhiker/vlog-autocut -g -a codex          # Codex：~/.codex/skills/
+npx skills add siliconhiker/vlog-autocut -g -a antigravity    # Antigravity：~/.gemini/antigravity/skills/
 ```
 
 ```text
-# 2. 只限 Claude Code：用插件装；技能名会带插件前缀（jianying-autocut:jianying-autocut）
-/plugin marketplace add BeenLi/jianying-autocut
-/plugin install jianying-autocut@jianying-autocut
+# 2. 只限 Claude Code：用插件装；技能名会带插件前缀（vlog-autocut:vlog-autocut）
+/plugin marketplace add siliconhiker/vlog-autocut
+/plugin install vlog-autocut@vlog-autocut
 ```
 
 ```bash
 # 3. git clone + 软链，适合开发：改了仓库立即生效（目标目录换成你用的 Agent 的技能目录，见第 1 种）
-git clone https://github.com/BeenLi/jianying-autocut.git && cd jianying-autocut
+git clone https://github.com/siliconhiker/vlog-autocut.git && cd vlog-autocut
 mkdir -p ~/.claude/skills
-ln -sfn "$PWD/skills/jianying-autocut" ~/.claude/skills/jianying-autocut
+ln -sfn "$PWD/skills/vlog-autocut" ~/.claude/skills/vlog-autocut
 ```
 
-skills CLI 只复制 `skills/jianying-autocut/` 这一个文件夹（技能说明、脚本、收录的 vendor 模块），不带 `docs/` 里的宣传片和设计文档；插件会克隆整个仓库，再从这个文件夹读取技能。
+skills CLI 只复制 `skills/vlog-autocut/` 这一个文件夹（技能说明、脚本、收录的 vendor 模块），不带 `docs/` 里的宣传片和设计文档；插件会克隆整个仓库，再从这个文件夹读取技能。
 
 然后在你用的 Agent（Claude Code、Codex、Antigravity 等）里说：
 
@@ -178,7 +175,7 @@ skills CLI 只复制 `skills/jianying-autocut/` 这一个文件夹（技能说�
 旁白录好了在 ~/Voice/gouqi/，素材在 ~/Videos/gouqi，按旁白剪一版，配 ~/Music/xxx.mp3。
 ```
 
-也可以手动逐步运行（`S=<技能目录>/jianying-autocut/scripts`，如 `~/.claude/skills/…` 或 `~/.codex/skills/…`，`W=<素材目录>/_autocut`）：
+也可以手动逐步运行（`S=<技能目录>/vlog-autocut/scripts`，如 `~/.claude/skills/…` 或 `~/.codex/skills/…`，`W=<素材目录>/_autocut`）：
 
 ```bash
 uv run --script $S/probe.py ~/Videos/my-trip
@@ -187,7 +184,7 @@ uv run --script $S/transcribe.py --work $W --context "两天徒步"
 # Agent 看 $W/contact/ 联系表，写 $W/scene_notes.json，判断方向
 uv run --script $S/notes.py --work $W
 uv run --script $S/orient.py --work $W --flip c012 --bad c005@12
-# Agent 写 $W/narration_plan.json（格式见 skills/jianying-autocut/references/narration.md）；`sync.py` 生成 剪辑确认.md 给你确认
+# Agent 写 $W/narration_plan.json（格式见 skills/vlog-autocut/references/narration.md）；`sync.py` 生成 剪辑确认.md 给你确认
 # 可选：快切开场（Agent 写 $W/opening_plan.json，见 references/opening.md）
 uv run --script $S/opening.py --work $W --check                # 查越界、打印时间线
 uv run --script $S/opening.py --work $W                        # 1080p 预览
@@ -240,7 +237,7 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 ## 目录结构
 
 ```text
-skills/jianying-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
+skills/vlog-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
   scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sync · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
   references/                           写故事的思路（story_plan.md）、拍摄脚本和两份 Markdown（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
@@ -255,7 +252,7 @@ docs/                                   设计规格、实现计划、工作流�
 
 - **[GuanYixuan/pyJianYingDraft](https://github.com/GuanYixuan/pyJianYingDraft)**（Apache-2.0）：Python 剪映草稿生成库，本项目写草稿的基础。
 - **[aoguai/pyJianYingDraft](https://github.com/aoguai/pyJianYingDraft)**（Apache-2.0）：维护版，支持剪映 7+ / 11.6 的新草稿格式；本项目锁定使用其提交 `69cee12`。
-- **[zenstory-ai/video-recap-skills](https://github.com/zenstory-ai/video-recap-skills)**（MIT, © 2026 PiteChen）：本项目收录了 `video-script` 的导演方法文档。许可证原文见 [`vendor/LICENSE-video-recap-skills`](skills/jianying-autocut/vendor/LICENSE-video-recap-skills)。
+- **[zenstory-ai/video-recap-skills](https://github.com/zenstory-ai/video-recap-skills)**（MIT, © 2026 PiteChen）：本项目收录了 `video-script` 的导演方法文档。许可证原文见 [`vendor/LICENSE-video-recap-skills`](skills/vlog-autocut/vendor/LICENSE-video-recap-skills)。
 - **[cathrynlavery/diagram-design](https://github.com/cathrynlavery/diagram-design)**（MIT）：工作流图用它的设计系统绘制。
 - **[faster-whisper](https://github.com/SYSTRAN/faster-whisper)**（MIT）：本地语音转写。
 - **[FFmpeg](https://ffmpeg.org/)**（LGPL/GPL，系统安装，不随本项目分发）：盘点、静音检测、EBU R128 响度测量。

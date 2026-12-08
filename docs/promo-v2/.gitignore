@@ -1,0 +1,15 @@
+node_modules
+dist
+.DS_Store
+.env
+
+# Ignore the output video from Git but not videos you import into src/.
+out
+
+# 本机从素材切出的代理片段和截帧，不进仓库
+public/footage
+build
+
+# 本机合成的配乐（30 MB），重新生成：python3 ../promo/music.py public/music.wav --seconds 180
+public/music.wav
+public/voice
