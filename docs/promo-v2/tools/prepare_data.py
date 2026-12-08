@@ -38,7 +38,7 @@ for title, note, lines in ns["S"]:
     items = []
     for l in lines:
         if l.startswith("__PAUSE__"):
-            items.append({"pause": 4.0, "note": l[9:]})
+            items.append({"pause": 3.5, "note": l[9:]})
         else:
             n += 1
             items.append({"id": f"L{n:02d}", "text": l, "sec": round(ns["est"](l), 2)})

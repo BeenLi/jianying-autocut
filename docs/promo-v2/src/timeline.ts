@@ -28,7 +28,7 @@ export type Scene = {
 };
 
 const GAP = 0.3;
-const TAIL = 0.3;
+const TAIL = 0.2;
 let t = 0;
 export const SCENES: Scene[] = data.sections.map((sec, i) => {
   const meta = SCENE_META[i];
