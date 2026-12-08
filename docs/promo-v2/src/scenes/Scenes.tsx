@@ -402,7 +402,7 @@ export const End: React.FC<{ s: Scene }> = () => {
         <div style={{ fontSize: 110, fontWeight: 700, fontFamily: FONT }}>vlog-autocut</div>
         <div style={{ fontSize: 40, color: C.sub }}>Claude Code · Codex · Antigravity 都能用</div>
         <div style={{ fontSize: 40, color: C.accent }}>剪辑和渲染，都在你自己的 Mac 上</div>
-        <div style={{ marginTop: 30, fontSize: 40, fontFamily: MONO, background: "#1c1e24", color: "#e8e8e8", padding: "18px 40px", borderRadius: 14 }}>github.com/BeenLi/vlog-autocut</div>
+        <div style={{ marginTop: 30, fontSize: 40, fontFamily: MONO, background: "#1c1e24", color: "#e8e8e8", padding: "18px 40px", borderRadius: 14 }}>github.com/siliconhiker/vlog-autocut</div>
       </AbsoluteFill>
     </Paper>
   );
