@@ -37,7 +37,7 @@ const Future: React.FC<{ s: Scene }> = ({ s }) => {
       <WorkflowMap future={p} />
       <svg viewBox="0 0 1280 720" style={{ position: "absolute", inset: 0 }}>
         <rect x={40} y={40} width={1216} height={144} fill="none" stroke={C.blue} strokeWidth={4} rx={6} opacity={human * (0.6 + 0.4 * Math.sin(f / 7))} />
-        <text x={1248} y={202} fontSize={16} fill={C.blue} textAnchor="end" opacity={human} fontFamily={FONT}>人：故事 · 拍摄 · 审美</text>
+        <text x={1248} y={202} fontSize={16} fill={C.blue} textAnchor="end" opacity={human} fontFamily={FONT}>创作者的灵魂：故事 · 拍摄 · 审美</text>
       </svg>
     </AbsoluteFill>
   );
