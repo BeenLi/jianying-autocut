@@ -9,7 +9,7 @@ from PIL import Image, ImageDraw, ImageFilter
 
 REPO = sys.argv[1]
 OUT = os.path.join(REPO, "docs", "examples")
-sys.path.insert(0, os.path.join(REPO, "skills", "jianying-autocut", "scripts"))
+sys.path.insert(0, os.path.join(REPO, "skills", "vlog-autocut", "scripts"))
 import sync  # noqa: E402
 
 os.makedirs(os.path.join(OUT, "thumbs"), exist_ok=True)
