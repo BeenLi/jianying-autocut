@@ -45,9 +45,9 @@ for title,note,lines in S:
     for l in lines:
         if l.startswith("__PAUSE__"):
             out.append(f"*（这里停一下：{l[9:]}）*"); out.append(""); tot+=4; continue
-        n+=1; s=est(l); tot+=s+0.6
+        n+=1; s=est(l); tot+=s+0.4
         out.append(f"**L{n:02d}** {l}  "); out.append(f"<small>约 {round(s)} 秒</small>"); out.append("")
-    tot+=1.5
+    tot+=0.9
 tot+=3  # 标题卡 + 片尾
 out[2]=f"- 共 {n} 句，旁白约 {round(sum(est(l) for _,_,ls in S for l in ls if not l.startswith('__'))) } 秒；加上停顿和画面，成片约 {int(tot//60)} 分 {int(tot%60):02d} 秒"
 open(__import__("os").path.join(__import__("os").path.dirname(__file__),"旁白稿.md"),"w").write("\n".join(out)+"\n")
