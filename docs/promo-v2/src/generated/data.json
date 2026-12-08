@@ -87,7 +87,7 @@
     },
     {
      "id": "L10",
-     "text": "BGM 从我的曲库里挑，白天、夜路、结尾一首接一首。",
+     "text": "这次 BGM 从我的曲库里挑，白天、夜路、结尾各一首。",
      "sec": 5.89
     }
    ]
@@ -97,8 +97,8 @@
    "items": [
     {
      "id": "L11",
-     "text": "它写好旁白稿，我照着念，就像现在这样。",
-     "sec": 4.7
+     "text": "Agent 写好旁白稿，沟通对齐后我照着念，就像现在这样。",
+     "sec": 6.14
     }
    ]
   },
@@ -166,8 +166,8 @@
    "items": [
     {
      "id": "L19",
-     "text": "vlog-autocut，Claude Code、Codex、Antigravity 都能用；剪辑和渲染，都在你自己的 Mac 上。",
-     "sec": 7.9
+     "text": "vlog-autocut，Claude Code、Codex、Antigravity 都能用；剪辑和渲染，都在你自己的电脑上。",
+     "sec": 7.95
     }
    ]
   }
