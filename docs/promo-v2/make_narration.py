@@ -31,13 +31,13 @@ S=[("0 开场","标题卡出来后开始念",[
 "以后，更聪明的 Agent 会自己编排这些活，用不着这些 SOP 和 harness。",
 "但最上面这一行，故事、拍摄和审美，短时间里还得靠人自己。"]),
 ("11 片尾",None,[
-"jianying-autocut，Claude Code、Codex、Antigravity 都能用；剪辑和渲染，都在你自己的 Mac 上。"]),
+"vlog-autocut，Claude Code、Codex、Antigravity 都能用；剪辑和渲染，都在你自己的 Mac 上。"]),
 ]
 def est(t):
     words=re.findall(r"[A-Za-z][A-Za-z\-\.]*",t); rest=re.sub(r"[A-Za-z][A-Za-z\-\.]*","",t)
     han=len(re.findall(r"[一-鿿]",rest)); punct=len(re.findall(r"[，。：；、]",rest))
     return han/4.05+len(words)*0.45+punct*0.25
-out=["# jianying-autocut 宣传片 2.0 — 旁白稿","","__SUM__","","> 照着念的稿子。一段录一个文件，文件名用段号开头（如 `03 定调.m4a`）；念错了停一下重说整句，剪的时候取最后一遍。语速按平时说话就行，画面跟着你的录音走，时长由录音决定。英文照常读：Agent、BGM、Whisper、Markdown、jianying-autocut（读作 jianying auto cut）。",""]
+out=["# vlog-autocut 宣传片 2.0 — 旁白稿","","__SUM__","","> 照着念的稿子。一段录一个文件，文件名用段号开头（如 `03 定调.m4a`）；念错了停一下重说整句，剪的时候取最后一遍。语速按平时说话就行，画面跟着你的录音走，时长由录音决定。英文照常读：Agent、BGM、Whisper、Markdown、vlog-autocut（读作 vlog auto cut）。",""]
 n=0; tot=0
 for title,note,lines in S:
     out.append(f"## {title}"); out.append("")

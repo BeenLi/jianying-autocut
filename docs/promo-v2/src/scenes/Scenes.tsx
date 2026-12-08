@@ -14,7 +14,7 @@ export const Cold: React.FC<{ s: Scene }> = () => {
       <AbsoluteFill style={{ opacity: o }}>
         <Paper>
           <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", gap: 26 }}>
-            <div style={{ fontSize: 34, letterSpacing: 8, color: C.accent }}>JIANYING-AUTOCUT 2.0</div>
+            <div style={{ fontSize: 34, letterSpacing: 8, color: C.accent }}>VLOG-AUTOCUT 2.0</div>
             <div style={{ fontSize: 96, fontWeight: 700 }}>一次完整的出片</div>
             <div style={{ fontSize: 40, color: C.sub }}>拍摄前 → 拍摄 → 定调 → Agent 剪 → 打磨 → 发布</div>
           </AbsoluteFill>
@@ -399,10 +399,10 @@ export const End: React.FC<{ s: Scene }> = () => {
   return (
     <Paper>
       <AbsoluteFill style={{ justifyContent: "center", alignItems: "center", gap: 30, opacity: sp }}>
-        <div style={{ fontSize: 110, fontWeight: 700, fontFamily: FONT }}>jianying-autocut</div>
+        <div style={{ fontSize: 110, fontWeight: 700, fontFamily: FONT }}>vlog-autocut</div>
         <div style={{ fontSize: 40, color: C.sub }}>Claude Code · Codex · Antigravity 都能用</div>
         <div style={{ fontSize: 40, color: C.accent }}>剪辑和渲染，都在你自己的 Mac 上</div>
-        <div style={{ marginTop: 30, fontSize: 40, fontFamily: MONO, background: "#1c1e24", color: "#e8e8e8", padding: "18px 40px", borderRadius: 14 }}>github.com/BeenLi/jianying-autocut</div>
+        <div style={{ marginTop: 30, fontSize: 40, fontFamily: MONO, background: "#1c1e24", color: "#e8e8e8", padding: "18px 40px", borderRadius: 14 }}>github.com/BeenLi/vlog-autocut</div>
       </AbsoluteFill>
     </Paper>
   );
