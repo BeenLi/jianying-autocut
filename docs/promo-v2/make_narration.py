@@ -31,7 +31,7 @@ S=[("0 开场","标题卡出来后开始念",[
 "以后，更聪明的 Agent 会自己编排这些活，用不着这些 SOP 和 harness。",
 "但最上面这一行，故事、拍摄和审美，是创作者给作品注入的灵魂；至少现在，我还想自己留着。"]),
 ("11 片尾",None,[
-"vlog-autocut，Claude Code、Codex、Antigravity 都能用；剪辑和渲染，都在你自己的电脑上。"]),
+"vlog-autocut，主流 Agent 都能用，剪辑和渲染都在你自己的电脑上。"]),
 ]
 def est(t):
     words=re.findall(r"[A-Za-z][A-Za-z\-\.]*",t); rest=re.sub(r"[A-Za-z][A-Za-z\-\.]*","",t)
