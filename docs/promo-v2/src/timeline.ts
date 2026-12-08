@@ -6,17 +6,17 @@ export const s2f = (s: number) => Math.round(s * FPS);
 
 // 各段：在工作流图上对应哪一步，开头先在整张图上流多久（秒）
 const SCENE_META: { id: string; step?: keyof typeof STEPS; lead: number; pre?: number }[] = [
-  { id: "Cold", lead: 0, pre: 1.2 }, // 标题卡先亮 1.2 秒，再念第一句
-  { id: "ShootPlan", step: "ShootPlan", lead: 1.6 },
-  { id: "Shoot", step: "Shoot", lead: 1.6, pre: 3 }, // 现场镜头先走 3 秒
-  { id: "Tone", step: "Tone", lead: 1.6 },
-  { id: "Understand", step: "Understand", lead: 1.8 },
-  { id: "Story", step: "Story", lead: 1.6 },
-  { id: "Voice", step: "Voice", lead: 1.6 },
-  { id: "Draft", step: "Draft", lead: 2.0 },
-  { id: "Polish", step: "Polish", lead: 2.4 },
-  { id: "Publish", step: "Publish", lead: 1.6 },
-  { id: "Future", lead: 1.0 },
+  { id: "Cold", lead: 0, pre: 0.8 }, // 标题卡先亮 0.8 秒，再念第一句
+  { id: "ShootPlan", step: "ShootPlan", lead: 1.2 },
+  { id: "Shoot", step: "Shoot", lead: 1.2 },
+  { id: "Tone", step: "Tone", lead: 1.2 },
+  { id: "Understand", step: "Understand", lead: 1.2 },
+  { id: "Story", step: "Story", lead: 1.2 },
+  { id: "Voice", step: "Voice", lead: 1.2 },
+  { id: "Draft", step: "Draft", lead: 1.4 },
+  { id: "Polish", step: "Polish", lead: 1.6 },
+  { id: "Publish", step: "Publish", lead: 1.2 },
+  { id: "Future", lead: 0.6 },
   { id: "End", lead: 0.4 },
 ];
 
@@ -27,8 +27,8 @@ export type Scene = {
   lines: Line[]; pauses: { from: number; dur: number }[];
 };
 
-const GAP = 0.6;
-const TAIL = 0.5;
+const GAP = 0.3;
+const TAIL = 0.3;
 let t = 0;
 export const SCENES: Scene[] = data.sections.map((sec, i) => {
   const meta = SCENE_META[i];
@@ -41,12 +41,12 @@ export const SCENES: Scene[] = data.sections.map((sec, i) => {
       pauses.push({ from: at, dur: s2f(it.pause) });
       at += s2f(it.pause) + s2f(GAP);
     } else {
-      const dur = s2f(it.sec! + 0.2);
+      const dur = s2f(it.sec! + 0.1);
       lines.push({ id: it.id!, text: it.text!, from: at, dur });
       at += dur + s2f(GAP);
     }
   }
-  const dur = Math.max(at + s2f(TAIL), lead + pre + s2f(2));
+  const dur = Math.max(at + s2f(TAIL), lead + pre + s2f(1.5));
   const scene = { id: meta.id, title: sec.title.replace(/^\d+ /, ""), step: meta.step, from: t, dur, lead, pre, lines, pauses };
   t += dur;
   return scene;

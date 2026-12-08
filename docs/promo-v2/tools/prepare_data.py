@@ -45,25 +45,37 @@ for title, note, lines in ns["S"]:
     sections.append({"title": title, "items": items})
 
 notes = json.loads((W / "scene_notes.json").read_text(encoding="utf-8"))
-brief = [{"clip": c, "text": notes[c][0]["description"]} for c in ["c012", "c017", "c055", "c063", "c029", "c095"]]
-speech = ["每次感觉都要在这个长安服务区醒一下", "然后让大家下来上个厕所啊什么的", "我本来是来标毅拉练的", "结果发现在这儿遛弯，全是人"]
+# 看懂素材：挑不露脸的 12 段，缩略图不打码（public/footage/brief/，人工看过）
+SHEET = ["c009", "c011", "c012", "c013", "c014", "c017", "c020", "c055", "c071", "c076", "c084", "c100"]
+brief = [{"clip": c, "text": notes[c][0]["description"].split("（")[0]} for c in SHEET]
+# Whisper 原样输出（带错字），记下是哪一段、第几秒
+sp = json.loads((W / "speech.json").read_text(encoding="utf-8"))
+def seg(c, i=0):
+    v = sp[c]; v = v.get("segments", v) if isinstance(v, dict) else v
+    return {"clip": c, "at": v[i]["start"], "text": v[i]["text"].rstrip("，, ")}
+speech = [seg("c009"), seg("c013"), seg("c014"), seg("c071")]
 
 plan = json.loads((W / "narration_plan.json").read_text(encoding="utf-8"))
 chapters = [c["title"] for c in plan["chapters"]]
-items = [{"id": it["id"], "type": "旁白" if it["type"] == "line" else "原声", "text": it.get("text", ""),
-          "clips": [v["clip_id"] for v in it.get("visuals", [])]}
-         for it in plan["items"] if it["id"] in ("L02", "L03", "L52", "L53", "L07") and it.get("text")]
+# 剪辑确认.md 里「2 出发」这一章，按文件里的顺序
+items = [{"id": it["id"], "type": "旁白" if it["type"] == "line" else "原声", "text": it.get("text") or it.get("reason", ""),
+          "clips": [v["clip_id"] for v in it.get("visuals", [])] or ([it["clip_id"]] if it.get("clip_id") else [])}
+         for it in plan["items"] if it.get("chapter") == "ch2"]
 
 ana = {a["path"]: a for a in json.loads((W / "bgm_analysis.json").read_text(encoding="utf-8"))}
 bgm = []
 for f in sorted((W / "bgm").glob("*.mp3")):
     a = next((v for k, v in ana.items() if pathlib.Path(k).stem.split(" - ")[-1].split(" (")[0] in f.stem), None)
-    bgm.append({"name": re.sub(r"^\d+_", "", f.stem).replace("_", " · "), "peaks": peaks(f),
+    dur = float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(f)],
+                               capture_output=True, text=True, check=True).stdout)
+    bgm.append({"name": re.sub(r"^\d+_", "", f.stem).replace("_", " · "), "peaks": peaks(f), "len": round(dur, 2),
                 "tempo": a and round(a["tempo"]), "dur": a and a["dur_s"], "sections": a and a["sections"]})
 
 voice = [{"name": f.stem, "peaks": peaks(f, 120)} for f in sorted((M / "旁白").glob("*.m4a"))]
 
-out = {"sections": sections, "brief": brief, "speech": speech, "chapters": chapters, "plan": items, "bgm": bgm, "voice": voice}
+# 成片里每章大概从第几秒开始（8:26 的成片），BGM 首尾相接铺满
+chapter_starts = [0, 42, 75, 150, 190, 232, 300, 364.5, 426, 506]
+out = {"chapter_starts": chapter_starts, "sections": sections, "brief": brief, "speech": speech, "chapters": chapters, "plan": items, "bgm": bgm, "voice": voice}
 (HERE / "src" / "generated").mkdir(exist_ok=True)
 (HERE / "src" / "generated" / "data.json").write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding="utf-8")
 print(f"{n} 句旁白，{len(bgm)} 首 BGM，{len(voice)} 段录音 → src/generated/data.json")
