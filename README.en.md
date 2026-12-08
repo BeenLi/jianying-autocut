@@ -15,14 +15,14 @@
   <img alt="JianYing Pro 11.6" src="https://img.shields.io/badge/JianYing%20Pro-11.6-081431?style=flat-square">
   <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
   <img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-bf4520?style=flat-square">
-  <a href="https://github.com/BeenLi/vlog-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/BeenLi/vlog-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
+  <a href="https://github.com/siliconhiker/vlog-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/siliconhiker/vlog-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
 https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 <p align="center"><sub>60-second demo (in Chinese): 62 raw clips → inventory and scoring → the agent reads the frames, Whisper transcribes speech → story → shot plan → JianYing draft. The footage comes from a real hike on Mount Lu, with faces blurred.
-⬇ <a href="https://github.com/BeenLi/vlog-autocut/raw/main/docs/promo/promo.mp4">Download mp4</a></sub></p>
+⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo/promo.mp4">Download mp4</a></sub></p>
 
 <details>
 <summary>No video player? Click here for the GIF version</summary>
@@ -151,20 +151,20 @@ Pick one of three ways:
 
 ```bash
 # 1. skills CLI: installs into the agent you use; update later with `npx skills update -g`
-npx skills add BeenLi/vlog-autocut -g -a claude-code    # Claude Code: ~/.claude/skills/
-npx skills add BeenLi/vlog-autocut -g -a codex          # Codex: ~/.codex/skills/
-npx skills add BeenLi/vlog-autocut -g -a antigravity    # Antigravity: ~/.gemini/antigravity/skills/
+npx skills add siliconhiker/vlog-autocut -g -a claude-code    # Claude Code: ~/.claude/skills/
+npx skills add siliconhiker/vlog-autocut -g -a codex          # Codex: ~/.codex/skills/
+npx skills add siliconhiker/vlog-autocut -g -a antigravity    # Antigravity: ~/.gemini/antigravity/skills/
 ```
 
 ```text
 # 2. Claude Code only: install as a plugin; the skill name gets the plugin prefix (vlog-autocut:vlog-autocut)
-/plugin marketplace add BeenLi/vlog-autocut
+/plugin marketplace add siliconhiker/vlog-autocut
 /plugin install vlog-autocut@vlog-autocut
 ```
 
 ```bash
 # 3. git clone + symlink, for development: repo changes take effect immediately (link into your agent's skills folder, see option 1)
-git clone https://github.com/BeenLi/vlog-autocut.git && cd vlog-autocut
+git clone https://github.com/siliconhiker/vlog-autocut.git && cd vlog-autocut
 mkdir -p ~/.claude/skills
 ln -sfn "$PWD/skills/vlog-autocut" ~/.claude/skills/vlog-autocut
 ```

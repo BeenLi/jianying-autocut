@@ -1,7 +1,7 @@
 {
   "name": "vlog-autocut",
   "owner": {
-    "name": "BeenLi"
+    "name": "siliconhiker"
   },
   "metadata": {
     "description": "Claude Code skill that turns a folder of vlog / travel footage into a story-driven rough-cut draft for JianYing Pro (剪映专业版 11.6, macOS)."

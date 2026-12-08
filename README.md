@@ -15,14 +15,14 @@
   <img alt="剪映专业版 11.6" src="https://img.shields.io/badge/%E5%89%AA%E6%98%A0%E4%B8%93%E4%B8%9A%E7%89%88-11.6-081431?style=flat-square">
   <a href="https://www.python.org/"><img alt="Python 3.10+" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white"></a>
   <img alt="Agent Skills" src="https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Antigravity-bf4520?style=flat-square">
-  <a href="https://github.com/BeenLi/vlog-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/BeenLi/vlog-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
+  <a href="https://github.com/siliconhiker/vlog-autocut/actions/workflows/test.yml"><img alt="test" src="https://img.shields.io/github/actions/workflow/status/siliconhiker/vlog-autocut/test.yml?branch=main&style=flat-square&label=test"></a>
   <a href="./LICENSE"><img alt="License MIT" src="https://img.shields.io/badge/License-MIT-1F6FEB?style=flat-square"></a>
 </p>
 
 https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 <p align="center"><sub>60 秒演示：62 段原始素材 → 盘点打分 → Agent 看画面、Whisper 听语音 → 写故事 → 分镜 → 剪映草稿。演示素材来自一次真实的庐山徒步，人脸已打码。
-⬇ <a href="https://github.com/BeenLi/vlog-autocut/raw/main/docs/promo/promo.mp4">下载 mp4</a></sub></p>
+⬇ <a href="https://github.com/siliconhiker/vlog-autocut/raw/main/docs/promo/promo.mp4">下载 mp4</a></sub></p>
 
 <details>
 <summary>看不到播放器？点这里看 GIF 版</summary>
@@ -151,20 +151,20 @@ https://github.com/user-attachments/assets/e7c27388-6343-4862-a71c-0ee0be00a2b0
 
 ```bash
 # 1. skills CLI：装到你用的 Agent 里；以后用 `npx skills update -g` 更新
-npx skills add BeenLi/vlog-autocut -g -a claude-code    # Claude Code：~/.claude/skills/
-npx skills add BeenLi/vlog-autocut -g -a codex          # Codex：~/.codex/skills/
-npx skills add BeenLi/vlog-autocut -g -a antigravity    # Antigravity：~/.gemini/antigravity/skills/
+npx skills add siliconhiker/vlog-autocut -g -a claude-code    # Claude Code：~/.claude/skills/
+npx skills add siliconhiker/vlog-autocut -g -a codex          # Codex：~/.codex/skills/
+npx skills add siliconhiker/vlog-autocut -g -a antigravity    # Antigravity：~/.gemini/antigravity/skills/
 ```
 
 ```text
 # 2. 只限 Claude Code：用插件装；技能名会带插件前缀（vlog-autocut:vlog-autocut）
-/plugin marketplace add BeenLi/vlog-autocut
+/plugin marketplace add siliconhiker/vlog-autocut
 /plugin install vlog-autocut@vlog-autocut
 ```
 
 ```bash
 # 3. git clone + 软链，适合开发：改了仓库立即生效（目标目录换成你用的 Agent 的技能目录，见第 1 种）
-git clone https://github.com/BeenLi/vlog-autocut.git && cd vlog-autocut
+git clone https://github.com/siliconhiker/vlog-autocut.git && cd vlog-autocut
 mkdir -p ~/.claude/skills
 ln -sfn "$PWD/skills/vlog-autocut" ~/.claude/skills/vlog-autocut
 ```
