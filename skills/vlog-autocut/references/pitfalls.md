@@ -13,7 +13,7 @@
 | 库版本 | aoguai/pyJianYingDraft 锁定提交 69cee12（0.3.0）。`injected_material` 依赖库内部字段，升级前先跑一遍 build 自检 | `build.py` 头部 |
 | 抽帧速度 | 4K 10-bit HEVC 软解 seek 单帧 ~20s；`-skip_frame nokey` 只解关键帧 ~0.4s（取到 t 之前最近的关键帧，打分够用） | `frames.grab` |
 | 判糊 | 拉普拉斯方差要和本段素材自己的中位数比：室内 / 雾天清晰帧也只有晴天外景的 1/10，按全局排名会整段误杀 | `frames.judge` |
-| 理解素材 | Claude 能看图但听不到声音，所以画面由 Claude 看联系表写 `scene_notes.json`（写成文件，换会话不丢），语音用本地 Whisper。联系表的秒数是四舍五入的，`orient.py` 换回 `frames.csv` 的精确时间，否则 `plan.py` 匹配不到坏帧 | `notes.py`、`transcribe.py`、`orient.py` |
+| 理解素材 | Agent 能看图但听不到声音，所以画面由 Agent 看联系表写 `scene_notes.json`（写成文件，换会话不丢），语音用本地 Whisper。联系表的秒数是四舍五入的，`orient.py` 换回 `frames.csv` 的精确时间，否则 `plan.py` 匹配不到坏帧 | `notes.py`、`transcribe.py`、`orient.py` |
 | 抽帧时间 | `-skip_frame nokey -ss t` 取到的是 t 之后的下一个关键帧，不是之前的（实测）。抽帧点要先对齐到真实关键帧，并从略早处 seek，否则联系表标注和画面对不上，pin 和坏帧的时间都会偏 | `frames.snap_to_keyframes`、`frames.grab` |
 | 场景切换抽帧 | 固定间隔会漏掉短场景，所以在相邻关键帧差异超过 0.4 的地方补帧；只解关键帧，4K 也快。手持晃动可能误报，所以补的帧最多翻一倍，优先留差异最大的。关键帧间隔长的素材（实测 libx264 默认约 8 秒）只能看到关键帧上的画面，可能漏掉很短的场景 | `frames.merge_times` |
 | 切点 | `speech.json` 有句子时间，但 `plan.py` 目前只吸附 ffmpeg 测的静音段，还没用上句子时间 | `plan.snap_to_silence` |

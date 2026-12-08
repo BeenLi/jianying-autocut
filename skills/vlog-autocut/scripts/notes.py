@@ -2,11 +2,11 @@
 # requires-python = ">=3.10"
 # dependencies = []
 # ///
-"""第 3 步 场景描述：校验 Claude 写的 scene_notes.json，合并语音生成 footage_brief.md
+"""第 3 步 场景描述：校验 Agent 写的 scene_notes.json，合并语音生成 footage_brief.md
 
 用法: uv run --script notes.py --work W
 
-scene_notes.json 由 Claude 看联系表时写，可以分批写，时间是素材内秒：
+scene_notes.json 由 Agent 看联系表时写，可以分批写，时间是素材内秒：
   {"c001": [{"start": 0, "end": 12, "description": "石阶上山，雾很大"}]}
 
 全部素材都写完且没有错误时，生成 footage_brief.md（每段素材的画面 + 语音，按时间排），退出码 0。

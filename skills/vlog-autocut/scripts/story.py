@@ -5,7 +5,7 @@
 """第 4 步 故事脚本 → story_plan.json（第 5 步唯一认的格式）
 
 用法:
-  uv run --script story.py --work W --check               # 校验 Claude 写的 story_plan.json 并打印
+  uv run --script story.py --work W --check               # 校验 Agent 写的 story_plan.json 并打印
   uv run --script story.py --work W --default --chapters 5  # 没写故事：按拍摄时间间隔切章（兜底）
 """
 import argparse
