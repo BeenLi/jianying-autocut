@@ -1,4 +1,8 @@
 import data from "./generated/data.json";
+import voice from "./generated/voice.json";
+
+// 有录音就按录音的真实长度排；没有就按语速估算
+export const VOICE = voice as Record<string, number>;
 import type { STEPS } from "./map/graph";
 
 export const FPS = 30;
@@ -41,7 +45,7 @@ export const SCENES: Scene[] = data.sections.map((sec, i) => {
       pauses.push({ from: at, dur: s2f(it.pause) });
       at += s2f(it.pause) + s2f(GAP);
     } else {
-      const dur = s2f(it.sec! + 0.1);
+      const dur = VOICE[it.id!] ? s2f(VOICE[it.id!]) : s2f(it.sec! + 0.1);
       lines.push({ id: it.id!, text: it.text!, from: at, dur });
       at += dur + s2f(GAP);
     }

@@ -2,7 +2,7 @@ import { Audio } from "@remotion/media";
 import { AbsoluteFill, interpolate, Sequence, staticFile, useCurrentFrame } from "remotion";
 import { WorkflowMap } from "./map/WorkflowMap";
 import { Cold, Draft, End, Polish, Publish, Shoot, ShootPlan, Story, Tone, Understand, Voice } from "./scenes/Scenes";
-import { SCENES, TOTAL, type Scene } from "./timeline";
+import { SCENES, TOTAL, VOICE, type Scene } from "./timeline";
 import { C, Caption, clamp, FONT } from "./ui";
 
 const BODY: Record<string, React.FC<{ s: Scene }>> = { Cold, ShootPlan, Shoot, Tone, Understand, Story, Voice, Draft, Polish, Publish, End };
@@ -43,10 +43,15 @@ const Future: React.FC<{ s: Scene }> = ({ s }) => {
   );
 };
 
+// 在 [a, b] 区间里为 1，两头各用 8 帧淡进淡出，避免音量跳变
+const ramp = (wins: number[][], fr: number) => Math.max(0, ...wins.map(([a, b]) => Math.min(1, Math.max(0, Math.min(fr - a, b - fr) / 8))));
+
 export const Promo: React.FC = () => {
   const polish = SCENES.find((x) => x.id === "Polish")!;
   const p = polish.pauses[0];
   const quiet = [polish.from + p.from - 10, polish.from + p.from + p.dur + 10];
+  // 旁白说话时把配乐压低
+  const talk = SCENES.flatMap((s) => s.lines.map((l) => [s.from + l.from - 6, s.from + l.from + l.dur + 6]));
   return (
     <AbsoluteFill style={{ background: C.bg }}>
       {SCENES.map((s) => (
@@ -54,15 +59,16 @@ export const Promo: React.FC = () => {
           {s.id === "Future" ? <Future s={s} /> : <Shell s={s} />}
         </Sequence>
       ))}
-      {/* 旁白位置：先用旁白稿原文做字幕，录音放进来后按录音重排 */}
+      {/* 旁白：你的录音（public/voice，按录音长度排），字幕是旁白稿原文 */}
       {SCENES.flatMap((s) => s.lines.map((l) => (
         <Sequence key={l.id} name={`${l.id} 旁白`} from={s.from + l.from} durationInFrames={l.dur}>
           <Caption text={l.text} dur={l.dur} />
+          {VOICE[l.id] ? <Audio src={staticFile(`voice/${l.id}.wav`)} /> : null}
         </Sequence>
       )))}
       {/* 本机合成的原创配乐；打磨段放快切开场原片时让开 */}
       <Sequence name="配乐" durationInFrames={TOTAL}>
-        <Audio src={staticFile("music.wav")} volume={(fr) => (fr > quiet[0] && fr < quiet[1] ? 0.05 : 0.32) * interpolate(fr, [0, 30, TOTAL - 45, TOTAL], [0, 1, 1, 0], clamp)} />
+        <Audio src={staticFile("music.wav")} volume={(fr) => (0.3 - Math.max(0.2 * ramp(talk, fr), 0.25 * ramp([quiet], fr))) * interpolate(fr, [0, 30, TOTAL - 45, TOTAL], [0, 1, 1, 0], clamp)} />
       </Sequence>
     </AbsoluteFill>
   );

@@ -12,3 +12,4 @@ build
 
 # 本机合成的配乐（30 MB），重新生成：python3 ../promo/music.py public/music.wav --seconds 180
 public/music.wav
+public/voice
