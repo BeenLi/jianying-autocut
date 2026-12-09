@@ -52,6 +52,16 @@ What the cut can become depends on what you shot: the scripts can pick and arran
 
 **Local files are the single source of truth.** The shooting script and the arrangement are JSON files in the footage folder, with Markdown files generated for people: `拍摄脚本.md` (the shooting script: take it with you, tick shots if you like, jot notes), `剪辑确认.md` (the edit confirmation: confirm item by item) and a read-only `旁白稿.md` (the narration script to read from when you record). Any Markdown editor on a phone can tick and edit them; `sync.py` then reads your changes back into the JSON and lists what changed, and lines it cannot understand are reported instead of being silently dropped. No claude.ai account is needed, and other agents can use the same files.
 
+### Where this is heading
+
+<p align="center">
+  <img alt="The future workflow: the top row, you (what to shoot, shooting, setting the tone, recording narration, polishing, publishing), stays the same; the agent and local-script rows below merge into one block, the future agent orchestrating on its own" src="docs/future.png" width="100%">
+</p>
+
+The middle two rows of the workflow diagram (the agent and the local scripts) work today because an agent follows a set of local scripts and an SOP: which step comes first, which file to hand over, how to check its own work, all written down in the skill. Smarter agents will plan this work on their own (understanding the footage, writing the story, choosing BGM, the opening, the dry run, the draft, the cover and tags) without the SOP and the harness, and many of the rules in this repository will thin out.
+
+The top row will not change. What story to tell, what to shoot and what looks good are what a creator puts into the work; for now, at least, I want to keep that part for myself.
+
 ### What the three Markdown files look like
 
 An example from a made-up two-day hike (the thumbnails are placeholder colour blocks, not real footage). The files are in [docs/examples/](docs/examples/); the screenshots show them rendered, roughly as a Markdown app on a phone shows them.
