@@ -40,6 +40,7 @@
 | **2&nbsp;抽帧打分**<br><sub>`frames.py`</sub> | 每 8 秒抽关键帧，判糊、判曝光，拼联系表 | `frames.csv` `contact/` |
 | **3&nbsp;看懂素材**<br><sub>Agent · `transcribe.py` · `notes.py` · `orient.py`</sub> | Agent 看联系表写场景描述、判方向；本地 Whisper 转写语音，不额外收费 | `footage_brief.md`、`orientation.json` |
 | **4&nbsp;写故事**<br><sub>Agent</sub> | 钩子 / 铺垫 / 转折 / 高潮 / 收尾，写成一项一项的编排。有拍摄脚本时改为把素材对到镜头上 | `narration_plan.json` |
+| **4.5&nbsp;训练片头**<br><sub>Agent · `training.py`</sub> | 训练题材（跑步 / 力量 / 骑行）：用动画交代场地和训练计划，有 GPX 时一笔画出轨迹（按计划距离截掉忘停表多出来的一段），登记成素材放在最前面 | `training/*_训练片头_*.mp4` |
 | **4.5&nbsp;快切开场**<br><sub>Agent · `opening.py`</sub> | 选了快切开场时：Agent 挑美景 / 题材看点（徒步是路难）/ 故事 / 意外的镜头排成节拍表，一句原声起势、越切越快、黑场后落标题，配原创 BGM | `opening/*_快切开场_*.mp4` |
 | **5&nbsp;试排**<br><sub>`narrate.py --dry-run` · `beatsync.py --analyze` · `sync.py`</sub> | 自动挑镜头、避坏帧、卡点，算出每一项多长；生成一份给你看和改的 Markdown | `剪辑确认.md` |
 | **6&nbsp;打磨**<br><sub>你 · Agent · `sync.py`</sub> | 和 Agent 一起改：在 `剪辑确认.md` 里或直接跟 Agent 说，修正编排的错误、故事表达的偏差，改时长、换画面、确认转场和特效；`剪辑确认.md` 是剪辑大纲，动起来观感如何，在剪映里看成片最直接：第 7 步生成草稿后打开看（含快切开场），有意见照样说。改动读回后重新试排、重新生成，来回迭代到你满意 | — |
@@ -135,6 +136,7 @@
 | 转场、特效、滤镜 | ✅ | Agent 只在故事节点建议，你在 Markdown 里逐个勾选确认 |
 | 画中画：路线轨迹 | ✅ | 有手表或 App 导出的 GPX 轨迹时：右上角的小地图随镜头实时更新里程、爬升和用时，底部是带路标的海拔进度条。只支持横屏 |
 | 画中画：两段视频同框 | ✅ | 把两个时间、两个地方的画面放进同一个画面：左右或上下分屏（可指定每段取画面的哪一部分），或一段缩成小窗叠在一角 |
+| 训练模板 | ✅ | 跑步 / 力量 / 骑行：不录旁白，用画面上方的说明文字讲（第几公里、配速、在练什么）；片头动画交代场地和训练计划；正片简单切；人声留不留由你定；专属封面写明日期、场地和训练内容 |
 | 片头制作 | ✅ 快切开场 | 开场风格是一个可选项，当前支持一种：越切越快的快切开场，自带原创 BGM 和标题，可用一句原声起头；也可以选不要开场。正片 BGM 自动从开场之后开始 |
 | ↳ 更多片头风格 | 🚧 待支持 | （占位，后续补充） |
 | 小红书封面和话题标签 | ✅ | 封面：主图 + 标题 + 小图，从成片用的素材里截帧，也可以用照片；标签：按本期主题配 10 个 |
@@ -250,7 +252,7 @@ uv run --script $S/narrate.py --work $W --draft          # 有旁白稿时加 --
 skills/vlog-autocut/                技能本体（npx skills / 插件安装的就是这个文件夹）
   SKILL.md                              给 Agent 的使用说明（技能入口）
   scripts/                              probe · frames · transcribe · notes · orient · story · match · plan · narrate · sync · sdr · beatsync · loudness · build · draft_cover · opening · route · cover · common
-  references/                           写故事的思路（story_plan.md）、拍摄脚本和两份 Markdown（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
+  references/                           写故事的思路（story_plan.md）、拍摄脚本和两份 Markdown（shoot_plan.md）、编排格式（narration.md）、快切开场（opening.md）、训练模板（training.md）、路线轨迹叠层（route.md）、实测踩坑（pitfalls.md）
   assets/                               转场 / 特效 / 滤镜目录（fx_catalog.json）
   vendor/video-script-refs/             收录的 video-script 导演方法文档（MIT，见下方鸣谢）
 .claude-plugin/marketplace.json         Claude Code 插件清单

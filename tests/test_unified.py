@@ -737,6 +737,43 @@ def test_pip_clip_too_short_is_an_error_not_a_freeze():
         _lay(plan, clips)
 
 
+def test_caption_validation():
+    assert _errs(_plan(dict(_named("P1", 4, "c1"), caption="热身 · 动态拉伸"))) == []
+    assert _errs(_plan(dict(_live("V1", "c1", 2, 6), caption={"text": "第 9 公里", "at": 1, "dur": 2}))) == []
+    for cap, why in [({"at": 1}, "caption 缺 text"), ({"text": "x", "at": -1}, "at 要是不小于 0"),
+                     ({"text": "x", "dur": 0.5}, "dur 至少 1 秒"), ({"text": "x", "pos": "top"}, "不认识的键 pos"),
+                     (3, "caption 要写成一句话")]:
+        assert any(why in e for e in _errs(_plan(dict(_named("P1", 4, "c1"), caption=cap)))), why
+
+
+def test_caption_lands_in_track_after_layout():
+    clips = _clips(("c1", 60), ("c2", 60), ("c3", 60))
+    plan = _plan(_named("P0", 4, "c3"),
+                 dict(_named("P1", 10, "c1"), caption="慢跑 9 公里"),
+                 dict(_live("V1", "c2", 20, 25), caption={"text": "最后 1 公里", "at": 1, "dur": 2}))
+    _, track, _ = _lay(plan, clips)
+    a, b = track["captions"]
+    assert a == {"item": "P1", "start_us": us(4), "dur_us": us(6), "text": "慢跑 9 公里"}     # 不写 dur：最多 6 秒
+    assert b == {"item": "V1", "start_us": us(15), "dur_us": us(2), "text": "最后 1 公里"}
+    with pytest.raises(ValueError, match="P1：说明文字从第 9.5s 起"):
+        _lay(_plan(dict(_named("P1", 10, "c1"), caption={"text": "x", "at": 9.5})), clips)
+    assert "captions" not in _lay(_plan(_named("P0", 4, "c3")), _clips(("c3", 60)))[1]
+
+
+def test_build_caption_gets_its_own_text_track(tmp_path, monkeypatch):
+    drafts, work = _build_work(tmp_path, ["vis", "vis", "vis"], {})
+    track = json.loads((work / "narration_track.json").read_text())
+    track["captions"] = [{"item": "P1", "start_us": us(1), "dur_us": us(3), "text": "热身 · 动态拉伸"}]
+    (work / "narration_track.json").write_text(json.dumps(track, ensure_ascii=False))
+    d = _build(monkeypatch, drafts, work)
+    caps = [t for t in d["tracks"] if t.get("name") == "说明文字"]
+    assert len(caps) == 1 and caps[0]["type"] == "text"
+    seg = caps[0]["segments"][0]
+    assert seg["target_timerange"] == {"start": us(1), "duration": us(3)}
+    assert seg["clip"]["transform"]["y"] > 0.5                  # 画面上方，不和底部字幕抢位置
+    assert "热身 · 动态拉伸" in json.dumps(d["materials"]["texts"], ensure_ascii=False)
+
+
 def test_build_split_screen_crops_both_halves_and_adds_a_track(tmp_path, monkeypatch):
     drafts, work = _build_work(tmp_path, ["vis", "vis", "vis"], {})
     track = json.loads((work / "narration_track.json").read_text())

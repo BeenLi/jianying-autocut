@@ -49,6 +49,17 @@ def build_orientation(frames, flip=(), unusable=(), bad=(), graphic=()):
     return {"clips": clips}
 
 
+def keep_rendered(path, frames):
+    """旧 orientation.json 里不在 frames.csv 的素材（opening.py / training.py 登记的开场、片头）原样留下：
+    它们没有抽帧，重跑 orient.py 不该把「图形素材 / 开场」标记冲掉。"""
+    try:
+        with open(path, encoding="utf-8") as f:
+            old = json.load(f).get("clips", {})
+    except (OSError, ValueError, AttributeError):
+        return {}
+    return {cid: d for cid, d in old.items() if cid not in frames}
+
+
 def _ids(s):
     return [x.strip() for x in (s or "").split(",") if x.strip()]
 
@@ -70,6 +81,7 @@ def main():
     except ValueError as e:
         raise SystemExit(str(e))
     path = os.path.join(args.work, "orientation.json")
+    out["clips"].update(keep_rendered(path, frames))
     with open(path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=1)
     print(f"{len(out['clips'])} 段素材有方向标记 → {path}")

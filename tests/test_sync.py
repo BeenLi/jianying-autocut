@@ -521,6 +521,37 @@ def test_pip_unparsed_forms():
         assert any(why in w for _, _, w in e.value.problems), why
 
 
+def _edit_cap():
+    plan = _edit()
+    plan["items"][3]["caption"] = "最后 1 公里 · 4'30"
+    plan["items"][4]["caption"] = {"text": "第 9 公里", "at": 2, "dur": 4}
+    return plan
+
+
+def test_caption_lines_roundtrip():
+    plan = _edit_cap()
+    md = edit_to_md(plan)
+    assert "  - 文字：最后 1 公里 · 4'30" in md and "  - 文字：第 9 公里｜第 2s 起 4s" in md
+    assert md_to_edit(md, plan) == (plan, [])
+
+
+def test_caption_edit_add_change_and_remove():
+    plan = _edit_cap()
+    md = edit_to_md(plan)
+    md = md.replace("  - 文字：最后 1 公里 · 4'30\n", "")
+    md = md.replace("  - 文字：第 9 公里｜第 2s 起 4s", "  - 文字：第 9 公里 · 提速｜3s")
+    md = md.replace("  - 录音：待录", "  - 录音：待录\n  - 文字：热身")
+    new, changes = md_to_edit(md, plan)
+    by = {it["id"]: it for it in new["items"]}
+    assert "caption" not in by["V02"] and any("V02：去掉了说明文字" in c for c in changes)
+    assert by["P01"]["caption"] == {"text": "第 9 公里 · 提速", "dur": 3.0}
+    assert any("P01：说明文字改成「第 9 公里 · 提速」" in c for c in changes)
+    assert by["L02"]["caption"] == "热身"
+    with pytest.raises(Unparsed) as e:
+        md_to_edit(md.replace("  - 文字：热身", "  - 文字：热身｜很久"), plan)
+    assert any("第 2s 起 4s" in w for _, _, w in e.value.problems)
+
+
 # ====================== 素材写得让人看得懂 ======================
 
 NAMES = {"c003": "IMG_5672.MOV", "c007": "VID_20261205_112556.mp4", "c010": "IMG_5700.MOV", "c020": "DJI_0042.MP4"}

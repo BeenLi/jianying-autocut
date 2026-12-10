@@ -35,7 +35,7 @@ from contextlib import nullcontext
 from dataclasses import dataclass, fields
 
 import fx
-from common import (ITEM_LABEL, OPENING_ITEM, OPENING_STYLES, PIP_CORNERS, PIP_KEYS, PIP_SIDES, US, VOICE_ITEMS, VOICES,
+from common import (CAPTION_KEYS, CAPTION_MAX, ITEM_LABEL, caption_of, OPENING_ITEM, OPENING_STYLES, PIP_CORNERS, PIP_KEYS, PIP_SIDES, US, VOICE_ITEMS, VOICES,
                     load_json, split_sub, tts_message, voice_of)
 from plan import (GAP, MIN_KEEP_SCORE, MIN_SHOT, NO_LIMIT, RHYTHMS, _keep_best, _sort, fill, fmt, load_clips, pick_one,
                   place_pin, place_pins, rhythm_reorder, shots_for_clip, write_shots)
@@ -169,6 +169,28 @@ def _check_pip(iid, pip, clip_durs):
     return errs
 
 
+def _check_caption(iid, cap):
+    """说明文字：字符串，或 {text, at?, dur?}（at / dur 是这一项内的秒数）。返回 (errs, warns)。"""
+    if isinstance(cap, str):
+        cap = {"text": cap}
+    if not isinstance(cap, dict):
+        return [f"{iid}：caption 要写成一句话，或 {{\"text\": …, \"at\": 秒, \"dur\": 秒}}"], []
+    errs, warns = [], []
+    extra = sorted(set(cap) - CAPTION_KEYS)
+    if extra:
+        errs.append(f"{iid}：caption 有不认识的键 {'、'.join(extra)}（只能写 {'、'.join(sorted(CAPTION_KEYS))}）")
+    text = cap.get("text")
+    if not isinstance(text, str) or not text.strip():
+        errs.append(f"{iid}：caption 缺 text（画面上要显示的那句话）")
+    elif len(text) > 24:
+        warns.append(f"{iid}：说明文字 {len(text)} 个字，一眼读不完；拆成两项，或缩到 24 字以内")
+    if "at" in cap and (not _isnum(cap["at"]) or cap["at"] < 0):
+        errs.append(f"{iid}：caption 的 at 要是不小于 0 的秒数（从这一项开始算）")
+    if "dur" in cap and (not _isnum(cap["dur"]) or cap["dur"] < 1):
+        errs.append(f"{iid}：caption 的 dur 至少 1 秒")
+    return errs, warns
+
+
 BGM_KEYS = {"path", "gain", "fade", "beatsync", "from", "anchor"}
 
 
@@ -247,6 +269,10 @@ def validate(plan, clip_durs, file_durs, catalog=None):
             errs.append(f"{iid}：bgm 只能是 up 或 drop，不是 {it['bgm']}")
         if it.get("pip") is not None:
             errs += _check_pip(iid, it["pip"], clip_durs)
+        if it.get("caption") is not None:
+            e2, w2 = _check_caption(iid, it["caption"])
+            errs += e2
+            warns += w2
         if "ambient" in it and (it.get("type") != "live" or not isinstance(it["ambient"], bool)):
             errs.append(f"{iid}：ambient（环境声）只能写在原声段上，值是 true / false")
         if it.get("type") in ITEM_LABEL and it["type"] not in allowed and not it.get("skip") \
@@ -1204,6 +1230,20 @@ def layout(plan, clips, speech, silences, file_durs, opts, opening=None, songs=N
                      **{k: v for k, v in pip.items() if k != "at"}})
     if pips:
         track["pip"] = pips
+    caps = []
+    for s in sl:                  # 说明文字：从项首 + at 起，默认显示到项尾、最多 CAPTION_MAX 秒；用卡点之后的最终时间
+        it = items[s["item"]]
+        cap = caption_of(it)
+        if not cap:
+            continue
+        t0 = s["start_us"] + _us(cap["at"])
+        left = s["end_us"] - t0
+        if left < US:
+            raise ValueError(f"{it['id']}：说明文字从第 {cap['at']:g}s 起，这一项只剩 {max(left, 0) / US:.1f}s；把 at 提前或删掉")
+        d = min(left, _us(cap["dur"]) if cap.get("dur") else _us(CAPTION_MAX))
+        caps.append({"item": it["id"], "start_us": t0, "dur_us": d, "text": cap["text"].strip()})
+    if caps:
+        track["captions"] = caps
     if plan.get("voice") is not None:
         track["voice"] = plan["voice"]
     if opening is not None:
@@ -1286,6 +1326,9 @@ def _print_report(plan, rows, track, report, notes, fx_notes=None):
             print(f"      {cid}@{a / US:.1f}s +{d / US:.1f}s{tag}  {note_at(notes, cid, (a + d / 2) / US)[:30]}")
         for x in (fx_notes or {}).get(e["item"], []):
             print(f"      ⤷ {x}")
+        for c in track.get("captions", []):
+            if c["item"] == e["item"]:
+                print(f"      ⤷ 文字「{c['text']}」{fmt(c['start_us'])} 起 {c['dur_us'] / US:.1f}s")
     for iid, why in report["skipped"]:
         print(f"  跳过 {iid}「{items[iid].get('text', '')[:20]}」：{why}")
     for iid, cid, why in report.get("dropped", []):

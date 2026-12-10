@@ -29,7 +29,7 @@ import re
 import shutil
 import sys
 
-from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, load_json, read_csv, voice_of
+from common import OPENING_STYLES, PIP_CORNERS, PIP_SIDES, VOICES, caption_of, load_json, read_csv, voice_of
 
 SHOOT_MD, EDIT_MD, SCRIPT_MD = "拍摄脚本.md", "剪辑确认.md", "旁白稿.md"
 CPS = 4                       # 旁白估时：约 4 字 / 秒
@@ -437,6 +437,40 @@ def _parse_pip(val, bad, clips):
     return p
 
 
+def _cap_text(cap):
+    """说明文字 → 「文字：」后面那一段：只有一句话就只写它；有 at / dur 时加「｜第 2s 起 4s」。"""
+    c = caption_of({"caption": cap})
+    tail = []
+    if c.get("at"):
+        tail.append(f"第 {_num(c['at'])}s 起")
+    if c.get("dur"):
+        tail.append(f"{_num(c['dur'])}s")
+    return c["text"] + ("｜" + " ".join(tail) if tail else "")
+
+
+def _parse_caption(val, bad):
+    """「热身｜第 2s 起 4s」→ caption；只有一句话就是字符串。"""
+    parts = _split(val)
+    text = parts[0].strip()
+    if not text:
+        bad("文字写成「文字：画面上要显示的话」，可以加「｜第 2s 起 4s」")
+        return None
+    if len(parts) == 1:
+        return text
+    cap = {"text": text}
+    rest = " ".join(parts[1:])
+    m_at = re.search(r"第\s*([\d.]+)\s*s?\s*起", rest)
+    m_dur = re.search(r"(?:^|起|\s)\s*([\d.]+)\s*s\s*$", rest)
+    if m_at:
+        cap["at"] = float(m_at.group(1))
+    if m_dur and not (m_at and m_dur.start(1) == m_at.start(1)):
+        cap["dur"] = float(m_dur.group(1))
+    if not m_at and not m_dur:
+        bad("文字后面的时间写成「｜第 2s 起 4s」（这一项内第几秒起、显示几秒），不要就去掉竖线后面的部分")
+        return None
+    return cap
+
+
 def _same_pip(a, b):
     """Markdown 里省略的默认值（取景 0.5、不带声音、小窗 30%）读回来就没有这些键：只差这些算没改。"""
     full = lambda p: {**{"focus": 0.5, "main_focus": 0.5, "audio": False, "size": 0.3, "at": 0}, **p}
@@ -566,6 +600,8 @@ def edit_to_md(plan, notes=None, trial=None, title="", thumbs=None, names=None):
                 subs.append(f"BGM：{BGM_LABEL[it['bgm']]}")
             if it.get("pip"):
                 subs.append(f"同框：{_pip_text(it['pip'], clips)}")
+            if it.get("caption"):
+                subs.append(f"文字：{_cap_text(it['caption'])}")
             out.append(f"- [{box}] **{it['id']}** {head}".rstrip())
             out += [f"  - {s}" for s in subs]
             if thumbs:       # 缩略图：这一项的画面、原声段、自动挑中的镜头、同框的第二段
@@ -753,7 +789,7 @@ def md_to_edit(md, plan, names=None):
                 it["text"] = body
                 if not iid:
                     it["_mode"] = "pool" if "自动挑" in flags else "visuals"
-            for k in ("transition", "effect", "bgm", "reason", "pip"):
+            for k in ("transition", "effect", "bgm", "reason", "pip", "caption"):
                 if not (k == "reason" and typ == "live"):
                     it[f"_had_{k}"] = it.pop(k, None)
             it["_filters"] = {}
@@ -784,6 +820,10 @@ def md_to_edit(md, plan, names=None):
                 p = _parse_pip(_unlabel(val), bad, clips)
                 if p is not None:
                     cur["pip"] = p
+            elif label == "文字":
+                cap = _parse_caption(val, bad)
+                if cap is not None:
+                    cur["caption"] = cap
             elif label == "BGM":
                 if val not in BGM_BACK:
                     bad(f"BGM 只能写 {' / '.join(BGM_BACK)}")
@@ -866,7 +906,10 @@ def _finish_edit(plan, old, new_items, top_fx, changes):
         filters = it.pop("_filters")
         added = it.pop("_added", False)
         mode = it.pop("_mode", None)
-        had = {k: it.pop(f"_had_{k}", None) for k in ("transition", "effect", "bgm", "reason", "pip")}
+        had = {k: it.pop(f"_had_{k}", None) for k in ("transition", "effect", "bgm", "reason", "pip", "caption")}
+        if it.get("caption") is not None and had["caption"] is not None \
+                and caption_of(it) == caption_of({"caption": had["caption"]}):
+            it["caption"] = had["caption"]               # 没改：保留原来的写法（字符串或对象）
         if "pip" not in it and had["pip"]:
             changes.append(f"{iid}：去掉了同框")
         elif it.get("pip") and had["pip"] and _same_pip(it["pip"], had["pip"]):
@@ -935,7 +978,8 @@ def _finish_edit(plan, old, new_items, top_fx, changes):
                 if k in RETRIAL or k in ("transition", "effect"):
                     continue
                 label = {"skip": "跳过" if it.get(k) else "恢复", "ambient": "标成环境声" if it.get(k) else "取消环境声",
-                         "chapter": f"挪到 {it.get(k)}", "text": f"文字改成「{it.get(k)}」"}.get(k, f"{k} 改了")
+                         "chapter": f"挪到 {it.get(k)}", "text": f"文字改成「{it.get(k)}」",
+                         "caption": f"说明文字改成「{caption_of(it)['text']}」" if it.get("caption") else "去掉了说明文字"}.get(k, f"{k} 改了")
                 changes.append(f"{iid}：{label}")
             if "confirmed" not in was and it.get("confirmed") is True:
                 it.pop("confirmed")                       # 旧文件没有这个字段、用户也没动：不平白多写一个键

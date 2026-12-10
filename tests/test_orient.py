@@ -68,3 +68,12 @@ def test_graphic_merges_after_flip_and_unusable():
 def test_graphic_unknown_clip_raises():
     with pytest.raises(ValueError, match="c9"):
         build_orientation({"c1": [1.0]}, graphic=["c9"])
+
+
+def test_rerun_keeps_registered_clips(tmp_path):
+    import json
+    from orient import keep_rendered
+    p = tmp_path / "orientation.json"
+    p.write_text(json.dumps({"clips": {"c007": {"graphic": True, "opening": True}, "c001": {"rotate": 180, "bad": []}}}))
+    assert keep_rendered(str(p), {"c001": [4.0]}) == {"c007": {"graphic": True, "opening": True}}
+    assert keep_rendered(str(tmp_path / "none.json"), {}) == {}

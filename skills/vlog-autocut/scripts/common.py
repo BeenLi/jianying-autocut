@@ -38,6 +38,19 @@ PIP_CORNERS = {"tl": "左上", "tr": "右上", "bl": "左下", "br": "右下"}
 PIP_KEYS = {"layout", "clip_id", "at", "side", "focus", "main_focus", "corner", "size", "audio"}
 PIP_MARGIN = 0.03            # 小窗离画面边缘的距离（占画面宽 / 高的比例）
 PIP_TRACK = "同框"
+# ---------- 说明文字：训练片等不配旁白的片子，用画面上的一行字交代内容 / 地点 / 补充说明 ----------
+CAPTION_KEYS = {"text", "at", "dur"}
+CAPTION_MAX = 6.0            # 不写 dur 时最多显示这么久（这一项更短就到项尾）
+CAPTION_TRACK = "说明文字"
+CAPTION_Y = 0.78             # 画面上方（剪映 transform_y：1 顶 -1 底），避开底部字幕和进度条
+
+
+def caption_of(it):
+    """项上的 caption 统一成 {text, at, dur?}；没写返回 None。写成字符串就是整句、从项首开始。"""
+    c = it.get("caption")
+    if c is None:
+        return None
+    return {"text": c, "at": 0} if isinstance(c, str) else {"at": 0, **c}
 
 
 def split_cells(side):
