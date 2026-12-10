@@ -186,6 +186,13 @@ def timeline(cfg):
     return {"dur": dur, "title": 0.3, "sub": 0.8, "route": (r0, r1), "rows": rows, "row_fill": 0.9}
 
 
+def font_at(path, size, bold=False):
+    """取字体：.ttc 里 index 2 是粗体（冬青黑体 W6）、0 是常规；单个 .ttf / .otf 只有一种。"""
+    from PIL import ImageFont
+    idx = (2 if bold else 0) if path.lower().endswith(".ttc") else 0
+    return ImageFont.truetype(path, size, index=idx)
+
+
 def ease(x):
     x = max(0.0, min(1.0, x))
     return 1 - (1 - x) ** 3
@@ -200,7 +207,7 @@ class Card:
         self.W = res * 16 // 9
         self.k = res / 1080
         self.font = font
-        self.F = lambda size, bold=False: ImageFont.truetype(font, round(size * self.k), index=2 if bold else 0)
+        self.F = lambda size, bold=False: font_at(font, round(size * self.k), bold)
         self.tl = timeline(cfg)
         self.track = track
         self.bounds = seg_bounds(cfg)
@@ -335,7 +342,7 @@ def make_cover(cfg, track, hero, ratio, font):
             sd.line([(0, y), (W, y)], fill=round(230 * max(0.0, (y - H * 0.42) / (H * 0.58)) ** 0.8))
     im = Image.composite(Image.new("RGB", (W, H), (8, 10, 14)), im, shade)
     d = ImageDraw.Draw(im)
-    F = lambda size, bold=False: ImageFont.truetype(font, size, index=2 if bold else 0)
+    F = lambda size, bold=False: font_at(font, size, bold)
     x0, y, x1 = L["text"]
     maxw = x1 - x0
 
