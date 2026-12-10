@@ -44,7 +44,7 @@ import fx
 import fx_draft
 import loudness
 import normalize
-from common import (DRAFTS_DIR, PIP_TRACK, ROUTE_SUB_Y, ROUTE_TRACKS, US, crop_to_cell, detect_versions,
+from common import (CAPTION_TRACK, CAPTION_Y, DRAFTS_DIR, PIP_TRACK, ROUTE_SUB_Y, ROUTE_TRACKS, US, crop_to_cell, detect_versions,
                     jianying_running, load_json, place_in_cell, read_csv, split_cells, split_sub, tts_message,
                     window_cell)
 
@@ -748,6 +748,17 @@ def main():
                                  clip_settings=jy.ClipSettings(transform_y=ROUTE_SUB_Y if route else -0.85))
             seg.extra_material_refs = []
             script.add_segment(seg, sub_track)
+    caps = (narr or {}).get("captions") or []
+    if caps:      # 说明文字：画面上方一行粗一点的白字，和底部字幕分开一条轨，用户在剪映里能整轨改样式
+        cap_track = script.append_track(TrackSpec(TrackType.text, CAPTION_TRACK))
+        for c in caps:
+            d = min(int(c["dur_us"]), total - int(c["start_us"]))
+            seg = jy.TextSegment(c["text"], Timerange(int(c["start_us"]), d),
+                                 style=jy.TextStyle(size=7.0, bold=True, color=(1.0, 1.0, 1.0)),
+                                 background=jy.TextBackground(color="#000000", alpha=0.35, round_radius=0.3),
+                                 clip_settings=jy.ClipSettings(transform_y=CAPTION_Y))
+            seg.extra_material_refs = []
+            script.add_segment(seg, cap_track)
     speech = [(t0, d) for t0, d, _ in subs] if narr is None else [tuple(x) for x in narr["speech"]]
 
     def duck(seg, t0, d, gain):
@@ -885,7 +896,8 @@ def main():
     if route:
         print(f"  轨迹叠层：从 {route['start']:.1f}s 起，右上角小窗 + 底部进度条；字幕已抬到进度条上方")
     if narr is not None:
-        print(f"  旁白 {narr_count} 段 / 原声段 {len(narr['live'])} 个 / 字幕 {len(subs)} 条")
+        print(f"  旁白 {narr_count} 段 / 原声段 {len(narr['live'])} 个 / 字幕 {len(subs)} 条"
+              + (f" / 说明文字 {len(caps)} 条（画面上方）" if caps else ""))
         for n in mix_notes:
             print("  ⚠" if "人声只比" in n or "太" in n else "  ·", n)
     if args.subs:
