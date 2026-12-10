@@ -9,11 +9,14 @@
   uv run --script training.py --work W --preview 6              # 出第 6 秒的一张图 W/training_preview.png，先看样子
   uv run --script training.py --work W [--res 1080]             # 出 1080p 预览
   uv run --script training.py --work W --res 2160 --register    # 出 4K 成片，并登记成图形素材（新编号）
+  uv run --script training.py --work W --cover c005@4.5 [--ratio auto|4:3|3:4] [--replace]   # 训练封面（小红书）
 
   · 画面：左边标题（这次练什么）、日期 · 场地，下面逐行亮出训练计划（每段一根条，长度按距离）；
     右边是 GPX 轨迹一笔画出来，按计划分段上色，下面里程数跟着走。没有 GPX 就只有左边
   · GPX 比计划长（跑完忘了停表）时按计划总距离截断，多出来的不画；--check 会写截在哪
   · 不联网：轨迹只画线，不取地图底图，坐标不发给任何服务
+  · 封面：一帧素材铺满，压暗的一侧写训练类别、标题、日期、场地、训练计划（有 GPX 再加一个轨迹小图），
+    输出到 <素材目录>/封面/<标题>-训练封面-小红书4x3.png，并换掉最近那个剪映草稿的首页封面
   · 没有声音（静音音轨），BGM 照常从正片开头铺；输出到 <素材目录>/training/<名>_训练片头_<4K|1080p>.mp4
 写法和字段见 references/training.md。
 """
@@ -307,6 +310,80 @@ class Card:
         return im
 
 
+# ---------------- 训练封面 ----------------
+def cover_layout(ratio):
+    """封面版式：(画布宽高, 文字区 (x0, y0, x1), 压暗方向, 轨迹小图框或 None 的位置)。
+    4:3（横屏片）文字在左半边、从左往右压暗；3:4（竖屏片）文字在下半部、从下往上压暗。"""
+    if ratio == "4:3":
+        return {"size": (1440, 1080), "text": (88, 110, 760), "shade": "left", "route": (88, 800, 470, 1000)}
+    return {"size": (1242, 1656), "text": (80, 860, 1162), "shade": "bottom", "route": (900, 110, 1160, 370)}
+
+
+def make_cover(cfg, track, hero, ratio, font):
+    """hero（PIL 图）铺满 → 压暗 → 写类别、标题、日期 · 场地、训练计划；有轨迹画一个白色小轨迹。"""
+    from PIL import Image, ImageDraw, ImageFont, ImageOps
+    L = cover_layout(ratio)
+    W, H = L["size"]
+    im = ImageOps.fit(hero.convert("RGB"), (W, H), Image.LANCZOS)
+    shade = Image.new("L", (W, H))
+    sd = ImageDraw.Draw(shade)
+    if L["shade"] == "left":
+        for x in range(W):
+            sd.line([(x, 0), (x, H)], fill=round(225 * max(0.0, 1 - x / (W * 0.62)) ** 0.8))
+    else:
+        for y in range(H):
+            sd.line([(0, y), (W, y)], fill=round(230 * max(0.0, (y - H * 0.42) / (H * 0.58)) ** 0.8))
+    im = Image.composite(Image.new("RGB", (W, H), (8, 10, 14)), im, shade)
+    d = ImageDraw.Draw(im)
+    F = lambda size, bold=False: ImageFont.truetype(font, size, index=2 if bold else 0)
+    x0, y, x1 = L["text"]
+    maxw = x1 - x0
+
+    def fit(text, size, bold=True):
+        while size > 30 and F(size, bold).getlength(text) > maxw:
+            size -= 4
+        if F(size, bold).getlength(text) > maxw:
+            raise SystemExit(f"「{text}」太长，封面上放不下：改短 title / venue")
+        return F(size, bold)
+
+    tag = SPORTS[cfg.get("sport", "run")] + "训练"
+    f = F(44, True)
+    tw = f.getlength(tag)
+    d.rounded_rectangle([x0, y, x0 + tw + 36, y + 66], radius=12, fill=(255, 150, 60))
+    d.text((x0 + 18, y + 8), tag, font=f, fill=(20, 16, 12))
+    y += 100
+    f = fit(cfg["title"], 132)
+    d.text((x0, y), cfg["title"], font=f, fill=(255, 255, 255), stroke_width=2, stroke_fill=(0, 0, 0))
+    y += f.size + 46
+    for line in (cfg.get("date"), cfg.get("venue")):
+        if line:
+            f = fit(line, 54, bold=False)
+            d.text((x0, y), line, font=f, fill=(235, 238, 245))
+            y += f.size + 18
+    y += 34
+    d.line([(x0, y), (x0 + min(maxw, 560), y)], fill=(255, 255, 255), width=3)
+    y += 34
+    colors = [tuple(s.get("color") or SEG_COLORS[i % len(SEG_COLORS)]) for i, s in enumerate(cfg["plan"])]
+    for seg, c in zip(cfg["plan"], colors):
+        f = F(58, True)
+        d.text((x0, y), seg["label"], font=f, fill=c)
+        lw = max(f.getlength(sg["label"]) for sg in cfg["plan"]) + 32
+        f2 = fit(seg_text(seg), 50, bold=False) if maxw - lw > 0 else F(40)
+        d.text((x0 + lw, y + 6), seg_text(seg), font=f2, fill=(255, 255, 255))
+        y += 84
+    if track:
+        bx0, by0, bx1, by1 = L["route"]
+        if L["shade"] == "bottom":            # 竖版的小轨迹在右上角，落在主图上：垫一块半透明深色底
+            ov = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            ImageDraw.Draw(ov).rounded_rectangle(L["route"], radius=20, fill=(8, 10, 14, 150))
+            im = Image.alpha_composite(im.convert("RGBA"), ov).convert("RGB")
+            d = ImageDraw.Draw(im)
+        pts = project(track, (bx0 + 18, by0 + 18, bx1 - 18, by1 - 18))
+        d.line(pts, fill=(255, 255, 255), width=5, joint="curve")
+        d.ellipse([pts[0][0] - 8, pts[0][1] - 8, pts[0][0] + 8, pts[0][1] + 8], fill=(255, 150, 60))
+    return im
+
+
 def grab_frame(work, ref):
     """"c001@20" → 素材那一秒的一帧（PIL）。"""
     from PIL import Image
@@ -347,6 +424,9 @@ def main(argv=None):
     ap.add_argument("--res", type=int, default=1080, choices=(1080, 2160))
     ap.add_argument("--register", action="store_true", help="把成片登记成图形素材（新编号、场景描述）")
     ap.add_argument("--font", default=DEFAULT_FONT)
+    ap.add_argument("--cover", metavar="素材@秒", help="出训练封面：主图（素材@秒，或图片文件路径）")
+    ap.add_argument("--ratio", choices=("auto", "4:3", "3:4"), default="auto", help="封面比例，auto 跟成片走")
+    ap.add_argument("--replace", action="store_true", help="封面同名文件已存在时覆盖")
     args = ap.parse_args(argv)
     W = os.path.abspath(args.work)
     cfg = load_json(os.path.join(W, "training.json"), default=None)
@@ -381,6 +461,23 @@ def main(argv=None):
         print("  ⚠ 没写 venue（训练场地）：片头会少一行，问用户在哪练的")
     print(f"  片头 {timeline(cfg)['dur']:.1f}s")
     if args.check:
+        return
+    if args.cover:
+        import cover as xhs
+        inv = {r["clip_id"]: r for r in read_csv(os.path.join(W, "inventory.csv"))}
+        hero_spec = xhs.parse_image(args.cover, inv, False)
+        rot = {c: d_.get("rotate", 0) for c, d_ in
+               load_json(os.path.join(W, "orientation.json"), default={}, kind=dict).get("clips", {}).items()}
+        ratio = xhs.resolve_ratio(args.ratio, W, inv)
+        safe = re.sub(r"[/:]", " ", cfg["title"]).strip()
+        out = os.path.join(folder, "封面", f"{safe}-训练封面-小红书{ratio.replace(':', 'x')}.png")
+        if os.path.exists(out) and not args.replace:
+            sys.exit(f"{out} 已经存在：要覆盖加 --replace")
+        img = make_cover(cfg, track, xhs.load_image(hero_spec, rot), ratio, args.font)
+        os.makedirs(os.path.dirname(out), exist_ok=True)
+        img.save(out)
+        print(f"训练封面：{out}（{img.width}×{img.height}，{ratio}）")
+        print(xhs.update_draft_cover(W, out))
         return
     bg = grab_frame(W, cfg["bg"]) if cfg.get("bg") else None
     if args.preview is not None:

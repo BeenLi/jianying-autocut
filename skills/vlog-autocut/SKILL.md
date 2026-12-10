@@ -58,6 +58,7 @@ description: >
 2. **片头交代场地和计划**：第 0 步问场地、训练计划、有没有 GPX；写 `W/training.json` → `training.py --work W --check` → `--preview` → 1080p → `--res 2160 --register`，编排第一项点名这段片头。GPX 比计划长（忘了停表）时按计划总距离截断。
 3. **正片简单切**：按计划分章（热身 → 主体 → 转折 → 完成），点名写法为主，镜头按拍摄时间对到第几公里；转场特效默认不提。
 4. **BGM** 和原流程一样从曲库挑。
+5. **封面**用 `training.py --work W --cover 素材@秒`：至少写日期、场地、训练内容（从 `training.json` 取），你挑主图，见 `references/training.md`「训练封面」。
 
 还没拍的用户先走「拍摄前写脚本」，拍完回来再走下面的流程。
 

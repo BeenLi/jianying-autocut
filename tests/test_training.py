@@ -68,3 +68,23 @@ def test_projection_keeps_aspect_and_fits_box():
 def test_timeline_plan_before_route_and_holds_at_end():
     tl = timeline(CFG)
     assert tl["rows"][-1] < tl["route"][0] < tl["route"][1] <= tl["dur"] - 1.5
+
+
+def _font():
+    for p in ["/System/Library/Fonts/Hiragino Sans GB.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"]:
+        if os.path.exists(p):
+            return p
+    pytest.skip("没有可用的字体")
+
+
+@pytest.mark.parametrize("ratio,size", [("4:3", (1440, 1080)), ("3:4", (1242, 1656))])
+def test_training_cover_has_date_venue_and_plan(tmp_path, ratio, size):
+    from PIL import Image
+    from training import make_cover
+    cfg = dict(CFG, date="2026.12.07", venue="Park")
+    img = make_cover(cfg, cut_track(load_track(_gpx(tmp_path)), 10), Image.new("RGB", (1920, 1080), (90, 120, 160)), ratio, _font())
+    assert img.size == size
+    x0, y0, x1 = __import__("training").cover_layout(ratio)["text"]
+    assert img.getpixel((x0 + 5, y0 + 5)) != (90, 120, 160)          # 类别标签画在文字区左上
+    with pytest.raises(SystemExit, match="太长"):
+        make_cover(dict(cfg, title="很" * 40), None, Image.new("RGB", (1920, 1080)), ratio, _font())
