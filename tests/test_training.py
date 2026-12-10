@@ -87,4 +87,4 @@ def test_training_cover_has_date_venue_and_plan(tmp_path, ratio, size):
     x0, y0, x1 = __import__("training").cover_layout(ratio)["text"]
     assert img.getpixel((x0 + 5, y0 + 5)) != (90, 120, 160)          # 类别标签画在文字区左上
     with pytest.raises(SystemExit, match="太长"):
-        make_cover(dict(cfg, title="很" * 40), None, Image.new("RGB", (1920, 1080)), ratio, _font())
+        make_cover(dict(cfg, title="W" * 80), None, Image.new("RGB", (1920, 1080)), ratio, _font())
